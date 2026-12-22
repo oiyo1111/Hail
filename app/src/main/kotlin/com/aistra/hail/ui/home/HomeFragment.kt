@@ -9,7 +9,7 @@ import com.aistra.hail.app.AppInfo
 import com.aistra.hail.app.HailData
 import com.aistra.hail.app.ThemeCustomizer
 import com.aistra.hail.app.HailData
-import com.aistra.hail.app.ThemeCustomizer.tags
+import com.aistra.hail.app.HailData.tags
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.util.Collections
 import com.aistra.hail.databinding.FragmentHomeBinding
@@ -33,7 +33,7 @@ class HomeFragment : MainFragment() {
         if (tags.size == 1) binding.tabs.isVisible = false
         binding.pager.adapter = HomeAdapter(this)
         binding.tabs.isTabIndicatorFullWidth = false
-        binding.toolbar.setOnLongClickListener { ThemeCustomizer.showThemeDialog(requireActivity()); true }
+        requireActivity().findViewById<android.view.View>(com.aistra.hail.R.id.toolbar)?.setOnLongClickListener { ThemeCustomizer.showThemeDialog(requireActivity()); true }
         TabLayoutMediator(binding.tabs, binding.pager) { tab, position ->
             tab.text = tags[position].first
             tab.view.setOnLongClickListener {
