@@ -21,6 +21,7 @@ class HailApp : Application() {
         super.onCreate()
         app = this
         FrecencyManager.init(this)
+        ThemeCustomizer.applyToApplication(this)
         // DirtyDataUpdater.update(app)
         if (!HTarget.S) setAppTheme(HailData.appTheme)
         if (HailData.workingMode.startsWith(HailData.DHIZUKU)) HDhizuku.init()

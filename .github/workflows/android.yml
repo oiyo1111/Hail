@@ -11,10 +11,9 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-      - name: Generate Keystore & Build APK
+      - name: Build Signed Release APK
         run: |
-          keytool -genkey -v -keystore keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias hail -storepass 123456 -keypass 123456 -dname "CN=HailMod,O=Hail,C=CN"
-          echo "storeFile=../keystore.jks" > signing.properties
+          echo "storeFile=../hail_mod.jks" > signing.properties
           echo "storePassword=123456" >> signing.properties
           echo "keyAlias=hail" >> signing.properties
           echo "keyPassword=123456" >> signing.properties
@@ -22,5 +21,5 @@ jobs:
           ./gradlew assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: Hail-Mod-Release-APK
+          name: Hail-Mod-MD3-APK
           path: app/build/outputs/apk/release/*.apk
