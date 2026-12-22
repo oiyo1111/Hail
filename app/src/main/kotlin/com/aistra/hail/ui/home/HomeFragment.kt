@@ -6,7 +6,10 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import com.aistra.hail.app.AppInfo
+import com.aistra.hail.app.HailData
 import com.aistra.hail.app.HailData.tags
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.util.Collections
 import com.aistra.hail.databinding.FragmentHomeBinding
 import com.aistra.hail.extensions.applyDefaultInsetter
 import com.aistra.hail.extensions.isLandscape
@@ -29,6 +32,22 @@ class HomeFragment : MainFragment() {
         binding.pager.adapter = HomeAdapter(this)
         TabLayoutMediator(binding.tabs, binding.pager) { tab, position ->
             tab.text = tags[position].first
+            tab.view.setOnLongClickListener {
+                val idx = tab.position
+                val items = arrayOf("向左移动分组", "向右移动分组")
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(tags[idx].first)
+                    .setItems(items) { _, which ->
+                        val target = if (which == 0) idx - 1 else idx + 1
+                        if (target in tags.indices) {
+                            Collections.swap(tags, idx, target)
+                            HailData.saveTags()
+                            binding.pager.adapter?.notifyDataSetChanged()
+                            binding.tabs.getTabAt(target)?.select()
+                        }
+                    }.show()
+                true
+            }
         }.attach()
         binding.tabs.applyDefaultInsetter { paddingRelative(isRtl, start = !activity.isLandscape, end = true) }
         return binding.root

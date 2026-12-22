@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.aistra.hail.R
 import com.aistra.hail.app.AppInfo
+import com.aistra.hail.app.FrecencyManager
 import com.aistra.hail.app.HailData
 import com.aistra.hail.utils.AppIconCache
 import com.aistra.hail.utils.HPackages.myUserId
@@ -36,13 +37,14 @@ class PagerAdapter(
             setOnClickListener { onItemClickListener.onItemClick(info) }
             setOnLongClickListener { onItemLongClickListener.onItemLongClick(info) }
             findViewById<ImageView>(R.id.app_icon).run {
+                alpha = if (info.state == AppInfo.State.FROZEN) 0.55f else 1.0f
                 info.applicationInfo?.let {
                     loadIconJob = AppIconCache.loadIconBitmapAsync(
                         context,
                         it,
                         myUserId,
                         this,
-                        HailData.grayscaleIcon && info.state == AppInfo.State.FROZEN
+                        !FrecencyManager.isFrequent(info.packageName, info.pinned)
                     )
                 } ?: run {
                     setImageDrawable(context.packageManager.defaultActivityIcon)
@@ -51,7 +53,7 @@ class PagerAdapter(
             }
             findViewById<TextView>(R.id.app_name).run {
                 text = buildString {
-                    if (!HailData.grayscaleIcon && info.state == AppInfo.State.FROZEN) append("\u2744\uFE0F")
+                    if (!!FrecencyManager.isFrequent(info.packageName, info.pinned)) append("\u2744\uFE0F")
                     if (info.whitelisted) append("\uD83D\uDD12")
                     append(info.name)
                 }

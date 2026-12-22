@@ -29,6 +29,7 @@ import com.aistra.hail.R
 import com.aistra.hail.app.AppInfo
 import com.aistra.hail.app.AppManager
 import com.aistra.hail.app.HailApi
+import com.aistra.hail.app.FrecencyManager
 import com.aistra.hail.app.HailData
 import com.aistra.hail.ui.theme.AppTheme
 import com.aistra.hail.utils.*
@@ -187,6 +188,7 @@ class ApiActivity : ComponentActivity() {
         } ?: throw IllegalArgumentException("Tag must not be null")
 
     private fun launchApp(pkg: String, tagId: Int? = null) {
+        FrecencyManager.recordLaunch(pkg)
         if (tagId != null) setListFrozen(false, HailData.checkedList.filter { tagId in it.tagIdList })
         if (AppManager.isAppFrozen(pkg) && AppManager.setAppFrozen(pkg, false)) {
             app.setAutoFreezeService()
