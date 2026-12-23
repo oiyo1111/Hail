@@ -56,6 +56,7 @@ import org.json.JSONArray
 class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAdapter.OnItemLongClickListener,
     MenuProvider {
     private var query: String = String()
+    private var collapseLowFreq: Boolean = false
     private var _binding: FragmentPagerBinding? = null
     private val binding get() = _binding!!
     private lateinit var pagerAdapter: PagerAdapter
@@ -140,7 +141,16 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             }
         }
         activity.fab.setOnClickListener {
-            setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
+            val tid = tag?.second ?: 0
+            when (tid) {
+                HailData.TAG_SYSTEM -> MaterialAlertDialogBuilder(activity)
+                    .setTitle("防误冻保护")
+                    .setMessage("当前处于【系统应用】列表，冻结系统组件可能导致系统异常，确定要冻结当前全部非白名单应用吗？")
+                    .setPositiveButton("确认冻结") { _, _ -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted }) }
+                    .setNegativeButton(android.R.string.cancel, null).show()
+                HailData.TAG_FROZEN -> setListFrozen(false, pagerAdapter.currentList)
+                else -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
+            }
         }
         activity.fab.setOnLongClickListener {
             setListFrozen(true)
@@ -170,6 +180,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                         HailData.TAG_USER -> (it.applicationInfo?.flags?.and(android.content.pm.ApplicationInfo.FLAG_SYSTEM) ?: 0) == 0
                         HailData.TAG_SYSTEM -> (it.applicationInfo?.flags?.and(android.content.pm.ApplicationInfo.FLAG_SYSTEM) ?: 0) != 0
                         HailData.TAG_FROZEN -> AppManager.isAppFrozen(it.packageName)
+                        HailData.TAG_UNFROZEN -> HailData.isChecked(it.packageName) && !AppManager.isAppFrozen(it.packageName)
                         else -> currentTagId in it.tagIdList
                     }
                 } else {
@@ -188,7 +199,12 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             withContext(Dispatchers.Main) {
                 if (_binding == null) return@withContext
                 binding.empty.isVisible = resultList.isEmpty()
-                pagerAdapter.submitList(resultList)
+                val freqList = resultList.filter { FrecencyManager.isFrequent(it.packageName, it.pinned) }
+                val lowList = resultList.filterNot { FrecencyManager.isFrequent(it.packageName, it.pinned) }
+                val displayList = if (freqList.isNotEmpty() && lowList.isNotEmpty() && collapseLowFreq) freqList + lowList.take(1) else resultList
+                pagerAdapter.showLowFreqBannerPkg = if (freqList.isNotEmpty() && lowList.isNotEmpty()) lowList.first().packageName else null
+                pagerAdapter.lowFreqCollapsed = collapseLowFreq
+                pagerAdapter.submitList(displayList)
                 app.setAutoFreezeService()
             }
         }
@@ -207,6 +223,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
 
     override fun onItemClick(info: AppInfo) {
+        if (!multiselect && info.packageName == pagerAdapter.showLowFreqBannerPkg && collapseLowFreq) { collapseLowFreq = false; updateCurrentList(); return }
         if (multiselect) {
             if (info in selectedList) selectedList.remove(info)
             else selectedList.add(info)
@@ -621,11 +638,13 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 item.updateIcon()
                 if (multiselect && selectedList.isEmpty()) {
                     selectedList.addAll(pagerAdapter.currentList); pagerAdapter.notifyDataSetChanged(); updateBarTitle(); onMultiSelect()
-                } else if (multiselect) {
+                } else if (!multiselect && info.packageName == pagerAdapter.showLowFreqBannerPkg && collapseLowFreq) { collapseLowFreq = false; updateCurrentList(); return }
+        if (multiselect) {
                     updateBarTitle(); HUI.showToast("再次点击全选，或点按图标选择")
                 } else deselect()
             }
 
+            9991 -> { collapseLowFreq = !collapseLowFreq; updateCurrentList() }
             R.id.action_freeze_current -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
 
             R.id.action_unfreeze_current -> setListFrozen(false, pagerAdapter.currentList)
@@ -651,6 +670,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_home, menu)
+        menu.add(0, 9991, 0, "折叠/展开低频应用")
         val searchView = menu.findItem(R.id.action_search).actionView as SearchView
         if (HailData.nineKeySearch) {
             val editText = searchView.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)

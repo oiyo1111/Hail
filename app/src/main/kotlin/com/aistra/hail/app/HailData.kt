@@ -215,6 +215,7 @@ object HailData {
     const val TAG_USER = -1
     const val TAG_SYSTEM = -2
     const val TAG_FROZEN = -3
+    const val TAG_UNFROZEN = -4
     val tags: MutableList<Pair<String, Int>> by lazy {
         mutableListOf<Pair<String, Int>>().apply {
             runCatching {
@@ -232,13 +233,15 @@ object HailData {
         fun ensureBuiltInTags() {
         val builtIns = listOf(
             "已冻结" to TAG_FROZEN,
+            "待冻结" to TAG_UNFROZEN,
             "默认" to TAG_DEFAULT,
             "用户应用" to TAG_USER,
             "系统应用" to TAG_SYSTEM
         )
         var changed = false
         builtIns.forEach { pair ->
-            if (tags.none { it.second == pair.second }) {
+            val hidden = sp.getStringSet("hidden_tags", emptySet()) ?: emptySet()
+            if (pair.second.toString() !in hidden && tags.none { it.second == pair.second }) {
                 tags.add(pair)
                 changed = true
             }

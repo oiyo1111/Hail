@@ -40,7 +40,15 @@ class HomeFragment : MainFragment() {
             true
         }
         binding.btnManageTags.setOnClickListener {
-            showAddTagDialog()
+            val hidden = HailData.sp.getStringSet("hidden_tags", emptySet())?.toMutableSet() ?: mutableSetOf()
+            if (hidden.isEmpty()) showAddTagDialog()
+            else MaterialAlertDialogBuilder(requireContext()).setTitle("分组管理").setItems(arrayOf("新建分组", "恢复隐藏的内置标签 (${hidden.size})")) { _, w ->
+                if (w == 0) showAddTagDialog() else {
+                    HailData.sp.edit().remove("hidden_tags").apply()
+                    HailData.ensureBuiltInTags()
+                    binding.pager.adapter?.notifyDataSetChanged()
+                }
+            }.show()
         }
         TabLayoutMediator(binding.tabs, binding.pager) { tab, position ->
             tab.text = tags[position].first
@@ -57,12 +65,20 @@ class HomeFragment : MainFragment() {
             }
             tab.view.setOnLongClickListener {
                 val idx = tab.position
-                val items = arrayOf("向左移动分组", "向右移动分组")
+                val isBuiltIn = tags[idx].second < 0
+                val items = if (isBuiltIn) arrayOf("向左移动分组", "向右移动分组", "隐藏此标签") else arrayOf("向左移动分组", "向右移动分组")
                 MaterialAlertDialogBuilder(requireContext())
                     .setTitle(tags[idx].first)
                     .setItems(items) { _, which ->
                         val target = if (which == 0) idx - 1 else idx + 1
-                        if (target in tags.indices) {
+                        if (which == 2 && tags.size > 1) {
+                            val removed = tags.removeAt(idx)
+                            val hidden = HailData.sp.getStringSet("hidden_tags", emptySet())?.toMutableSet() ?: mutableSetOf()
+                            hidden.add(removed.second.toString())
+                            HailData.sp.edit().putStringSet("hidden_tags", hidden).apply()
+                            HailData.saveTags()
+                            binding.pager.adapter?.notifyDataSetChanged()
+                        } else if (target in tags.indices) {
                             Collections.swap(tags, idx, target)
                             HailData.saveTags()
                             binding.pager.adapter?.notifyDataSetChanged()

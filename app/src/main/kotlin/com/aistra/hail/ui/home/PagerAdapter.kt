@@ -25,6 +25,9 @@ class PagerAdapter(
     private var loadIconJob: Job? = null
     lateinit var onItemClickListener: OnItemClickListener
     lateinit var onItemLongClickListener: OnItemLongClickListener
+    var onToggleCollapse: (() -> Unit)? = null
+    var showLowFreqBannerPkg: String? = null
+    var lowFreqCollapsed: Boolean = false
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder = ViewHolder(
         LayoutInflater.from(parent.context).inflate(R.layout.item_home, parent, false)
@@ -35,6 +38,8 @@ class PagerAdapter(
         flags[info.packageName] = info.getFlag(selectedList)
         holder.itemView.run {
             setOnClickListener { onItemClickListener.onItemClick(info) }
+            val isBanner = info.packageName == showLowFreqBannerPkg
+            alpha = if (isBanner) 0.85f else 1.0f
             setOnLongClickListener { onItemLongClickListener.onItemLongClick(info) }
             findViewById<ImageView>(R.id.app_icon).run {
                 alpha = if (info.state == AppInfo.State.FROZEN) 0.55f else 1.0f
@@ -64,7 +69,7 @@ class PagerAdapter(
                 text = buildString {
                     if (info.state == AppInfo.State.FROZEN) append("\u2744\uFE0F")
                     if (info.whitelisted) append("\uD83D\uDD12")
-                    append(info.name)
+                    if (info.packageName == showLowFreqBannerPkg && lowFreqCollapsed) append("📂 展开低频 (${info.name})") else append(info.name)
                 }
                 isEnabled = !HailData.grayscaleIcon || info.state != AppInfo.State.FROZEN
                 when {
