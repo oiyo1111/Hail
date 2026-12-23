@@ -642,8 +642,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 item.updateIcon()
                 if (multiselect && selectedList.isEmpty()) {
                     selectedList.addAll(pagerAdapter.currentList); pagerAdapter.notifyDataSetChanged(); updateBarTitle(); onMultiSelect()
-                } else if (!multiselect && info.packageName == pagerAdapter.showLowFreqBannerPkg && collapseLowFreq) { collapseLowFreq = false; updateCurrentList(); return }
-        if (multiselect) {
+                } else if (multiselect) {
                     updateBarTitle(); HUI.showToast("再次点击全选，或点按图标选择")
                 } else deselect()
             }

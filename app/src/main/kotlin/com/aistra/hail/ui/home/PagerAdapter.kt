@@ -39,7 +39,8 @@ class PagerAdapter(
             setOnClickListener { onItemClickListener.onItemClick(info) }
             setOnLongClickListener { onItemLongClickListener.onItemLongClick(info) }
             findViewById<ImageView>(R.id.app_icon).run {
-                alpha = if (info.state == AppInfo.State.FROZEN) 0.55f else 1.0f
+                val frequent = FrecencyManager.isFrequent(info.packageName, info.pinned)
+                alpha = when { info.packageName == showLowFreqBannerPkg -> 0.85f; !frequent -> 0.65f; else -> 1.0f }
                 info.applicationInfo?.let {
                     holder.iconJob?.cancel()
                     holder.iconJob = AppIconCache.loadIconBitmapAsync(
