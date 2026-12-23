@@ -32,7 +32,7 @@ class HomeFragment : MainFragment() {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
         HailData.ensureBuiltInTags()
         fun syncTabs() {
-            binding.tabs.isVisible = tags.size > 1
+            binding.tabs.isVisible = tags.isNotEmpty()
             binding.tabs.tabMode = if (tags.size in 2..3) com.google.android.material.tabs.TabLayout.MODE_FIXED else com.google.android.material.tabs.TabLayout.MODE_SCROLLABLE
         }; syncTabs()
         binding.pager.adapter = HomeAdapter(this)
