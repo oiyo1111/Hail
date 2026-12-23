@@ -214,13 +214,13 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
 
     private fun updateCurrentList() {
-        val currentTagId = tag?.second ?: 0
+        val (tag?.second ?: HailData.TAG_DEFAULT) = tag?.second ?: 0
         val currentQuery = query
         loadListJob?.cancel()
         loadListJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val checkedMap = HailData.checkedList.associateBy { it.packageName }
             val sourceList: List<AppInfo> = when {
-                currentQuery.isNotEmpty() || currentTagId in listOf(
+                currentQuery.isNotEmpty() || (tag?.second ?: HailData.TAG_DEFAULT) in listOf(
                     HailData.TAG_USER, HailData.TAG_SYSTEM
                 ) -> {
                     HPackages.getInstalledApplications()
@@ -234,10 +234,10 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
             val resultList = sourceList.filter {
                 if (currentQuery.isEmpty()) {
-                    when (currentTagId) {
+                    when ((tag?.second ?: HailData.TAG_DEFAULT)) {
                         HailData.TAG_USER -> (it.applicationInfo?.flags?.and(android.content.pm.ApplicationInfo.FLAG_SYSTEM) ?: 0) == 0
                         HailData.TAG_SYSTEM -> (it.applicationInfo?.flags?.and(android.content.pm.ApplicationInfo.FLAG_SYSTEM) ?: 0) != 0
-                        else -> currentTagId == HailData.TAG_DEFAULT || currentTagId in it.tagIdList
+                        else -> (tag?.second ?: HailData.TAG_DEFAULT) == HailData.TAG_DEFAULT || (tag?.second ?: HailData.TAG_DEFAULT) in it.tagIdList
                     }
                 } else {
                     (HailData.nineKeySearch && NineKeySearch.search(
@@ -289,14 +289,14 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             setPadding((10 * dp).toInt(), (4 * dp).toInt(), (10 * dp).toInt(), (4 * dp).toInt())
         }
         val btnTag = com.google.android.material.button.MaterialButton(
-            ctx, null, com.google.android.material.R.attr.borderlessButtonStyle
+            ctx, null, androidx.appcompat.R.attr.borderlessButtonStyle
         ).apply {
             text = "批量分组"
             setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer))
             setOnClickListener { if (selectedList.isNotEmpty()) triStateTagDialog() }
         }
         val btnMore = com.google.android.material.button.MaterialButton(
-            ctx, null, com.google.android.material.R.attr.borderlessButtonStyle
+            ctx, null, androidx.appcompat.R.attr.borderlessButtonStyle
         ).apply {
             text = "更多操作"
             setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer))
@@ -784,14 +784,16 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
     override fun onPrepareMenu(menu: Menu) {
         super.onPrepareMenu(menu)
-        val isCustomTag = currentTagId != HailData.TAG_DEFAULT && currentTagId != HailData.TAG_USER && currentTagId != HailData.TAG_SYSTEM
+        val tid = tag?.second ?: HailData.TAG_DEFAULT
+        val isCustomTag = tid != HailData.TAG_DEFAULT && tid != HailData.TAG_USER && tid != HailData.TAG_SYSTEM
         menu.findItem(9992)?.isVisible = isCustomTag
     }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_home, menu)
         menu.add(0, 9991, 0, "折叠/展开低频应用")
-        val isCustomTag = currentTagId != HailData.TAG_DEFAULT && currentTagId != HailData.TAG_USER && currentTagId != HailData.TAG_SYSTEM
+        val tid = tag?.second ?: HailData.TAG_DEFAULT
+        val isCustomTag = tid != HailData.TAG_DEFAULT && tid != HailData.TAG_USER && tid != HailData.TAG_SYSTEM
         menu.add(0, 9992, 0, "全部移至默认标签").isVisible = isCustomTag
         val searchView = menu.findItem(R.id.action_search).actionView as SearchView
         if (HailData.nineKeySearch) {
