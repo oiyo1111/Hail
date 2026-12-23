@@ -224,16 +224,14 @@ object HailData {
                     add(with(json.getJSONObject(i)) { getString(KEY_TAG) to getInt(KEY_ID) })
                 }
             }.onFailure {
-                add("已冻结" to TAG_FROZEN)
                 add(app.getString(R.string.label_default) to 0)
             }
         }
     }
 
         fun ensureBuiltInTags() {
+        tags.removeAll { it.second in listOf(-3, -4) }
         val builtIns = listOf(
-            "已冻结" to TAG_FROZEN,
-            "待冻结" to TAG_UNFROZEN,
             "默认" to TAG_DEFAULT,
             "用户应用" to TAG_USER,
             "系统应用" to TAG_SYSTEM
@@ -246,7 +244,7 @@ object HailData {
                 changed = true
             }
         }
-        val fi = tags.indexOfFirst { it.second == TAG_FROZEN }; if (fi > 0) { tags.add(0, tags.removeAt(fi)); changed = true }; if (changed) saveTags()
+        if (changed) saveTags()
     }
 
     fun saveTags() {

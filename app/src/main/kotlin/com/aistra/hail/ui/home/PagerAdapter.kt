@@ -37,7 +37,7 @@ class PagerAdapter(
         flags[info.packageName] = info.getFlag(selectedList)
         holder.itemView.run {
             setOnClickListener { onItemClickListener.onItemClick(info) }
-            setOnLongClickListener { onItemLongClickListener.onItemLongClick(info) }
+            isLongClickable = false
             findViewById<ImageView>(R.id.app_icon).run {
                 val frequent = FrecencyManager.isFrequent(info.packageName, info.pinned)
                 alpha = when { info.packageName == showLowFreqBannerPkg -> 0.85f; !frequent -> 0.65f; else -> 1.0f }

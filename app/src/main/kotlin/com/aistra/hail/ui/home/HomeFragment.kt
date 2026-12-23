@@ -53,25 +53,43 @@ class HomeFragment : MainFragment() {
         TabLayoutMediator(binding.tabs, binding.pager) { tab, position ->
             tab.text = tags[position].first
             tab.view.setOnDragListener { v, e ->
-                if (e.action == android.view.DragEvent.ACTION_DROP) {
-                    val pkg = e.clipData?.getItemAt(0)?.text?.toString()
-                    val t = tags.getOrNull(tab.position)
-                    if (!pkg.isNullOrEmpty() && t != null && t.second >= 0) {
-                        val info = HailData.checkedList.find { it.packageName == pkg } ?: AppInfo(pkg).also { HailData.checkedList.add(it) }
-                        if (t.second !in info.tagIdList) info.tagIdList.add(t.second)
-                        HailData.saveApps(); com.aistra.hail.utils.HUI.showToast("已加入: ${t.first}"); binding.pager.adapter?.notifyDataSetChanged()
+                when (e.action) {
+                    android.view.DragEvent.ACTION_DRAG_ENTERED -> {
+                        v.alpha = 0.45f; v.scaleX = 1.08f; v.scaleY = 1.08f
+                        v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                    }
+                    android.view.DragEvent.ACTION_DRAG_EXITED, android.view.DragEvent.ACTION_DRAG_ENDED -> {
+                        v.alpha = 1.0f; v.scaleX = 1.0f; v.scaleY = 1.0f
+                    }
+                    android.view.DragEvent.ACTION_DROP -> {
+                        v.alpha = 1.0f; v.scaleX = 1.0f; v.scaleY = 1.0f
+                        val raw = e.clipData?.getItemAt(0)?.text?.toString()
+                        val t = tags.getOrNull(tab.position)
+                        if (!raw.isNullOrEmpty() && t != null && t.second >= 0) {
+                            val pkgs = raw.split(",").filter { it.isNotEmpty() }
+                            pkgs.forEach { pkg ->
+                                val info = HailData.checkedList.find { it.packageName == pkg } ?: AppInfo(pkg).also { HailData.checkedList.add(it) }
+                                if (t.second !in info.tagIdList) info.tagIdList.add(t.second)
+                            }
+                            HailData.saveApps(); com.aistra.hail.utils.HUI.showToast("已将 ${pkgs.size} 个应用加入: ${t.first}"); binding.pager.adapter?.notifyDataSetChanged()
+                        }
                     }
                 }; true
             }
             tab.view.setOnLongClickListener {
                 val idx = tab.position
                 val isBuiltIn = tags[idx].second < 0
-                val items = if (isBuiltIn) arrayOf("向左移动分组", "向右移动分组", "隐藏此标签") else arrayOf("向左移动分组", "向右移动分组")
+                val items = if (isBuiltIn) arrayOf("向左移动分组", "向右移动分组", "隐藏此标签") else arrayOf("向左移动分组", "向右移动分组", "冻结本组应用", "解冻本组应用")
                 MaterialAlertDialogBuilder(requireContext())
                     .setTitle(tags[idx].first)
                     .setItems(items) { _, which ->
                         val target = if (which == 0) idx - 1 else idx + 1
-                        if (which == 2 && tags.size > 1) {
+                        if (!isBuiltIn && (which == 2 || which == 3)) {
+                            val tid = tags[idx].second
+                            val groupApps = HailData.checkedList.filter { tid in it.tagIdList && (which == 3 || !it.whitelisted) }
+                            com.aistra.hail.app.AppManager.setListFrozen(which == 2, *groupApps.toTypedArray())
+                            binding.pager.adapter?.notifyDataSetChanged()
+                        } else if (isBuiltIn && which == 2 && tags.size > 1) {
                             val removed = tags.removeAt(idx)
                             val hidden = HailData.sp.getStringSet("hidden_tags", emptySet())?.toMutableSet() ?: mutableSetOf()
                             hidden.add(removed.second.toString())

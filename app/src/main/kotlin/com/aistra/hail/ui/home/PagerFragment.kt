@@ -102,17 +102,71 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             })
             applyDefaultInsetter { paddingRelative(isRtl, bottom = isLandscape) }
             addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
-                var dx = 0f; var dy = 0f; var dv: View? = null
+                private var downX = 0f
+                private var downY = 0f
+                private var downView: View? = null
+                private var longPressTriggered = false
+                private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+                private val longPressRunnable = Runnable {
+                    val v = downView ?: return@Runnable
+                    val pos = binding.recyclerView.getChildAdapterPosition(v)
+                    val info = pagerAdapter.currentList.getOrNull(pos) ?: return@Runnable
+                    longPressTriggered = true
+                    v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                    onItemLongClick(info)
+                    downView = null
+                }
+
                 override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
-                    if (e.actionMasked == MotionEvent.ACTION_DOWN) { dx = e.x; dy = e.y; dv = rv.findChildViewUnder(e.x, e.y) }
-                    else if (e.actionMasked == MotionEvent.ACTION_MOVE && dv != null && e.eventTime - e.downTime > 300 && (kotlin.math.abs(e.x - dx) > 25 || kotlin.math.abs(e.y - dy) > 25)) {
-                        val pos = rv.getChildAdapterPosition(dv!!); val info = pagerAdapter.currentList.getOrNull(pos) ?: return false
-                        dv!!.startDragAndDrop(android.content.ClipData.newPlainText("pkg", info.packageName), View.DragShadowBuilder(dv!!), info, 0); dv = null; return true
+                    val slop = android.view.ViewConfiguration.get(rv.context).scaledTouchSlop
+                    when (e.actionMasked) {
+                        MotionEvent.ACTION_DOWN -> {
+                            handler.removeCallbacks(longPressRunnable)
+                            downX = e.x
+                            downY = e.y
+                            longPressTriggered = false
+                            downView = rv.findChildViewUnder(e.x, e.y)
+                            if (downView != null) {
+                                handler.postDelayed(longPressRunnable, 420L)
+                            }
+                        }
+                        MotionEvent.ACTION_MOVE -> {
+                            val v = downView ?: return false
+                            val dx = kotlin.math.abs(e.x - downX)
+                            val dy = kotlin.math.abs(e.y - downY)
+                            if (dx > slop || dy > slop) {
+                                handler.removeCallbacks(longPressRunnable)
+                                val holdTime = e.eventTime - e.downTime
+                                // 按住超过 150ms 后移动，或处于多选模式移动 -> 启动拖拽分组
+                                if (!longPressTriggered && (multiselect || holdTime >= 150L)) {
+                                    val pos = rv.getChildAdapterPosition(v)
+                                    val info = pagerAdapter.currentList.getOrNull(pos) ?: return false
+                                    val pkgs = if (multiselect && selectedList.isNotEmpty()) {
+                                        (if (info in selectedList) selectedList else selectedList + info).joinToString(",") { it.packageName }
+                                    } else info.packageName
+                                    v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                                    v.startDragAndDrop(
+                                        android.content.ClipData.newPlainText("pkgs", pkgs),
+                                        View.DragShadowBuilder(v),
+                                        info,
+                                        0
+                                    )
+                                    downView = null
+                                    return true
+                                } else {
+                                    // 快速滑动（<150ms）视为正常上下滚动列表
+                                    downView = null
+                                }
+                            }
+                        }
+                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                            handler.removeCallbacks(longPressRunnable)
+                            downView = null
+                        }
                     }
                     return false
                 }
             })
-
         }
 
         binding.refresh.apply {
@@ -149,7 +203,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                     .setMessage("当前处于【系统应用】列表，冻结系统组件可能导致系统异常，确定要冻结当前全部非白名单应用吗？")
                     .setPositiveButton("确认冻结") { _, _ -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted }) }
                     .setNegativeButton(android.R.string.cancel, null).show()
-                HailData.TAG_FROZEN -> setListFrozen(false, pagerAdapter.currentList)
                 else -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
             }
         }
@@ -167,7 +220,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             val checkedMap = HailData.checkedList.associateBy { it.packageName }
             val sourceList: List<AppInfo> = when {
                 currentQuery.isNotEmpty() || currentTagId in listOf(
-                    HailData.TAG_USER, HailData.TAG_SYSTEM, HailData.TAG_FROZEN
+                    HailData.TAG_USER, HailData.TAG_SYSTEM
                 ) -> {
                     HPackages.getInstalledApplications()
                         .asSequence()
@@ -183,9 +236,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                     when (currentTagId) {
                         HailData.TAG_USER -> (it.applicationInfo?.flags?.and(android.content.pm.ApplicationInfo.FLAG_SYSTEM) ?: 0) == 0
                         HailData.TAG_SYSTEM -> (it.applicationInfo?.flags?.and(android.content.pm.ApplicationInfo.FLAG_SYSTEM) ?: 0) != 0
-                        HailData.TAG_FROZEN -> AppManager.isAppFrozen(it.packageName)
-                        HailData.TAG_UNFROZEN -> HailData.isChecked(it.packageName) && !AppManager.isAppFrozen(it.packageName)
-                        else -> currentTagId in it.tagIdList
+                        else -> currentTagId == HailData.TAG_DEFAULT || currentTagId in it.tagIdList
                     }
                 } else {
                     (HailData.nineKeySearch && NineKeySearch.search(
