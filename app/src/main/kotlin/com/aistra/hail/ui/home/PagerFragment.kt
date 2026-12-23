@@ -214,7 +214,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
 
     private fun updateCurrentList() {
-        val (tag?.second ?: HailData.TAG_DEFAULT) = tag?.second ?: 0
+        val currentTagId = tag?.second ?: 0
         val currentQuery = query
         loadListJob?.cancel()
         loadListJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
