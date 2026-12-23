@@ -229,7 +229,12 @@ object HailData {
         }
     }
 
-    val builtInTagNames = mapOf(TAG_DEFAULT to "冷宫")
+    var defaultTagName: String
+        get() = sp.getString("default_tag_name", null)?.takeIf { it.isNotBlank() } ?: "默认"
+        set(value) = sp.edit { putString("default_tag_name", value.trim().ifEmpty { "默认" }) }
+
+    val builtInTagNames: Map<Int, String>
+        get() = mapOf(TAG_DEFAULT to defaultTagName)
 
     fun ensureBuiltInTags() {
         if (sp.getString("default_tag_name", null) == "冷宫") {
@@ -244,23 +249,54 @@ object HailData {
             }
         }
         val rawHidden = sp.getStringSet("hidden_tags", emptySet()) ?: emptySet()
-        val hidden = rawHidden.filterTo(mutableSetOf()) { it.toIntOrNull() in builtInTagNames }
+        val hidden = rawHidden.filterTo(mutableSetOf()) { entry ->
+            entry.toIntOrNull() in builtInTagNames || entry.startsWith("custom:")
+        }
         if (hidden.size != rawHidden.size) sp.edit { putStringSet("hidden_tags", hidden) }
         builtInTagNames.forEach { (id, name) ->
             if (id.toString() !in hidden && tags.none { it.second == id }) {
-                tags.add(name to id)
+                tags.add(0, name to id)
                 changed = true
             }
         }
         if (changed) saveTags()
     }
 
-    fun restoreBuiltInTags(targetIds: Set<Int>? = null) {
+    fun hideTag(tag: Pair<String, Int>) {
         val hidden = (sp.getStringSet("hidden_tags", emptySet()) ?: emptySet()).toMutableSet()
-        val toRestore = targetIds ?: hidden.mapNotNull { it.toIntOrNull() }.toSet()
-        toRestore.forEach { hidden.remove(it.toString()) }
+        if (tag.second == TAG_DEFAULT) hidden.add(TAG_DEFAULT.toString())
+        else hidden.add("custom:${tag.second}:${tag.first}")
         sp.edit { putStringSet("hidden_tags", hidden) }
-        ensureBuiltInTags()
+        tags.removeAll { it.second == tag.second }
+        saveTags()
+    }
+
+    fun getHiddenTagEntries(): List<Triple<String, Int, String>> {
+        val raw = sp.getStringSet("hidden_tags", emptySet()) ?: emptySet()
+        return raw.mapNotNull { entry ->
+            when {
+                entry == TAG_DEFAULT.toString() -> Triple(entry, TAG_DEFAULT, defaultTagName)
+                entry.startsWith("custom:") -> {
+                    val parts = entry.split(":", limit = 3)
+                    val id = parts.getOrNull(1)?.toIntOrNull()
+                    val name = parts.getOrNull(2)?.takeIf { it.isNotBlank() }
+                    if (id != null && name != null) Triple(entry, id, name) else null
+                }
+                else -> null
+            }
+        }
+    }
+
+    fun restoreHiddenTags(rawKeys: Set<String>) {
+        val hidden = (sp.getStringSet("hidden_tags", emptySet()) ?: emptySet()).toMutableSet()
+        getHiddenTagEntries().filter { it.first in rawKeys }.forEach { (key, id, name) ->
+            hidden.remove(key)
+            if (tags.none { it.second == id }) {
+                if (id == TAG_DEFAULT) tags.add(0, defaultTagName to id) else tags.add(name to id)
+            }
+        }
+        sp.edit { putStringSet("hidden_tags", hidden) }
+        saveTags()
     }
 
     fun saveTags() {
