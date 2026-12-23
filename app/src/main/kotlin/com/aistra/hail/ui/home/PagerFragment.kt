@@ -352,83 +352,42 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         val pkg = info.packageName
         val frozen = AppManager.isAppFrozen(pkg)
         val action = getString(if (frozen) R.string.action_unfreeze else R.string.action_freeze)
-        MaterialAlertDialogBuilder(activity).setTitle(info.name).setItems(
-            resources.getStringArray(R.array.home_action_entries).filter {
-                (it != getString(R.string.action_freeze) || !frozen) && (it != getString(R.string.action_unfreeze) || frozen) && (it != getString(
-                    R.string.action_pin
-                ) || !info.pinned) && (it != getString(R.string.action_unpin) || info.pinned) && (it != getString(
-                    R.string.action_whitelist
-                ) || !info.whitelisted) && (it != getString(R.string.action_remove_whitelist) || info.whitelisted) && (it != getString(
-                    R.string.action_unfreeze_remove_home
-                ) || frozen)
-            }.toTypedArray()
-        ) { _, which ->
-            when (which) {
-                0 -> launchApp(pkg)
-                1 -> setListFrozen(!frozen, listOf(info))
-                2 -> {
-                    val values = resources.getIntArray(R.array.deferred_task_values)
-                    val entries = arrayOfNulls<String>(values.size)
-                    values.forEachIndexed { i, it ->
-                        entries[i] = resources.getQuantityString(R.plurals.deferred_task_entry, it, it)
+        val actions = mutableListOf<Pair<String, () -> Unit>>(
+            getString(R.string.action_launch) to { launchApp(pkg) },
+            action to { setListFrozen(!frozen, listOf(info)) },
+            getString(R.string.action_deferred_task) to {
+                val values = resources.getIntArray(R.array.deferred_task_values)
+                com.aistra.hail.utils.ActionSheet.showList(activity, getString(R.string.action_deferred_task), values.map { v ->
+                    resources.getQuantityString(R.plurals.deferred_task_entry, v, v) to {
+                        HWork.setDeferredFrozen(pkg, !frozen, v.toLong())
+                        Snackbar.make(activity.fab, resources.getQuantityString(R.plurals.msg_deferred_task, v, v, action, info.name), Snackbar.LENGTH_INDEFINITE)
+                            .setAction(R.string.action_undo) { HWork.cancelWork(pkg) }.show()
                     }
-                    MaterialAlertDialogBuilder(activity).setTitle(R.string.action_deferred_task)
-                        .setItems(entries) { _, i ->
-                            HWork.setDeferredFrozen(pkg, !frozen, values[i].toLong())
-                            Snackbar.make(
-                                activity.fab, resources.getQuantityString(
-                                    R.plurals.msg_deferred_task, values[i], values[i], action, info.name
-                                ), Snackbar.LENGTH_INDEFINITE
-                            ).setAction(R.string.action_undo) { HWork.cancelWork(pkg) }.show()
-                        }.setNegativeButton(android.R.string.cancel, null).show()
-                }
-
-                3 -> {
-                    info.pinned = !info.pinned
-                    ensureInCheckedList(info)
-                    HailData.saveApps()
-                    updateCurrentList()
-                }
-
-                4 -> {
-                    info.whitelisted = !info.whitelisted
-                    ensureInCheckedList(info)
-                    HailData.saveApps()
-                    updateCurrentList()
-                }
-
-                5 -> tagDialog(info)
-
-                6 -> tabs?.takeIf { it.tabCount > 1 }?.let {
-                    MaterialAlertDialogBuilder(requireActivity()).setTitle(R.string.action_unfreeze_tag)
-                        .setItems(HailData.tags.map { it.first }.toTypedArray()) { _, index ->
-                            HShortcuts.addPinShortcut(
-                                info,
-                                pkg,
-                                info.name,
-                                HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg).addTag(HailData.tags[index].first)
-                            )
-                        }.setPositiveButton(R.string.action_skip) { _, _ ->
-                            HShortcuts.addPinShortcut(
-                                info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg)
-                            )
-                        }.setNegativeButton(android.R.string.cancel, null).show()
-                } ?: HShortcuts.addPinShortcut(
-                    info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg)
-                )
-
-                7 -> exportToClipboard(listOf(info))
-                8 -> removeCheckedApp(pkg)
-                9 -> {
-                    setListFrozen(false, listOf(info), false)
-                    if (!AppManager.isAppFrozen(pkg)) removeCheckedApp(pkg)
-                }
-            }
-        }.setNeutralButton(R.string.action_details) { _, _ ->
-            HUI.startActivity(
-                Settings.ACTION_APPLICATION_DETAILS_SETTINGS, HPackages.packageUri(pkg)
-            )
-        }.setNegativeButton(android.R.string.cancel, null).show()
+                })
+            },
+            getString(if (info.pinned) R.string.action_unpin else R.string.action_pin) to {
+                info.pinned = !info.pinned; ensureInCheckedList(info); HailData.saveApps(); updateCurrentList()
+            },
+            getString(if (info.whitelisted) R.string.action_remove_whitelist else R.string.action_whitelist) to {
+                info.whitelisted = !info.whitelisted; ensureInCheckedList(info); HailData.saveApps(); updateCurrentList()
+            },
+            getString(R.string.action_tag_set) to { tagDialog(info) },
+            getString(R.string.action_pin_shortcut) to {
+                tabs?.takeIf { it.tabCount > 1 }?.let {
+                    com.aistra.hail.utils.ActionSheet.showList(requireActivity(), getString(R.string.action_unfreeze_tag),
+                        HailData.tags.map { t -> t.first to { HShortcuts.addPinShortcut(info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg).addTag(t.first)) } } +
+                        listOf(getString(R.string.action_skip) to { HShortcuts.addPinShortcut(info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg)) })
+                    )
+                } ?: HShortcuts.addPinShortcut(info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg))
+            },
+            getString(R.string.action_details) to { HUI.startActivity(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, HPackages.packageUri(pkg)) },
+            getString(R.string.action_export_clipboard) to { exportToClipboard(listOf(info)) },
+            getString(R.string.action_remove_home) to { removeCheckedApp(pkg) }
+        )
+        if (frozen) actions.add(getString(R.string.action_unfreeze_remove_home) to {
+            setListFrozen(false, listOf(info), false); if (!AppManager.isAppFrozen(pkg)) removeCheckedApp(pkg)
+        })
+        com.aistra.hail.utils.ActionSheet.showList(activity, info.name.toString(), actions)
         return true
     }
 
@@ -458,61 +417,22 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
 
     private fun onMultiSelect() {
-        MaterialAlertDialogBuilder(activity).setTitle(
-            getString(
-                R.string.msg_selected, selectedList.size.toString()
-            )
-        ).setItems(
-            intArrayOf(
-                R.string.action_freeze,
-                R.string.action_unfreeze,
-                R.string.action_tag_set,
-                R.string.action_export_clipboard,
-                R.string.action_remove_home,
-                R.string.action_unfreeze_remove_home
-            ).map { getString(it) }.toTypedArray()
-        ) { _, which ->
-            when (which) {
-                0 -> {
-                    setListFrozen(true, selectedList, false)
-                    deselect()
-                }
-
-                1 -> {
-                    setListFrozen(false, selectedList, false)
-                    deselect()
-                }
-
-                2 -> triStateTagDialog()
-
-                3 -> {
-                    exportToClipboard(selectedList)
-                    deselect()
-                }
-
-                4 -> {
-                    selectedList.forEach { removeCheckedApp(it.packageName, false) }
-                    HailData.saveApps()
-                    deselect()
-                }
-
-                5 -> {
-                    setListFrozen(false, selectedList, false)
-                    selectedList.forEach {
-                        if (!AppManager.isAppFrozen(it.packageName)) removeCheckedApp(it.packageName, false)
-                    }
-                    HailData.saveApps()
-                    deselect()
-                }
+        com.aistra.hail.utils.ActionSheet.showList(activity, getString(R.string.msg_selected, selectedList.size.toString()), listOf(
+            getString(R.string.action_freeze) to { setListFrozen(true, selectedList, false); deselect() },
+            getString(R.string.action_unfreeze) to { setListFrozen(false, selectedList, false); deselect() },
+            getString(R.string.action_tag_set) to { triStateTagDialog() },
+            "反选" to {
+                val inv = pagerAdapter.currentList.filterNot { it in selectedList }; selectedList.clear(); selectedList.addAll(inv); pagerAdapter.notifyDataSetChanged(); updateBarTitle(); if (selectedList.isNotEmpty()) onMultiSelect()
+            },
+            getString(R.string.action_select_all) to {
+                selectedList.addAll(pagerAdapter.currentList.filterNot { it in selectedList }); updateCurrentList(); updateBarTitle(); onMultiSelect()
+            },
+            getString(R.string.action_export_clipboard) to { exportToClipboard(selectedList); deselect() },
+            getString(R.string.action_remove_home) to { selectedList.forEach { removeCheckedApp(it.packageName, false) }; HailData.saveApps(); deselect() },
+            getString(R.string.action_unfreeze_remove_home) to {
+                setListFrozen(false, selectedList, false); selectedList.forEach { if (!AppManager.isAppFrozen(it.packageName)) removeCheckedApp(it.packageName, false) }; HailData.saveApps(); deselect()
             }
-        }.setNegativeButton("反选") { _, _ ->
-            val inv = pagerAdapter.currentList.filterNot { it in selectedList }; selectedList.clear(); selectedList.addAll(inv); pagerAdapter.notifyDataSetChanged(); updateBarTitle(); if (selectedList.isNotEmpty()) onMultiSelect()
-        }.setNeutralButton(R.string.action_select_all) { _, _ ->
-            selectedList.addAll(pagerAdapter.currentList.filterNot { it in selectedList })
-            updateCurrentList()
-            updateBarTitle()
-            onMultiSelect()
-        }.show()
+        ))
     }
 
     private fun triStateTagDialog() {

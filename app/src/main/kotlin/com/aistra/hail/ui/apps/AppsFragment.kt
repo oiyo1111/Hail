@@ -46,7 +46,6 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
     private lateinit var lastQuery: String
     private val isAppsChanged get() = model.apps.value.hashCode() != lastAppsHash
     private val isQueryChanged get() = model.query.value != lastQuery
-    private var contextMenuInfo: ContextMenu.ContextMenuInfo? = null
 
 
     private var exportApkPkg: String? = null
@@ -130,39 +129,37 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
     override fun onCreateContextMenu(
         menu: ContextMenu, v: View, menuInfo: ContextMenu.ContextMenuInfo?
     ) {
-        contextMenuInfo = menuInfo
-        val viewHolder = ((menuInfo as HRecyclerView.RecyclerViewContextMenuInfo).viewHolder as AppsAdapter.ViewHolder)
-        menu.setHeaderTitle(viewHolder.info.loadLabel(activity.packageManager))
-        activity.menuInflater.inflate(R.menu.menu_apps_action, menu)
-        super.onCreateContextMenu(menu, v, menuInfo)
-    }
-
-    override fun onContextItemSelected(item: MenuItem): Boolean {
-        val viewHolder =
-            ((contextMenuInfo as HRecyclerView.RecyclerViewContextMenuInfo).viewHolder as AppsAdapter.ViewHolder)
+        val viewHolder = ((menuInfo as? HRecyclerView.RecyclerViewContextMenuInfo)?.viewHolder as? AppsAdapter.ViewHolder) ?: return
         val info = viewHolder.info
-        val name = info.loadLabel(app.packageManager)
+        val name = info.loadLabel(activity.packageManager).toString()
         val pkg = info.packageName
-        when (item.itemId) {
-            R.id.action_details -> HUI.startActivity(
-                Settings.ACTION_APPLICATION_DETAILS_SETTINGS, HPackages.packageUri(pkg)
-            )
-
-            R.id.action_export_clipboard -> {
-                HUI.copyText(pkg)
-                HUI.showToast(R.string.msg_text_copied, pkg)
-            }
-
-            R.id.action_extract_apk -> extractApk(pkg)
-            R.id.action_uninstall -> uninstallApp(name, pkg)
-            R.id.action_reinstall -> {
-                if (AppManager.reinstallApp(pkg)) updateAppList()
-                else HUI.showToast(R.string.operation_failed, name)
-            }
-
-            else -> return super.onContextItemSelected(item)
-        }
-        return true
+        val actions = mutableListOf<Pair<String, () -> Unit>>(
+            "快速纳管至分组" to {
+                com.aistra.hail.utils.ActionSheet.showList(activity, "加入分组 · $name", HailData.tags.map { (tName, tId) ->
+                    tName to {
+                        HailData.addCheckedApp(pkg)
+                        HailData.checkedList.find { it.packageName == pkg }?.let { appInfo ->
+                            appInfo.tagIdList.clear(); appInfo.tagIdList.add(tId); HailData.saveApps()
+                        }
+                        appsAdapter.notifyDataSetChanged()
+                        HUI.showToast("已加入「$tName」")
+                    }
+                })
+            },
+            "纳管并立即冻结" to {
+                HailData.addCheckedApp(pkg)
+                AppManager.setAppFrozen(pkg, true)
+                appsAdapter.notifyDataSetChanged()
+            },
+            getString(R.string.action_details) to { HUI.startActivity(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, HPackages.packageUri(pkg)) },
+            getString(R.string.action_export_clipboard) to { HUI.copyText(pkg); HUI.showToast(R.string.msg_text_copied, pkg) },
+            getString(R.string.action_extract_apk) to { extractApk(pkg) },
+            getString(R.string.action_uninstall) to { uninstallApp(name, pkg) }
+        )
+        if (HPackages.isAppUninstalled(pkg)) actions.add(getString(R.string.action_reinstall) to {
+            if (AppManager.reinstallApp(pkg)) updateAppList() else HUI.showToast(R.string.operation_failed, name)
+        })
+        com.aistra.hail.utils.ActionSheet.showList(activity, name, actions)
     }
 
     private fun extractApk(pkg: String) {

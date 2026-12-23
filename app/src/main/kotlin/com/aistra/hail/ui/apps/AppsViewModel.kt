@@ -112,7 +112,13 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
                         HPackages.getUnhiddenPackageInfoOrNull(it.packageName)?.lastUpdateTime ?: 0
                     }
 
-                    else -> sortedWith(NameComparator)
+                    else -> {
+                        val dayAgo = System.currentTimeMillis() - 86_400_000L
+                        sortedWith(compareByDescending<ApplicationInfo> {
+                            !it.isSystemApp && !HailData.isChecked(it.packageName) &&
+                                (HPackages.getUnhiddenPackageInfoOrNull(it.packageName)?.firstInstallTime ?: 0L) >= dayAgo
+                        }.then(NameComparator))
+                    }
                 }
             }
         }
