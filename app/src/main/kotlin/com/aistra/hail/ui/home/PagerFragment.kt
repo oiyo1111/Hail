@@ -192,23 +192,29 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         activity.appbar.setLiftOnScrollTargetView(binding.recyclerView)
         activity.fab.setOnClickListener {
             val tid = tag?.second ?: 0
-            when (tid) {
-                HailData.TAG_SYSTEM -> MaterialAlertDialogBuilder(activity)
-                    .setTitle("防误冻保护")
-                    .setMessage("当前处于【系统应用】列表，冻结系统组件可能导致系统异常，确定要冻结当前全部非白名单应用吗？")
-                    .setPositiveButton("确认冻结") { _, _ -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted }) }
-                    .setNegativeButton(android.R.string.cancel, null).show()
-                else -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
+            if (tid == HailData.TAG_USER || tid == HailData.TAG_SYSTEM) {
+                val safeManaged = pagerAdapter.currentList.filter { HailData.isChecked(it.packageName) && !it.whitelisted }
+                val label = if (tid == HailData.TAG_SYSTEM) "系统" else "用户"
+                if (safeManaged.isEmpty()) {
+                    HUI.showToast("当前【${label}】列表无已纳管的待冻结应用")
+                } else {
+                    MaterialAlertDialogBuilder(activity)
+                        .setTitle("防误冻保护")
+                        .setMessage("当前处于全量【${label}】视图，为防止误伤核心框架与未纳管组件，仅冻结已纳管的 ${safeManaged.size} 个非白名单应用？")
+                        .setPositiveButton("仅冻已纳管") { _, _ -> setListFrozen(true, safeManaged) }
+                        .setNegativeButton(android.R.string.cancel, null).show()
+                }
+            } else {
+                setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
             }
         }
         activity.fab.setOnLongClickListener {
-            setListFrozen(true)
+            setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted })
             true
         }
     }
 
     private fun updateCurrentList() {
-        val currentTagId = tag?.second ?: 0
         val currentQuery = query
         loadListJob?.cancel()
         loadListJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
@@ -296,7 +302,20 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer))
             setOnClickListener { if (selectedList.isNotEmpty()) onMultiSelect() }
         }
+        val btnFreeze = com.google.android.material.button.MaterialButton(
+            ctx, null, androidx.appcompat.R.attr.borderlessButtonStyle
+        ).apply {
+            text = "冻结"
+            setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer))
+            setOnClickListener {
+                if (selectedList.isNotEmpty()) {
+                    setListFrozen(true, selectedList.toList(), false)
+                    deselect()
+                }
+            }
+        }
         row.addView(btnTag)
+        row.addView(btnFreeze)
         row.addView(btnMore)
         card.addView(row)
         val lp = android.widget.FrameLayout.LayoutParams(
@@ -431,23 +450,16 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
 
     private fun tagDialog(info: AppInfo) {
-        val checkedItems = BooleanArray(HailData.tags.size) { index ->
-            HailData.tags[index].second in info.tagIdList
-        }
+        val assignable = HailData.tags.filter { it.second >= 0 }
+        val checkedItems = BooleanArray(assignable.size) { index -> assignable[index].second in info.tagIdList }
         MaterialAlertDialogBuilder(activity).setTitle(R.string.action_tag_set).setMultiChoiceItems(
-            HailData.tags.map { it.first }.toTypedArray(), checkedItems
-        ) { _, index, isChecked ->
-            checkedItems[index] = isChecked
-        }.setPositiveButton(android.R.string.ok) { _, _ ->
+            assignable.map { it.first }.toTypedArray(), checkedItems
+        ) { _, index, isChecked -> checkedItems[index] = isChecked }
+        .setPositiveButton(android.R.string.ok) { _, _ ->
             info.tagIdList.clear()
-            checkedItems.forEachIndexed { index, checked ->
-                if (checked) info.tagIdList.add(HailData.tags[index].second)
-            }
-            if (info.tagIdList.isEmpty()) {
-                removeCheckedApp(info.packageName, false)
-            } else {
-                ensureInCheckedList(info)
-            }
+            checkedItems.forEachIndexed { index, checked -> if (checked) info.tagIdList.add(assignable[index].second) }
+            if (info.tagIdList.isEmpty()) info.tagIdList.add(HailData.TAG_DEFAULT)
+            ensureInCheckedList(info)
             HailData.saveApps()
             updateCurrentList()
         }.setNeutralButton(R.string.action_tag_add) { _, _ ->
@@ -646,10 +658,10 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                     if (list == selectedList) triStateTagDialog() else tagDialog(list.first())
                 } else { // Rename tag
                     val position = tabLayout.selectedTabPosition
-                    val defaultTab = position == 0
                     val oldTagId = HailData.tags[position].second
-                    HailData.tags[position] = tagName to if (defaultTab) 0 else tagId
-                    if (!defaultTab) {
+                    val isBuiltIn = oldTagId <= 0
+                    HailData.tags[position] = tagName to if (isBuiltIn) oldTagId else tagId
+                    if (!isBuiltIn) {
                         pagerAdapter.currentList.forEach {
                             val index = it.tagIdList.indexOf(oldTagId)
                             if (index != -1) it.tagIdList[index] = tagId
@@ -661,7 +673,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 HailData.saveTags()
             }.apply {
                 val position = tabLayout.selectedTabPosition
-                if (list != null || position == 0) return@apply
+                if (list != null || (HailData.tags.getOrNull(position)?.second ?: 0) <= 0) return@apply
                 setNeutralButton(R.string.action_tag_remove) { _, _ ->
                     val tagIdToRemove = HailData.tags[position].second
                     pagerAdapter.currentList.forEach {
@@ -742,26 +754,37 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             }
 
             9992 -> {
-                val list = pagerAdapter.currentList
+                val list = pagerAdapter.currentList.toList()
+                val backup = list.map { it.packageName to it.tagIdList.toList() }
                 list.forEach { appInfo ->
                     val target = HailData.checkedList.find { it.packageName == appInfo.packageName } ?: appInfo.also { HailData.checkedList.add(it) }
                     target.tagIdList.clear()
                     target.tagIdList.add(HailData.TAG_DEFAULT)
                 }
                 HailData.saveApps()
-                HUI.showToast("已将 ${list.size} 个应用移至默认标签")
                 updateCurrentList()
+                Snackbar.make(activity.fab, "已将 ${list.size} 个应用归入冷宫", Snackbar.LENGTH_LONG)
+                    .setAction(R.string.action_undo) {
+                        backup.forEach { (pkg, oldIds) ->
+                            HailData.checkedList.find { it.packageName == pkg }?.let {
+                                it.tagIdList.clear()
+                                it.tagIdList.addAll(oldIds)
+                            }
+                        }
+                        HailData.saveApps()
+                        updateCurrentList()
+                    }.show()
             }
             9991 -> { collapseLowFreq = !collapseLowFreq; updateCurrentList() }
             R.id.action_freeze_current -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
 
             R.id.action_unfreeze_current -> setListFrozen(false, pagerAdapter.currentList)
-            R.id.action_freeze_all -> setListFrozen(true)
+            R.id.action_freeze_all -> setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted })
             R.id.action_unfreeze_all -> setListFrozen(false)
             R.id.action_freeze_non_whitelisted -> setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted })
 
             R.id.action_import_clipboard -> importFromClipboard()
-            R.id.action_import_frozen -> lifecycleScope.launch {
+            R.id.action_import_frozen -> viewLifecycleOwner.lifecycleScope.launch {
                 val size = importFrozenApp()
                 if (size > 0) {
                     HailData.saveApps()
@@ -779,8 +802,12 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     override fun onPrepareMenu(menu: Menu) {
         super.onPrepareMenu(menu)
         val tid = tag?.second ?: HailData.TAG_DEFAULT
-        val isCustomTag = tid != HailData.TAG_DEFAULT && tid != HailData.TAG_USER && tid != HailData.TAG_SYSTEM
+        val isGlobalPool = tid == HailData.TAG_USER || tid == HailData.TAG_SYSTEM
+        val isCustomTag = !isGlobalPool && tid != HailData.TAG_DEFAULT
         menu.findItem(9992)?.isVisible = isCustomTag
+        menu.findItem(R.id.action_freeze_current)?.isVisible = !isGlobalPool
+        menu.findItem(R.id.action_freeze_all)?.isVisible = !isGlobalPool
+        menu.findItem(R.id.action_freeze_non_whitelisted)?.isVisible = !isGlobalPool
     }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
@@ -788,7 +815,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         menu.add(0, 9991, 0, "显隐低频")
         val tid = tag?.second ?: HailData.TAG_DEFAULT
         val isCustomTag = tid != HailData.TAG_DEFAULT && tid != HailData.TAG_USER && tid != HailData.TAG_SYSTEM
-        menu.add(0, 9992, 0, "归入默认").isVisible = isCustomTag
+        menu.add(0, 9992, 0, "归入冷宫").isVisible = isCustomTag
         val searchView = menu.findItem(R.id.action_search).actionView as SearchView
         if (HailData.nineKeySearch) {
             val editText = searchView.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)

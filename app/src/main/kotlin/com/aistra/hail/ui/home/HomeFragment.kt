@@ -147,7 +147,7 @@ class HomeFragment : MainFragment() {
                 if (started) return@setOnLongClickListener true
                 val idx = tab.position
                 val tid = tags[idx].second
-                val isBuiltIn = tid < 0
+                val isBuiltIn = tid <= 0
                 val allInGroup = if (isBuiltIn) emptyList() else HailData.checkedList.filter { tid in it.tagIdList }
                 val toFreeze = allInGroup.filter { !it.whitelisted && !com.aistra.hail.app.AppManager.isAppFrozen(it.packageName) }
                 val toUnfreeze = allInGroup.filter { com.aistra.hail.app.AppManager.isAppFrozen(it.packageName) }

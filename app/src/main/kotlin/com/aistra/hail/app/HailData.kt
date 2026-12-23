@@ -229,18 +229,21 @@ object HailData {
         }
     }
 
-        fun ensureBuiltInTags() {
+    fun ensureBuiltInTags() {
         tags.removeAll { it.second in listOf(-3, -4) }
-        val builtIns = listOf(
-            "默认" to TAG_DEFAULT,
-            "用户应用" to TAG_USER,
-            "系统应用" to TAG_SYSTEM
-        )
+        val nameMap = mapOf(TAG_DEFAULT to "冷宫", TAG_USER to "用户", TAG_SYSTEM to "系统")
         var changed = false
-        builtIns.forEach { pair ->
-            val hidden = sp.getStringSet("hidden_tags", emptySet()) ?: emptySet()
-            if (pair.second.toString() !in hidden && tags.none { it.second == pair.second }) {
-                tags.add(pair)
+        for (i in tags.indices) {
+            val target = nameMap[tags[i].second]
+            if (target != null && tags[i].first != target) {
+                tags[i] = target to tags[i].second
+                changed = true
+            }
+        }
+        val hidden = sp.getStringSet("hidden_tags", emptySet()) ?: emptySet()
+        nameMap.forEach { (id, name) ->
+            if (id.toString() !in hidden && tags.none { it.second == id }) {
+                tags.add(name to id)
                 changed = true
             }
         }
