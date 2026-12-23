@@ -57,6 +57,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     MenuProvider {
     private var query: String = String()
     private var collapseLowFreq: Boolean = false
+    private var loadListJob: kotlinx.coroutines.Job? = null
     private var _binding: FragmentPagerBinding? = null
     private val binding get() = _binding!!
     private lateinit var pagerAdapter: PagerAdapter
@@ -161,15 +162,18 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     private fun updateCurrentList() {
         val currentTagId = tag?.second ?: 0
         val currentQuery = query
-        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+        loadListJob?.cancel()
+        loadListJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val checkedMap = HailData.checkedList.associateBy { it.packageName }
             val sourceList: List<AppInfo> = when {
                 currentQuery.isNotEmpty() || currentTagId in listOf(
                     HailData.TAG_USER, HailData.TAG_SYSTEM, HailData.TAG_FROZEN
                 ) -> {
                     HPackages.getInstalledApplications()
+                        .asSequence()
                         .filter { it.packageName != app.packageName }
                         .map { checkedMap[it.packageName] ?: AppInfo(it.packageName) }
+                        .toList()
                 }
                 else -> HailData.checkedList
             }
@@ -697,6 +701,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     override fun onDestroyView() {
         activity?.fab?.setOnClickListener(null)
         activity?.fab?.setOnLongClickListener(null)
+        loadListJob?.cancel()
         pagerAdapter.onDestroy()
         super.onDestroyView()
         _binding = null

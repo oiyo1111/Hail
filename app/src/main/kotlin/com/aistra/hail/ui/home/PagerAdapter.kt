@@ -22,7 +22,6 @@ class PagerAdapter(
     private val selectedList: List<AppInfo>,
     private val flags: MutableMap<String, Int> = mutableMapOf()
 ) : ListAdapter<AppInfo, PagerAdapter.ViewHolder>(HomeDiff(selectedList, flags)) {
-    private var loadIconJob: Job? = null
     lateinit var onItemClickListener: OnItemClickListener
     lateinit var onItemLongClickListener: OnItemLongClickListener
     var onToggleCollapse: (() -> Unit)? = null
@@ -38,13 +37,12 @@ class PagerAdapter(
         flags[info.packageName] = info.getFlag(selectedList)
         holder.itemView.run {
             setOnClickListener { onItemClickListener.onItemClick(info) }
-            val isBanner = info.packageName == showLowFreqBannerPkg
-            alpha = if (isBanner) 0.85f else 1.0f
             setOnLongClickListener { onItemLongClickListener.onItemLongClick(info) }
             findViewById<ImageView>(R.id.app_icon).run {
                 alpha = if (info.state == AppInfo.State.FROZEN) 0.55f else 1.0f
                 info.applicationInfo?.let {
-                    loadIconJob = AppIconCache.loadIconBitmapAsync(
+                    holder.iconJob?.cancel()
+                    holder.iconJob = AppIconCache.loadIconBitmapAsync(
                         context,
                         it,
                         myUserId,
@@ -88,9 +86,13 @@ class PagerAdapter(
         }
     }
 
-    fun onDestroy() {
-        if (loadIconJob?.isActive == true) loadIconJob?.cancel()
+    override fun onViewRecycled(holder: ViewHolder) {
+        holder.iconJob?.cancel()
+        holder.iconJob = null
+        super.onViewRecycled(holder)
     }
+
+    fun onDestroy() {}
 
     private class HomeDiff(
         private val selectedList: List<AppInfo>, private val flags: Map<String, Int>
@@ -101,7 +103,9 @@ class PagerAdapter(
             flags[oldItem.packageName] == newItem.getFlag(selectedList)
     }
 
-    class ViewHolder(view: View) : RecyclerView.ViewHolder(view)
+    class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        var iconJob: Job? = null
+    }
 
     interface OnItemClickListener {
         fun onItemClick(info: AppInfo)

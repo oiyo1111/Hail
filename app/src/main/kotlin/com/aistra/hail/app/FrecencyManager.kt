@@ -77,8 +77,9 @@ object FrecencyManager {
                 obj.keys().forEach { pkg ->
                     val arr = obj.getJSONArray(pkg)
                     val list = mutableListOf<Long>()
-                    for (i in 0 until arr.length()) list.add(arr.getLong(i))
-                    launchRecords[pkg] = list
+                    val cutoff = System.currentTimeMillis() - 60 * DAY_MS
+                    for (i in 0 until arr.length()) { val ts = arr.getLong(i); if (ts >= cutoff) list.add(ts) }
+                    if (list.isNotEmpty()) launchRecords[pkg] = list
                 }
             }
         }
