@@ -42,7 +42,7 @@ class HomeFragment : MainFragment() {
         binding.btnManageTags.setOnClickListener {
             val hidden = HailData.sp.getStringSet("hidden_tags", emptySet())?.toMutableSet() ?: mutableSetOf()
             if (hidden.isEmpty()) showAddTagDialog()
-            else MaterialAlertDialogBuilder(requireContext()).setTitle("分组管理").setItems(arrayOf("新建分组", "恢复隐藏的内置标签 (${hidden.size})")) { _, w ->
+            else MaterialAlertDialogBuilder(requireContext()).setTitle("分组管理").setItems(arrayOf("新建分组", "恢复标签 (${hidden.size})")) { _, w ->
                 if (w == 0) showAddTagDialog() else {
                     HailData.sp.edit().remove("hidden_tags").apply()
                     HailData.ensureBuiltInTags()
@@ -55,14 +55,33 @@ class HomeFragment : MainFragment() {
             tab.view.setOnDragListener { v, e ->
                 when (e.action) {
                     android.view.DragEvent.ACTION_DRAG_ENTERED -> {
-                        v.alpha = 0.45f; v.scaleX = 1.08f; v.scaleY = 1.08f
+                        val rawEnter = e.clipData?.getItemAt(0)?.text?.toString()
+                        val fromEnter = (e.localState as? Int) ?: rawEnter?.removePrefix("TAG_MOVE:")?.toIntOrNull() ?: -1
+                        val isTagEnter = rawEnter?.startsWith("TAG_MOVE:") == true || e.localState is Int
+                        if (isTagEnter && fromEnter in tags.indices && tab.position != fromEnter) {
+                            val indicator = android.graphics.drawable.GradientDrawable().apply {
+                                setColor(com.google.android.material.color.MaterialColors.getColor(v, androidx.appcompat.R.attr.colorPrimary))
+                                cornerRadius = 4f
+                            }
+                            val w = (3 * v.resources.displayMetrics.density).toInt()
+                            val h = (v.height * 0.55f).toInt().coerceAtLeast(16)
+                            val top = (v.height - h) / 2
+                            val left = if (fromEnter < tab.position) v.width - w else 0
+                            indicator.setBounds(left, top, left + w, top + h)
+                            v.overlay.clear()
+                            v.overlay.add(indicator)
+                            v.alpha = 0.75f
+                        } else {
+                            v.alpha = 0.45f; v.scaleX = 1.08f; v.scaleY = 1.08f
+                        }
                         v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                     }
                     android.view.DragEvent.ACTION_DRAG_EXITED, android.view.DragEvent.ACTION_DRAG_ENDED -> {
+                        v.overlay.clear()
                         v.alpha = 1.0f; v.scaleX = 1.0f; v.scaleY = 1.0f
                     }
                     android.view.DragEvent.ACTION_DROP -> {
-                        v.alpha = 1.0f; v.scaleX = 1.0f; v.scaleY = 1.0f
+                        v.overlay.clear(); v.alpha = 1.0f; v.scaleX = 1.0f; v.scaleY = 1.0f
                         val raw = e.clipData?.getItemAt(0)?.text?.toString()
                         val fromIdx = (e.localState as? Int) ?: raw?.removePrefix("TAG_MOVE:")?.toIntOrNull() ?: -1
                         if (raw?.startsWith("TAG_MOVE:") == true || e.localState is Int) {
@@ -112,7 +131,7 @@ class HomeFragment : MainFragment() {
             }
             var downX = 0f; var downY = 0f; var ready = false; var started = false
             val slop = android.view.ViewConfiguration.get(requireContext()).scaledTouchSlop
-            val readyRun = Runnable { ready = true; tab.view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK) }
+            val readyRun = Runnable { ready = true; tab.view.parent?.requestDisallowInterceptTouchEvent(true); tab.view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK) }
             tab.view.setOnTouchListener { v, ev ->
                 when (ev.actionMasked) {
                     android.view.MotionEvent.ACTION_DOWN -> { downX = ev.x; downY = ev.y; ready = false; started = false; v.removeCallbacks(readyRun); v.postDelayed(readyRun, 160L) }
@@ -127,30 +146,60 @@ class HomeFragment : MainFragment() {
             tab.view.setOnLongClickListener {
                 if (started) return@setOnLongClickListener true
                 val idx = tab.position
-                val isBuiltIn = tags[idx].second < 0
-                val items = if (isBuiltIn) arrayOf("向左移动分组", "向右移动分组", "隐藏此标签") else arrayOf("向左移动分组", "向右移动分组", "冻结本组应用", "解冻本组应用")
+                val tid = tags[idx].second
+                val isBuiltIn = tid < 0
+                val allInGroup = if (isBuiltIn) emptyList() else HailData.checkedList.filter { tid in it.tagIdList }
+                val toFreeze = allInGroup.filter { !it.whitelisted && !com.aistra.hail.app.AppManager.isAppFrozen(it.packageName) }
+                val toUnfreeze = allInGroup.filter { com.aistra.hail.app.AppManager.isAppFrozen(it.packageName) }
+                val title = if (isBuiltIn) tags[idx].first else "${tags[idx].first}（${toUnfreeze.size}/${allInGroup.size} 已冻）"
+                val actions = mutableListOf<Pair<String, () -> Unit>>()
+                if (!isBuiltIn && toFreeze.isNotEmpty()) {
+                    actions.add("冻结本组 (${toFreeze.size})" to {
+                        com.aistra.hail.app.AppManager.setListFrozen(true, *toFreeze.toTypedArray())
+                        binding.pager.adapter?.notifyDataSetChanged()
+                    })
+                }
+                if (!isBuiltIn && toUnfreeze.isNotEmpty()) {
+                    actions.add("解冻本组 (${toUnfreeze.size})" to {
+                        com.aistra.hail.app.AppManager.setListFrozen(false, *toUnfreeze.toTypedArray())
+                        binding.pager.adapter?.notifyDataSetChanged()
+                    })
+                }
+                if (idx > 0) {
+                    actions.add("左移一位" to {
+                        Collections.swap(tags, idx, idx - 1)
+                        HailData.saveTags()
+                        binding.pager.adapter?.notifyDataSetChanged()
+                        binding.tabs.getTabAt(idx - 1)?.select()
+                    })
+                }
+                if (idx < tags.lastIndex) {
+                    actions.add("右移一位" to {
+                        Collections.swap(tags, idx, idx + 1)
+                        HailData.saveTags()
+                        binding.pager.adapter?.notifyDataSetChanged()
+                        binding.tabs.getTabAt(idx + 1)?.select()
+                    })
+                }
+                if (isBuiltIn && tags.size > 1) {
+                    actions.add("隐藏标签" to {
+                        val removed = tags.removeAt(idx)
+                        val hidden = HailData.sp.getStringSet("hidden_tags", emptySet())?.toMutableSet() ?: mutableSetOf()
+                        hidden.add(removed.second.toString())
+                        HailData.sp.edit().putStringSet("hidden_tags", hidden).apply()
+                        HailData.saveTags()
+                        binding.pager.adapter?.notifyDataSetChanged()
+                    })
+                } else if (!isBuiltIn) {
+                    actions.add("编辑标签" to {
+                        binding.tabs.getTabAt(idx)?.select()
+                        binding.tabs.post { (childFragmentManager.fragments.firstOrNull { it.isVisible } as? PagerFragment)?.showTagDialog() }
+                    })
+                }
                 MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(tags[idx].first)
-                    .setItems(items) { _, which ->
-                        val target = if (which == 0) idx - 1 else idx + 1
-                        if (!isBuiltIn && (which == 2 || which == 3)) {
-                            val tid = tags[idx].second
-                            val groupApps = HailData.checkedList.filter { tid in it.tagIdList && (which == 3 || !it.whitelisted) }
-                            com.aistra.hail.app.AppManager.setListFrozen(which == 2, *groupApps.toTypedArray())
-                            binding.pager.adapter?.notifyDataSetChanged()
-                        } else if (isBuiltIn && which == 2 && tags.size > 1) {
-                            val removed = tags.removeAt(idx)
-                            val hidden = HailData.sp.getStringSet("hidden_tags", emptySet())?.toMutableSet() ?: mutableSetOf()
-                            hidden.add(removed.second.toString())
-                            HailData.sp.edit().putStringSet("hidden_tags", hidden).apply()
-                            HailData.saveTags()
-                            binding.pager.adapter?.notifyDataSetChanged()
-                        } else if (target in tags.indices) {
-                            Collections.swap(tags, idx, target)
-                            HailData.saveTags()
-                            binding.pager.adapter?.notifyDataSetChanged()
-                            binding.tabs.getTabAt(target)?.select()
-                        }
+                    .setTitle(title)
+                    .setItems(actions.map { it.first }.toTypedArray()) { _, which ->
+                        actions[which].second.invoke()
                     }.show()
                 true
             }

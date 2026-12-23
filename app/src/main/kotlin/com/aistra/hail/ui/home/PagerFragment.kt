@@ -190,12 +190,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         updateCurrentList()
         updateBarTitle()
         activity.appbar.setLiftOnScrollTargetView(binding.recyclerView)
-        tabs?.let { tabLayout ->
-            tabLayout.getTabAt(tabLayout.selectedTabPosition)?.view?.setOnLongClickListener {
-                if (isResumed) showTagDialog()
-                true
-            }
-        }
         activity.fab.setOnClickListener {
             val tid = tag?.second ?: 0
             when (tid) {
@@ -633,7 +627,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         }
     }
 
-    private fun showTagDialog(list: List<AppInfo>? = null) {
+    fun showTagDialog(list: List<AppInfo>? = null) {
         val tabLayout = tabs ?: return  // The view has been destroyed; return directly.
         val homeAdapter = adapter ?: return
 
@@ -791,10 +785,10 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_home, menu)
-        menu.add(0, 9991, 0, "折叠/展开低频应用")
+        menu.add(0, 9991, 0, "显隐低频")
         val tid = tag?.second ?: HailData.TAG_DEFAULT
         val isCustomTag = tid != HailData.TAG_DEFAULT && tid != HailData.TAG_USER && tid != HailData.TAG_SYSTEM
-        menu.add(0, 9992, 0, "全部移至默认标签").isVisible = isCustomTag
+        menu.add(0, 9992, 0, "归入默认").isVisible = isCustomTag
         val searchView = menu.findItem(R.id.action_search).actionView as SearchView
         if (HailData.nineKeySearch) {
             val editText = searchView.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)
