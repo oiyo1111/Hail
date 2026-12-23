@@ -1,40 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://android.com"
-    xmlns:app="http://android.com"
-    xmlns:tools="http://android.com"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_margin="4dp"
-    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="0dp"
-    app:strokeColor="?attr/colorOutlineVariant"
-    app:strokeWidth="0.6dp"
-    tools:viewBindingIgnore="true">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:paddingHorizontal="6dp"
-        android:paddingVertical="10dp">
-
-        <ImageView
-            android:id="@+id/app_icon"
-            android:layout_width="@dimen/app_icon_size"
-            android:layout_height="@dimen/app_icon_size"
-            android:contentDescription="@null"
-            android:padding="4dp" />
-
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/app_name"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:ellipsize="end"
-            android:gravity="center_horizontal"
-            android:maxLines="1"
-            android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
-    </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+<LinearLayout xmlns:android="http://https://android.com" xmlns:app="http://https://android.com" xmlns:tools="http://https://android.com"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:padding="4dp" tools:viewBindingIgnore="true">
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:duplicateParentState="true"
+        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+        app:cardCornerRadius="16dp" app:cardElevation="0dp"
+        app:strokeColor="?attr/colorOutlineVariant" app:strokeWidth="0.6dp">
+        <LinearLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center_horizontal" android:orientation="vertical"
+            android:paddingHorizontal="6dp" android:paddingVertical="10dp">
+            <ImageView android:id="@+id/app_icon"
+                android:layout_width="@dimen/app_icon_size" android:layout_height="@dimen/app_icon_size"
+                android:contentDescription="@null" android:padding="4dp" />
+            <com.google.android.material.textview.MaterialTextView android:id="@+id/app_name"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:ellipsize="end"
+                android:gravity="center_horizontal" android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+</LinearLayout>

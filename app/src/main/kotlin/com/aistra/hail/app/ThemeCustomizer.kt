@@ -44,9 +44,11 @@ object ThemeCustomizer {
     }
 
     private fun setWinColor(activity: Activity, color: Int) {
+        runCatching {
         activity.window?.setBackgroundDrawable(ColorDrawable(color))
         activity.window?.statusBarColor = color
         activity.window?.navigationBarColor = color
+        }
     }
 
     fun showThemeDialog(activity: Activity) {
