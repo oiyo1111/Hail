@@ -40,13 +40,31 @@ class HomeFragment : MainFragment() {
             true
         }
         binding.btnManageTags.setOnClickListener {
-            val hidden = HailData.sp.getStringSet("hidden_tags", emptySet())?.toMutableSet() ?: mutableSetOf()
+            val hidden = HailData.sp.getStringSet("hidden_tags", emptySet())?.mapNotNull { it.toIntOrNull() }?.filter { it in HailData.builtInTagNames } ?: emptyList()
             if (hidden.isEmpty()) showAddTagDialog()
-            else MaterialAlertDialogBuilder(requireContext()).setTitle("分组管理").setItems(arrayOf("新建分组", "恢复标签 (${hidden.size})")) { _, w ->
+            else MaterialAlertDialogBuilder(requireContext()).setTitle("分组管理").setItems(arrayOf("新建分组", "恢复隐藏标签 (${hidden.size})")) { _, w ->
                 if (w == 0) showAddTagDialog() else {
-                    HailData.sp.edit().remove("hidden_tags").apply()
-                    HailData.ensureBuiltInTags()
-                    binding.pager.adapter?.notifyDataSetChanged()
+                    val labels = hidden.map { HailData.builtInTagNames[it] ?: it.toString() }.toTypedArray()
+                    val checked = BooleanArray(hidden.size) { true }
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("选择要恢复的标签")
+                        .setMultiChoiceItems(labels, checked) { _, idx, isChecked -> checked[idx] = isChecked }
+                        .setPositiveButton(android.R.string.ok) { _, _ ->
+                            val picked = hidden.filterIndexed { idx, _ -> checked[idx] }.toSet()
+                            if (picked.isNotEmpty()) {
+                                HailData.restoreBuiltInTags(picked)
+                                binding.pager.adapter?.notifyDataSetChanged()
+                                binding.tabs.post {
+                                    for (i in 0 until binding.tabs.tabCount) {
+                                        binding.tabs.getTabAt(i)?.text = tags.getOrNull(i)?.first
+                                    }
+                                    val targetIdx = tags.indexOfFirst { it.second in picked }
+                                    if (targetIdx >= 0) binding.tabs.getTabAt(targetIdx)?.select()
+                                }
+                            }
+                        }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
                 }
             }.show()
         }

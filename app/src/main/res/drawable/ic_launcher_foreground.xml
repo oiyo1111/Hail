@@ -1,64 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+<vector xmlns:android="http://android.com"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <!-- 1. 安卓机器人头部与双触角（官方安卓绿 #3DDC84） -->
+    <!-- 1. 极简斜切几何冰块轮廓 -->
     <path
-        android:fillColor="#3DDC84"
-        android:pathData="M31,61 C31,48.3 41.3,38 54,38 C66.7,38 77,48.3 77,61 Z" />
-    <path
-        android:strokeColor="#3DDC84"
-        android:strokeWidth="2.8"
-        android:strokeLineCap="round"
-        android:pathData="M43,41 L36.5,31 M65,41 L71.5,31" />
-    <!-- 机器人双眼（深靛蓝 #083B8C） -->
-    <path
-        android:fillColor="#083B8C"
-        android:pathData="M44.5,50.5m-2.3,0a2.3,2.3 0,1 1,4.6 0a2.3,2.3 0,1 1,-4.6 0 M63.5,50.5m-2.3,0a2.3,2.3 0,1 1,4.6 0a2.3,2.3 0,1 1,-4.6 0" />
-
-    <!-- 2. 斜切 MD3 半透明冰川青冰块 -->
-    <path
-        android:fillColor="#B364B5F6"
-        android:pathData="M33,73 L74,32 L83,42 L79,65 L58,78 L39,75 Z" />
-    <path
-        android:fillColor="#CCBBDEFB"
-        android:pathData="M53,53 L74,32 L83,42 L70,54 Z" />
-    <path
-        android:fillColor="#BF90CAF9"
-        android:pathData="M33,73 L53,53 L70,54 L58,78 Z" />
-    <path
-        android:fillColor="#D9E3F2FD"
-        android:pathData="M70,54 L83,42 L79,65 L58,78 Z" />
-    <!-- 几何冰晶内棱线 -->
-    <path
-        android:strokeColor="#E3F2FD"
-        android:strokeWidth="0.9"
+        android:pathData="M34,68 L58,41 L74,47 L72,66 L54,75 L34,68 Z"
+        android:strokeWidth="3.2"
+        android:strokeColor="#3F3F38"
         android:strokeLineJoin="round"
-        android:pathData="M53,53 L70,54 L58,78 M70,54 L83,42 M33,73 L58,78" />
-    <!-- 贯通斜切纯白高光主线 -->
-    <path
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="2.2"
         android:strokeLineCap="round"
-        android:pathData="M30,76 L78,28" />
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M58,41 L61,58 L72,66 M61,58 L44,61"
+        android:strokeWidth="2.6"
+        android:strokeColor="#3F3F38"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
 
-    <!-- 3. 三枚亮冰白几何六角雪花 (#E3F2FD) -->
+    <!-- 2. 探出冰面的安卓机器人极简剪影（带触角与圆眼） -->
     <path
-        android:strokeColor="#E3F2FD"
-        android:strokeWidth="1.4"
-        android:strokeLineCap="round"
-        android:pathData="M30,35.5v11 M25.2,38.2l9.6,5.6 M25.2,43.8l9.6,-5.6 M28.7,37l1.3,1.3l1.3,-1.3 M28.7,45l1.3,-1.3l1.3,1.3" />
+        android:pathData="M36,56 A15,15 0 0,1 61,44 L36,56 Z"
+        android:fillColor="#3F3F38" />
     <path
-        android:strokeColor="#E3F2FD"
-        android:strokeWidth="1.4"
-        android:strokeLineCap="round"
-        android:pathData="M61,21.5v11 M56.2,24.2l9.6,5.6 M56.2,29.8l9.6,-5.6 M59.7,23l1.3,1.3l1.3,-1.3 M59.7,31l1.3,-1.3l1.3,1.3" />
+        android:pathData="M41,42 L37,35 M53,39 L55,32"
+        android:strokeWidth="2.8"
+        android:strokeColor="#3F3F38"
+        android:strokeLineCap="round" />
     <path
-        android:strokeColor="#E3F2FD"
-        android:strokeWidth="1.3"
-        android:strokeLineCap="round"
-        android:pathData="M74,69v10 M69.7,71.5l8.6,5 M69.7,76.5l8.6,-5" />
+        android:pathData="M44.5,47.5 m-1.6,0 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0"
+        android:fillColor="#E2E1D7" />
+
+    <!-- 3. 两枚极简六角雪花点缀 -->
+    <path
+        android:pathData="M33,44 v7 M29.9,45.8 l6.2,3.4 M36.1,45.8 l-6.2,3.4"
+        android:strokeWidth="2.1"
+        android:strokeColor="#3F3F38"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M67,33 v8 M63.5,35 l7,4 M70.5,35 l-7,4"
+        android:strokeWidth="2.2"
+        android:strokeColor="#3F3F38"
+        android:strokeLineCap="round" />
 </vector>

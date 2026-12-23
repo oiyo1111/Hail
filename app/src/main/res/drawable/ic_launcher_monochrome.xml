@@ -1,24 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+<vector xmlns:android="http://android.com"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- 1. 极简斜切几何冰块轮廓 -->
     <path
-        android:pathData="M54,24 L79.98,39 L79.98,69 L54,84 L28.02,69 L28.02,39 Z"
+        android:pathData="M34,68 L58,41 L74,47 L72,66 L54,75 L34,68 Z"
         android:strokeWidth="3.2"
         android:strokeColor="#FF000000"
         android:strokeLineJoin="round"
+        android:strokeLineCap="round"
         android:fillColor="#00000000" />
     <path
-        android:pathData="M54,31 L54,77 M34.08,42.5 L73.92,65.5 M73.92,42.5 L34.08,65.5"
-        android:strokeWidth="4.2"
+        android:pathData="M58,41 L61,58 L72,66 M61,58 L44,61"
+        android:strokeWidth="2.6"
+        android:strokeColor="#FF000000"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+
+    <!-- 2. 探出冰面的安卓机器人极简剪影（带触角与圆眼） -->
+    <path
+        android:pathData="M36,56 A15,15 0 0,1 61,44 L36,56 Z"
+        android:fillColor="#FF000000" />
+    <path
+        android:pathData="M41,42 L37,35 M53,39 L55,32"
+        android:strokeWidth="2.8"
         android:strokeColor="#FF000000"
         android:strokeLineCap="round" />
     <path
-        android:pathData="M48,37 L54,43 L60,37 M48,71 L54,65 L60,71 M37,49 L44,48 L41,41 M67,67 L64,60 L71,59 M71,49 L64,48 L67,41 M41,67 L44,60 L37,59"
-        android:strokeWidth="3.0"
+        android:pathData="M44.5,47.5 m-1.6,0 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0"
+        android:fillColor="#00000000" />
+
+    <!-- 3. 两枚极简六角雪花点缀 -->
+    <path
+        android:pathData="M33,44 v7 M29.9,45.8 l6.2,3.4 M36.1,45.8 l-6.2,3.4"
+        android:strokeWidth="2.1"
         android:strokeColor="#FF000000"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M67,33 v8 M63.5,35 l7,4 M70.5,35 l-7,4"
+        android:strokeWidth="2.2"
+        android:strokeColor="#FF000000"
+        android:strokeLineCap="round" />
 </vector>
