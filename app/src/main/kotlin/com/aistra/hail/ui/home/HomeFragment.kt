@@ -115,15 +115,18 @@ class HomeFragment : MainFragment() {
                                 val existing = HailData.checkedList.find { it.packageName == pkg }
                                 Triple(pkg, existing == null, existing?.tagIdList?.toList() ?: emptyList())
                             }
+                            val fromId = tags.getOrNull(binding.tabs.selectedTabPosition)?.second
+                            if (fromId == t.second) return@setOnDragListener true
                             pkgs.forEach { pkg ->
                                 val info = HailData.checkedList.find { it.packageName == pkg } ?: AppInfo(pkg).also { HailData.checkedList.add(it) }
+                                if (fromId != null) info.tagIdList.remove(fromId)
                                 if (t.second !in info.tagIdList) info.tagIdList.add(t.second)
                             }
                             HailData.saveApps()
                             binding.pager.adapter?.notifyDataSetChanged()
                             com.google.android.material.snackbar.Snackbar.make(
                                 binding.pager,
-                                "已将 ${pkgs.size} 个应用加入: ${t.first}",
+                                "已将 ${pkgs.size} 个应用移至: ${t.first}",
                                 com.google.android.material.snackbar.Snackbar.LENGTH_LONG
                             ).setAction("撤销") {
                                 snapshots.forEach { (pkg, wasNew, oldTags) ->
@@ -145,16 +148,16 @@ class HomeFragment : MainFragment() {
             }
             var downX = 0f; var downY = 0f; var ready = false; var started = false
             val slop = android.view.ViewConfiguration.get(requireContext()).scaledTouchSlop
-            val readyRun = Runnable { ready = true; tab.view.parent?.requestDisallowInterceptTouchEvent(true); tab.view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK) }
+            val readyRun = Runnable { ready = true; tab.view.parent?.requestDisallowInterceptTouchEvent(true); tab.view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) }
             tab.view.setOnTouchListener { v, ev ->
                 when (ev.actionMasked) {
-                    android.view.MotionEvent.ACTION_DOWN -> { downX = ev.x; downY = ev.y; ready = false; started = false; v.removeCallbacks(readyRun); v.postDelayed(readyRun, 140L) }
-                    android.view.MotionEvent.ACTION_MOVE -> if (ready && !started && (kotlin.math.abs(ev.x - downX) > slop * 0.6f || kotlin.math.abs(ev.y - downY) > slop * 0.6f)) {
-                        started = true; val idx = tab.position
-                        v.startDragAndDrop(android.content.ClipData.newPlainText("tag_move", "TAG_MOVE:$idx"), android.view.View.DragShadowBuilder(v), idx, 0)
-                        return@setOnTouchListener true
+                    android.view.MotionEvent.ACTION_DOWN -> { downX = ev.x; downY = ev.y; ready = false; started = false; v.parent?.requestDisallowInterceptTouchEvent(true); v.removeCallbacks(readyRun); v.postDelayed(readyRun, 180L) }
+                    android.view.MotionEvent.ACTION_MOVE -> {
+                        val dx = kotlin.math.abs(ev.x - downX); val dy = kotlin.math.abs(ev.y - downY)
+                        if (!ready && (dx > slop || dy > slop)) { v.removeCallbacks(readyRun); v.parent?.requestDisallowInterceptTouchEvent(false) }
+                        else if (ready && !started && (dx > slop * 0.35f || dy > slop * 0.35f)) { started = true; val idx = tab.position; v.startDragAndDrop(android.content.ClipData.newPlainText("tag_move", "TAG_MOVE:$idx"), android.view.View.DragShadowBuilder(v), idx, 0); return@setOnTouchListener true }
                     }
-                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> { v.removeCallbacks(readyRun); ready = false }
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> { v.removeCallbacks(readyRun); v.parent?.requestDisallowInterceptTouchEvent(false); ready = false }
                 }; false
             }
             tab.view.setOnLongClickListener {
