@@ -135,16 +135,18 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
         val pkg = info.packageName
         val actions = mutableListOf<Pair<String, () -> Unit>>(
             "快速纳管至分组" to {
-                com.aistra.hail.utils.ActionSheet.showList(activity, "加入分组 · $name", HailData.tags.map { (tName, tId) ->
-                    tName to {
+                val tagItems = mutableListOf<Pair<String, () -> Unit>>()
+                HailData.tags.forEach { (tName, tId) ->
+                    tagItems.add(tName to {
                         HailData.addCheckedApp(pkg)
                         HailData.checkedList.find { it.packageName == pkg }?.let { appInfo ->
                             appInfo.tagIdList.clear(); appInfo.tagIdList.add(tId); HailData.saveApps()
                         }
                         appsAdapter.notifyDataSetChanged()
                         HUI.showToast("已加入「$tName」")
-                    }
-                })
+                    })
+                }
+                com.aistra.hail.utils.ActionSheet.showList(activity, "加入分组 · $name", tagItems)
             },
             "纳管并立即冻结" to {
                 HailData.addCheckedApp(pkg)
