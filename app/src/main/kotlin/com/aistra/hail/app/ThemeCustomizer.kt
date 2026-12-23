@@ -54,26 +54,36 @@ object ThemeCustomizer {
     fun showThemeDialog(activity: Activity) {
         val prefs = activity.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         val isDynamic = prefs.getBoolean(KEY_DYNAMIC, true)
-        val items = arrayOf(
-            "动态取色：${if (isDynamic) "已开启 (跟随壁纸)" else "已关闭 (默认冰川蓝)"}",
-            "背景：跟随系统 / 动态取色默认",
-            "背景：AMOLED 纯黑 (#000000)",
-            "背景：莫兰迪雾霾蓝 (#16212E)",
-            "背景：护眼暖米白 (#F6F3EB)",
-            "背景：自定义 RGB 调色盘..."
-        )
+        val bgMode = prefs.getInt(KEY_BG_MODE, 0)
+        val customColor = prefs.getInt(KEY_CUSTOM_COLOR, Color.parseColor("#16212E"))
+        val checked = when (bgMode) {
+            0 -> 0
+            1 -> 1
+            2 -> when (customColor) {
+                Color.parseColor("#16212E") -> 2
+                Color.parseColor("#F6F3EB") -> 3
+                else -> 4
+            }
+            else -> 0
+        }
+        val items = arrayOf("跟随系统", "AMOLED 纯黑", "雾霾蓝", "暖米白", "自定义颜色...")
         MaterialAlertDialogBuilder(activity)
-            .setTitle("MD3 外观与背景色调色")
-            .setItems(items) { _, which ->
+            .setTitle("外观与背景色")
+            .setSingleChoiceItems(items, checked) { dialog, which ->
+                dialog.dismiss()
                 when (which) {
-                    0 -> { prefs.edit().putBoolean(KEY_DYNAMIC, !isDynamic).apply(); activity.recreate() }
-                    1 -> { prefs.edit().putInt(KEY_BG_MODE, 0).apply(); activity.recreate() }
-                    2 -> { prefs.edit().putInt(KEY_BG_MODE, 1).apply(); applyBackgroundColor(activity) }
-                    3 -> { prefs.edit().putInt(KEY_BG_MODE, 2).putInt(KEY_CUSTOM_COLOR, Color.parseColor("#16212E")).apply(); applyBackgroundColor(activity) }
-                    4 -> { prefs.edit().putInt(KEY_BG_MODE, 2).putInt(KEY_CUSTOM_COLOR, Color.parseColor("#F6F3EB")).apply(); applyBackgroundColor(activity) }
-                    5 -> showRgbPickerDialog(activity)
+                    0 -> { prefs.edit().putInt(KEY_BG_MODE, 0).apply(); activity.recreate() }
+                    1 -> { prefs.edit().putInt(KEY_BG_MODE, 1).apply(); applyBackgroundColor(activity) }
+                    2 -> { prefs.edit().putInt(KEY_BG_MODE, 2).putInt(KEY_CUSTOM_COLOR, Color.parseColor("#16212E")).apply(); applyBackgroundColor(activity) }
+                    3 -> { prefs.edit().putInt(KEY_BG_MODE, 2).putInt(KEY_CUSTOM_COLOR, Color.parseColor("#F6F3EB")).apply(); applyBackgroundColor(activity) }
+                    4 -> showRgbPickerDialog(activity)
                 }
-            }.show()
+            }
+            .setNeutralButton("动态取色：${if (isDynamic) "已开启" else "已关闭"}") { _, _ ->
+                prefs.edit().putBoolean(KEY_DYNAMIC, !isDynamic).apply()
+                activity.recreate()
+            }
+            .show()
     }
 
     private fun showRgbPickerDialog(activity: Activity) {
