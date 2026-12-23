@@ -31,10 +31,11 @@ class HomeFragment : MainFragment() {
     ): View {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
         HailData.ensureBuiltInTags()
-        binding.tabs.isVisible = true
+        fun syncTabs() { binding.tabs.isVisible = tags.size > 1 }; syncTabs()
         binding.pager.adapter = HomeAdapter(this)
         binding.tabs.isTabIndicatorFullWidth = false
-        requireActivity().findViewById<View>(R.id.toolbar)?.setOnLongClickListener {
+        requireActivity().findViewById<View>(R.id.toolbar)?.setOnLongClickListener { v ->
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
             ThemeCustomizer.showThemeDialog(requireActivity())
             true
         }
@@ -54,7 +55,7 @@ class HomeFragment : MainFragment() {
                             if (pickedKeys.isNotEmpty()) {
                                 HailData.restoreHiddenTags(pickedKeys)
                                 binding.pager.adapter?.notifyDataSetChanged()
-                                binding.tabs.post {
+                                syncTabs(); binding.tabs.post {
                                     for (i in 0 until binding.tabs.tabCount) binding.tabs.getTabAt(i)?.text = tags.getOrNull(i)?.first
                                     val idx = tags.indexOfFirst { it.second == firstId }
                                     if (idx >= 0) binding.tabs.getTabAt(idx)?.select()
@@ -214,6 +215,7 @@ class HomeFragment : MainFragment() {
     }
 
     override fun onDestroyView() {
+        activity?.findViewById<View>(R.id.toolbar)?.setOnLongClickListener(null)
         multiselect = false
         selectedList.clear()
         super.onDestroyView()

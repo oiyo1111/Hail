@@ -528,7 +528,17 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         MaterialAlertDialogBuilder(activity).setTitle(R.string.action_tag_set).setView(ComposeView(activity).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent { AppTheme { TriStateTagList(initialStates, states) } }
-        }).setPositiveButton(android.R.string.ok) { _, _ ->
+        }).setNeutralButton("移动至...") { _, _ ->
+            val targets = HailData.tags.filter { it.second != tag.second }
+            if (targets.isNotEmpty()) {
+                MaterialAlertDialogBuilder(activity).setTitle("移动 ${selectedList.size} 个应用至")
+                    .setItems(targets.map { it.first }.toTypedArray()) { _, w ->
+                        val destId = targets[w].second
+                        selectedList.forEach { it.tagIdList.remove(tag.second); if (destId !in it.tagIdList) it.tagIdList.add(destId) }
+                        HailData.saveApps(); deselect(); updateCurrentList()
+                    }.show()
+            }
+        }.setPositiveButton(android.R.string.ok) { _, _ ->
             selectedList.forEach {
                 states.forEachIndexed { index, state ->
                     val tagId = HailData.tags[index].second

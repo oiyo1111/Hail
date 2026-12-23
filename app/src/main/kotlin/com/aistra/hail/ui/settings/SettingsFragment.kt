@@ -102,17 +102,12 @@ class SettingsFragment : MainFragment(), MenuProvider {
             )
             horizontalDivider()
             preferenceCategory(key = "customize", title = { Text(text = stringResource(R.string.title_customize)) })
-            listPreference(
-                key = HailData.APP_THEME,
-                defaultValue = HailData.FOLLOW_SYSTEM,
-                onValueChange = { _, value ->
-                    app.setAppTheme(value)
-                    true
-                },
-                values = HailData.APP_THEME_VALUES,
-                entriesId = R.array.app_theme_entries,
-                titleId = R.string.app_theme,
-                icon = Icons.Outlined.DarkMode
+            preference(
+                key = "theme_customizer",
+                title = { Text(text = "外观与背景色") },
+                summary = { Text(text = com.aistra.hail.app.ThemeCustomizer.getSummary(requireContext())) },
+                icon = { Icon(imageVector = Icons.Outlined.Palette, contentDescription = null) },
+                onClick = { com.aistra.hail.app.ThemeCustomizer.showThemeDialog(requireActivity()) }
             )
             listPreference(
                 key = HailData.ICON_PACK,

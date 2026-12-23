@@ -35,19 +35,46 @@ object ThemeCustomizer {
         })
     }
 
+    fun getSummary(context: Context): String {
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val dyn = if (prefs.getBoolean(KEY_DYNAMIC, true)) " · 动态取色" else ""
+        val bg = when (prefs.getInt(KEY_BG_MODE, 0)) {
+            1 -> "AMOLED 纯黑"
+            2 -> when (prefs.getInt(KEY_CUSTOM_COLOR, 0)) {
+                Color.parseColor("#16212E") -> "雾霾蓝"
+                Color.parseColor("#F6F3EB") -> "暖米白"
+                else -> String.format("#%06X", 0xFFFFFF and prefs.getInt(KEY_CUSTOM_COLOR, 0))
+            }
+            else -> "跟随系统"
+        }
+        return bg + dyn
+    }
+
     fun applyBackgroundColor(activity: Activity) {
         val prefs = activity.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         when (prefs.getInt(KEY_BG_MODE, 0)) {
             1 -> setWinColor(activity, Color.BLACK)
             2 -> setWinColor(activity, prefs.getInt(KEY_CUSTOM_COLOR, Color.parseColor("#101418")))
+            else -> androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         }
     }
 
     private fun setWinColor(activity: Activity, color: Int) {
         runCatching {
-        activity.window?.setBackgroundDrawable(ColorDrawable(color))
-        activity.window?.statusBarColor = color
-        activity.window?.navigationBarColor = color
+            val isLight = androidx.core.graphics.ColorUtils.calculateLuminance(color) > 0.5
+            androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(
+                if (isLight) androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+                else androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+            )
+            activity.window?.setBackgroundDrawable(ColorDrawable(color))
+            activity.window?.statusBarColor = color
+            activity.window?.navigationBarColor = color
+            activity.window?.let { w ->
+                androidx.core.view.WindowInsetsControllerCompat(w, w.decorView).apply {
+                    isAppearanceLightStatusBars = isLight
+                    isAppearanceLightNavigationBars = isLight
+                }
+            }
         }
     }
 
