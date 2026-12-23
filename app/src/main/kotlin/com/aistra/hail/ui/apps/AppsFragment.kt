@@ -312,7 +312,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
                 val isChecked = HailData.isChecked(pkg)
                 val targetState = if (invert) !isChecked else true
                 if (targetState && !isChecked) {
-                    HailData.addCheckedApp(pkg, false)
+                    HailData.addCheckedApp(pkg, HailData.TAG_DEFAULT)
                     changed = true
                 } else if (!targetState && isChecked) {
                     HailData.removeCheckedApp(pkg, false)
