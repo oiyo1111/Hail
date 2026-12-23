@@ -4,8 +4,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- MD3 宝蓝纯净主底色（无网格） -->
     <path
-        android:fillColor="#0B57D0"
+        android:fillColor="#083B8C"
         android:pathData="M0,0h108v108h-108z" />
 </vector>

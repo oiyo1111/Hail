@@ -35,6 +35,20 @@ class PagerAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val info = currentList[position]
         flags[info.packageName] = info.getFlag(selectedList)
+                val iconView = holder.itemView.findViewById<ImageView>(R.id.app_icon)
+        iconView?.apply {
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: android.graphics.Outline) {
+                    outline.setOval(0, 0, view.width, view.height)
+                }
+            }
+            clipToOutline = true
+        }
+        (holder.itemView as? com.google.android.material.card.MaterialCardView)?.apply {
+            cardElevation = 0f
+            strokeWidth = 0
+            setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
+        }
         holder.itemView.run {
             setOnClickListener { onItemClickListener.onItemClick(info) }
             isLongClickable = false

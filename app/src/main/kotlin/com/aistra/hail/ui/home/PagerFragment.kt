@@ -691,13 +691,23 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             R.id.action_multiselect -> {
                 multiselect = !multiselect
                 item.updateIcon()
-                if (multiselect && selectedList.isEmpty()) {
-                    selectedList.addAll(pagerAdapter.currentList); pagerAdapter.notifyDataSetChanged(); updateBarTitle(); onMultiSelect()
-                } else if (multiselect) {
-                    updateBarTitle(); HUI.showToast("再次点击全选，或点按图标选择")
+                if (multiselect) {
+                    updateBarTitle()
+                    HUI.showToast(R.string.tap_to_select)
                 } else deselect()
             }
 
+            9992 -> {
+                val list = pagerAdapter.currentList
+                list.forEach { appInfo ->
+                    val target = HailData.checkedList.find { it.packageName == appInfo.packageName } ?: appInfo.also { HailData.checkedList.add(it) }
+                    target.tagIdList.clear()
+                    target.tagIdList.add(HailData.TAG_DEFAULT)
+                }
+                HailData.saveApps()
+                HUI.showToast("已将 ${list.size} 个应用移至默认标签")
+                updateCurrentList()
+            }
             9991 -> { collapseLowFreq = !collapseLowFreq; updateCurrentList() }
             R.id.action_freeze_current -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
 
@@ -725,6 +735,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_home, menu)
         menu.add(0, 9991, 0, "折叠/展开低频应用")
+        menu.add(0, 9992, 0, "全部移至默认标签")
         val searchView = menu.findItem(R.id.action_search).actionView as SearchView
         if (HailData.nineKeySearch) {
             val editText = searchView.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)
