@@ -5,19 +5,21 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
+import com.aistra.hail.R
 import com.aistra.hail.app.AppInfo
 import com.aistra.hail.app.HailData
-import com.aistra.hail.app.ThemeCustomizer
 import com.aistra.hail.app.HailData.tags
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import java.util.Collections
+import com.aistra.hail.app.ThemeCustomizer
+import com.aistra.hail.databinding.DialogInputBinding
 import com.aistra.hail.databinding.FragmentHomeBinding
 import com.aistra.hail.extensions.applyDefaultInsetter
 import com.aistra.hail.extensions.isLandscape
 import com.aistra.hail.extensions.isRtl
 import com.aistra.hail.extensions.paddingRelative
 import com.aistra.hail.ui.main.MainFragment
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayoutMediator
+import java.util.Collections
 
 class HomeFragment : MainFragment() {
     var multiselect: Boolean = false
@@ -32,7 +34,13 @@ class HomeFragment : MainFragment() {
         if (tags.size == 1) binding.tabs.isVisible = false
         binding.pager.adapter = HomeAdapter(this)
         binding.tabs.isTabIndicatorFullWidth = false
-        requireActivity().findViewById<android.view.View>(com.aistra.hail.R.id.toolbar)?.setOnLongClickListener { ThemeCustomizer.showThemeDialog(requireActivity()); true }
+        requireActivity().findViewById<View>(R.id.toolbar)?.setOnLongClickListener {
+            ThemeCustomizer.showThemeDialog(requireActivity())
+            true
+        }
+        binding.btnManageTags.setOnClickListener {
+            showAddTagDialog()
+        }
         TabLayoutMediator(binding.tabs, binding.pager) { tab, position ->
             tab.text = tags[position].first
             tab.view.setOnLongClickListener {
@@ -54,6 +62,27 @@ class HomeFragment : MainFragment() {
         }.attach()
         binding.tabs.applyDefaultInsetter { paddingRelative(isRtl, start = !activity.isLandscape, end = true) }
         return binding.root
+    }
+
+    private fun showAddTagDialog() {
+        val dialogBinding = DialogInputBinding.inflate(layoutInflater)
+        dialogBinding.inputLayout.setHint(R.string.tag)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.action_tag_add)
+            .setView(dialogBinding.root)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val tagName = dialogBinding.editText.text.toString().trim()
+                val tagId = tagName.hashCode()
+                if (tagName.isNotEmpty() && tags.none { it.first == tagName || it.second == tagId }) {
+                    tags.add(tagName to tagId)
+                    binding.pager.adapter?.notifyItemInserted(tags.size - 1)
+                    if (binding.tabs.tabCount > 1) binding.tabs.isVisible = true
+                    HailData.saveTags()
+                    binding.tabs.getTabAt(tags.size - 1)?.select()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     override fun onDestroyView() {

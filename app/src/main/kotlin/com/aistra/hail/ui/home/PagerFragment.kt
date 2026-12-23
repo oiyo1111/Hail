@@ -114,6 +114,10 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
     override fun onResume() {
         super.onResume()
+        (binding.recyclerView.layoutManager as? GridLayoutManager)?.spanCount = resources.getInteger(
+            if (HailData.compactIcon) R.integer.home_span_compact else R.integer.home_span
+        )
+        pagerAdapter.notifyDataSetChanged()
         HailData.ensureBuiltInTags()
         updateCurrentList()
         updateBarTitle()
@@ -133,26 +137,56 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         }
     }
 
-    private fun updateCurrentList() = HailData.checkedList.filter {
-        if (query.isEmpty()) when (val tagId = tag?.second ?: 0) {
-                HailData.TAG_USER -> (it.applicationInfo?.flags?.and(android.content.pm.ApplicationInfo.FLAG_SYSTEM) ?: 0) == 0
-                HailData.TAG_SYSTEM -> (it.applicationInfo?.flags?.and(android.content.pm.ApplicationInfo.FLAG_SYSTEM) ?: 0) != 0
-                HailData.TAG_FROZEN -> AppManager.isAppFrozen(it.packageName)
-                else -> tagId in it.tagIdList
+    private fun updateCurrentList() {
+        val currentTagId = tag?.second ?: 0
+        val currentQuery = query
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            val checkedMap = HailData.checkedList.associateBy { it.packageName }
+            val sourceList: List<AppInfo> = when {
+                currentQuery.isNotEmpty() || currentTagId in listOf(
+                    HailData.TAG_USER, HailData.TAG_SYSTEM, HailData.TAG_FROZEN
+                ) -> {
+                    HPackages.getInstalledApplications()
+                        .filter { it.packageName != app.packageName }
+                        .map { checkedMap[it.packageName] ?: AppInfo(it.packageName) }
+                }
+                else -> HailData.checkedList
             }
-        else ((HailData.nineKeySearch && NineKeySearch.search(
-            query, it.packageName, it.name.toString()
-        )) || FuzzySearch.search(it.packageName, query) || FuzzySearch.search(
-            it.name.toString(), query
-        ) || PinyinSearch.searchPinyinAll(it.name.toString(), query))
-    }.sortedWith(
-            compareByDescending<AppInfo> { it.pinned }
-                .thenByDescending { FrecencyManager.getScore(it.packageName) }
-                .thenComparing(NameComparator)
-        ).let {
-        binding.empty.isVisible = it.isEmpty()
-        pagerAdapter.submitList(it)
-        app.setAutoFreezeService()
+
+            val resultList = sourceList.filter {
+                if (currentQuery.isEmpty()) {
+                    when (currentTagId) {
+                        HailData.TAG_USER -> (it.applicationInfo?.flags?.and(android.content.pm.ApplicationInfo.FLAG_SYSTEM) ?: 0) == 0
+                        HailData.TAG_SYSTEM -> (it.applicationInfo?.flags?.and(android.content.pm.ApplicationInfo.FLAG_SYSTEM) ?: 0) != 0
+                        HailData.TAG_FROZEN -> AppManager.isAppFrozen(it.packageName)
+                        else -> currentTagId in it.tagIdList
+                    }
+                } else {
+                    (HailData.nineKeySearch && NineKeySearch.search(
+                        currentQuery, it.packageName, it.name.toString()
+                    )) || FuzzySearch.search(it.packageName, currentQuery) || FuzzySearch.search(
+                        it.name.toString(), currentQuery
+                    ) || PinyinSearch.searchPinyinAll(it.name.toString(), currentQuery)
+                }
+            }.sortedWith(
+                compareByDescending<AppInfo> { it.pinned }
+                    .thenByDescending { FrecencyManager.getScore(it.packageName) }
+                    .thenComparing(NameComparator)
+            )
+
+            withContext(Dispatchers.Main) {
+                if (_binding == null) return@withContext
+                binding.empty.isVisible = resultList.isEmpty()
+                pagerAdapter.submitList(resultList)
+                app.setAutoFreezeService()
+            }
+        }
+    }
+
+    private fun ensureInCheckedList(info: AppInfo) {
+        if (!HailData.isChecked(info.packageName)) {
+            HailData.checkedList.add(info)
+        }
     }
 
     private fun updateBarTitle() {
@@ -222,12 +256,14 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
                 3 -> {
                     info.pinned = !info.pinned
+                    ensureInCheckedList(info)
                     HailData.saveApps()
                     updateCurrentList()
                 }
 
                 4 -> {
                     info.whitelisted = !info.whitelisted
+                    ensureInCheckedList(info)
                     HailData.saveApps()
                     updateCurrentList()
                 }
@@ -282,6 +318,8 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             }
             if (info.tagIdList.isEmpty()) {
                 removeCheckedApp(info.packageName, false)
+            } else {
+                ensureInCheckedList(info)
             }
             HailData.saveApps()
             updateCurrentList()

@@ -51,7 +51,16 @@ class PagerAdapter(
                     colorFilter = null
                 }
             }
+            val compact = HailData.compactIcon
+            val dp = resources.displayMetrics.density
+            (layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
+                val m = ((if (compact) 2 else 6) * dp).toInt()
+                setMargins(m, m, m, m)
+            }
+            val p = ((if (compact) 6 else 12) * dp).toInt()
+            setPadding(p, p, p, p)
             findViewById<TextView>(R.id.app_name).run {
+                visibility = if (compact) View.GONE else View.VISIBLE
                 text = buildString {
                     if (info.state == AppInfo.State.FROZEN) append("\u2744\uFE0F")
                     if (info.whitelisted) append("\uD83D\uDD12")
