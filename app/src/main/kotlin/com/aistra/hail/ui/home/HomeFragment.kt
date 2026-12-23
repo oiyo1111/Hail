@@ -74,7 +74,7 @@ class HomeFragment : MainFragment() {
                             }
                         }.setNegativeButton(android.R.string.cancel, null).show()
                 }
-            })
+            ))
         }
         TabLayoutMediator(binding.tabs, binding.pager) { tab, position ->
             tab.text = tags[position].first
