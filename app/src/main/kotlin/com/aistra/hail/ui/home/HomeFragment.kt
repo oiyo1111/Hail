@@ -31,9 +31,19 @@ class HomeFragment : MainFragment() {
     ): View {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
         HailData.ensureBuiltInTags()
-        fun syncTabs() { binding.tabs.isVisible = tags.size > 1 }; syncTabs()
+        fun syncTabs() {
+            binding.tabs.isVisible = tags.size > 1
+            binding.tabs.tabMode = if (tags.size in 2..3) com.google.android.material.tabs.TabLayout.MODE_FIXED else com.google.android.material.tabs.TabLayout.MODE_SCROLLABLE
+        }; syncTabs()
         binding.pager.adapter = HomeAdapter(this)
-        binding.tabs.isTabIndicatorFullWidth = false
+        binding.pager.registerOnPageChangeCallback(object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
+            override fun onPageScrolled(pos: Int, offset: Float, offsetPx: Int) {
+                for (i in 0 until binding.tabs.tabCount) {
+                    val scale = when (i) { pos -> 1.08f - 0.08f * offset; pos + 1 -> 1.0f + 0.08f * offset; else -> 1.0f }
+                    binding.tabs.getTabAt(i)?.view?.apply { scaleX = scale; scaleY = scale }
+                }
+            }
+        })
         requireActivity().findViewById<View>(R.id.toolbar)?.setOnLongClickListener { v ->
             v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
             ThemeCustomizer.showThemeDialog(requireActivity())
@@ -42,8 +52,9 @@ class HomeFragment : MainFragment() {
         binding.btnManageTags.setOnClickListener {
             val hiddenEntries = HailData.getHiddenTagEntries()
             if (hiddenEntries.isEmpty()) showAddTagDialog()
-            else MaterialAlertDialogBuilder(requireContext()).setTitle("分组管理").setItems(arrayOf("新建分组", "恢复隐藏标签 (${hiddenEntries.size})")) { _, w ->
-                if (w == 0) showAddTagDialog() else {
+            else com.aistra.hail.utils.ActionSheet.showList(requireContext(), "分组管理", listOf(
+                "新建分组" to { showAddTagDialog() },
+                "恢复隐藏标签 (${hiddenEntries.size})" to {
                     val labels = hiddenEntries.map { it.third }.toTypedArray()
                     val checked = BooleanArray(hiddenEntries.size) { true }
                     MaterialAlertDialogBuilder(requireContext())
@@ -63,7 +74,7 @@ class HomeFragment : MainFragment() {
                             }
                         }.setNegativeButton(android.R.string.cancel, null).show()
                 }
-            }.show()
+            })
         }
         TabLayoutMediator(binding.tabs, binding.pager) { tab, position ->
             tab.text = tags[position].first
@@ -174,7 +185,7 @@ class HomeFragment : MainFragment() {
                 if (isBuiltIn) actions.add("修改名称" to { showRenameDefaultTagDialog(idx) })
                 else actions.add("编辑标签" to { binding.tabs.getTabAt(idx)?.select(); binding.tabs.post { (childFragmentManager.fragments.firstOrNull { it.isVisible } as? PagerFragment)?.showTagDialog() } })
                 if (tags.size > 1) actions.add("隐藏标签" to { val r = tags[idx]; HailData.hideTag(r); binding.pager.adapter?.notifyDataSetChanged(); com.aistra.hail.utils.HUI.showToast("已隐藏「${r.first}」") })
-                MaterialAlertDialogBuilder(requireContext()).setTitle(title).setItems(actions.map { it.first }.toTypedArray()) { _, w -> actions[w].second.invoke() }.show()
+                com.aistra.hail.utils.ActionSheet.showList(requireContext(), title, actions)
                 true
             }
         }.attach()
