@@ -26,7 +26,6 @@
                 app:tabIndicatorGravity="stretch"
                 app:tabIndicatorFullWidth="true"
                 app:tabRippleColor="@android:color/transparent"
-                app:tabDividerColor="@android:color/transparent" />
 
             <ImageButton
                 android:id="@+id/btn_manage_tags"
