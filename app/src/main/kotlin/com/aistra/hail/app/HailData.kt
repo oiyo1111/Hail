@@ -211,6 +211,10 @@ object HailData {
         })
     }
 
+        const val TAG_DEFAULT = 0
+    const val TAG_USER = -1
+    const val TAG_SYSTEM = -2
+    const val TAG_FROZEN = -3
     val tags: MutableList<Pair<String, Int>> by lazy {
         mutableListOf<Pair<String, Int>>().apply {
             runCatching {
@@ -222,6 +226,23 @@ object HailData {
                 add(app.getString(R.string.label_default) to 0)
             }
         }
+    }
+
+        fun ensureBuiltInTags() {
+        val builtIns = listOf(
+            "默认" to TAG_DEFAULT,
+            "用户应用" to TAG_USER,
+            "系统应用" to TAG_SYSTEM,
+            "已冻结" to TAG_FROZEN
+        )
+        var changed = false
+        builtIns.forEach { pair ->
+            if (tags.none { it.second == pair.second }) {
+                tags.add(pair)
+                changed = true
+            }
+        }
+        if (changed) saveTags()
     }
 
     fun saveTags() {

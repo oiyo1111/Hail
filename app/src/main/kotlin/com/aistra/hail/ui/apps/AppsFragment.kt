@@ -252,6 +252,14 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
 
             R.id.filter_frozen_apps -> changeAppsFilter(HailData.FILTER_FROZEN_APPS, item)
             R.id.filter_unfrozen_apps -> changeAppsFilter(HailData.FILTER_UNFROZEN_APPS, item)
+            R.id.action_select_all -> {
+                handleBatchSelect(invert = false)
+                return true
+            }
+            R.id.action_invert_select -> {
+                handleBatchSelect(invert = true)
+                return true
+            }
         }
         return false
     }
@@ -291,5 +299,41 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
         appsAdapter.onDestroy()
         super.onDestroy()
         _binding = null
+    }
+
+    private fun handleBatchSelect(invert: Boolean) {
+        val list = appsAdapter.currentList
+        if (list.isEmpty()) return
+        val sysCount = list.count { (it.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0 }
+        val executeBatch = {
+            var changed = false
+            list.forEach { info ->
+                val pkg = info.packageName
+                val isChecked = HailData.isChecked(pkg)
+                val targetState = if (invert) !isChecked else true
+                if (targetState && !isChecked) {
+                    HailData.addCheckedApp(pkg, false)
+                    changed = true
+                } else if (!targetState && isChecked) {
+                    HailData.removeCheckedApp(pkg, false)
+                    changed = true
+                }
+            }
+            if (changed) {
+                HailData.saveApps()
+                appsAdapter.notifyDataSetChanged()
+            }
+            HUI.showToast(if (invert) "已完成反选" else "已全选当前列表 (${list.size} 个)")
+        }
+        if (sysCount > 0) {
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireActivity())
+                .setTitle("批量操作提示")
+                .setMessage("当前列表中包含 $sysCount 个系统应用，批量勾选并冻结系统核心组件可能导致系统异常，确认继续吗？")
+                .setPositiveButton(android.R.string.ok) { _, _ -> executeBatch() }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        } else {
+            executeBatch()
+        }
     }
 }

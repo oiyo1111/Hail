@@ -33,7 +33,15 @@
                         android:id="@+id/filter_unfrozen_apps"
                         android:title="@string/filter_unfrozen_apps"/>
             </group>
-        </menu>
+            <item
+        android:id="@+id/action_select_all"
+        android:title="一键全选"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_invert_select"
+        android:title="一键反选"
+        app:showAsAction="never" />
+</menu>
     </item>
     <item
             android:icon="@drawable/ic_outline_sort"
