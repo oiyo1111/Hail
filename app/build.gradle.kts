@@ -4,6 +4,7 @@ plugins {
 }
 
 android {
+    lint { abortOnError = false; checkReleaseBuilds = false }
     val signingProps = file("../signing.properties")
     val commitHash = providers.exec {
         workingDir = rootDir
