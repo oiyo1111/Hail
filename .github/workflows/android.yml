@@ -13,10 +13,9 @@ jobs:
           java-version: '21'
       - name: Build Signed Release APK
         run: |
-          echo "storeFile=../hail_mod.jks" > signing.properties
-          echo "storePassword=123456" >> signing.properties
-          echo "keyAlias=hail" >> signing.properties
-          echo "keyPassword=123456" >> signing.properties
+          cp hail_mod.jks app/hail_mod.jks
+          printf "storeFile=hail_mod.jks\nstorePassword=123456\nkeyAlias=hail\nkeyPassword=123456\n" > signing.properties
+          cp signing.properties app/signing.properties
           chmod +x gradlew
           ./gradlew assembleRelease
       - uses: actions/upload-artifact@v4

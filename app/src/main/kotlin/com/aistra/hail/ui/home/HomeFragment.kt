@@ -8,7 +8,6 @@ import androidx.core.view.isVisible
 import com.aistra.hail.app.AppInfo
 import com.aistra.hail.app.HailData
 import com.aistra.hail.app.ThemeCustomizer
-import com.aistra.hail.app.HailData
 import com.aistra.hail.app.HailData.tags
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.util.Collections
