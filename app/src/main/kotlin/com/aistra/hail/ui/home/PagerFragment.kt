@@ -372,7 +372,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 info.whitelisted = !info.whitelisted; ensureInCheckedList(info); HailData.saveApps(); updateCurrentList()
             },
             getString(R.string.action_tag_set) to { tagDialog(info) },
-            getString(R.string.action_pin_shortcut) to {
+            "创建快捷方式" to {
                 tabs?.takeIf { it.tabCount > 1 }?.let {
                     val items = mutableListOf<Pair<String, () -> Unit>>()
                     HailData.tags.forEach { t -> items.add(t.first to { HShortcuts.addPinShortcut(info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg).addTag(t.first)) }) }
