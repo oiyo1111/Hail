@@ -374,10 +374,10 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             getString(R.string.action_tag_set) to { tagDialog(info) },
             getString(R.string.action_pin_shortcut) to {
                 tabs?.takeIf { it.tabCount > 1 }?.let {
-                    com.aistra.hail.utils.ActionSheet.showList(requireActivity(), getString(R.string.action_unfreeze_tag),
-                        HailData.tags.map { t -> t.first to { HShortcuts.addPinShortcut(info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg).addTag(t.first)) } } +
-                        listOf(getString(R.string.action_skip) to { HShortcuts.addPinShortcut(info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg)) })
-                    )
+                    val items = mutableListOf<Pair<String, () -> Unit>>()
+                    HailData.tags.forEach { t -> items.add(t.first to { HShortcuts.addPinShortcut(info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg).addTag(t.first)) }) }
+                    items.add(getString(R.string.action_skip) to { HShortcuts.addPinShortcut(info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg)) })
+                    com.aistra.hail.utils.ActionSheet.showList(requireActivity(), getString(R.string.action_unfreeze_tag), items)
                 } ?: HShortcuts.addPinShortcut(info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg))
             },
             getString(R.string.action_details) to { HUI.startActivity(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, HPackages.packageUri(pkg)) },
