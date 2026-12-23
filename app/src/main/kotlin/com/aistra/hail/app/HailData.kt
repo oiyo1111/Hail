@@ -229,11 +229,10 @@ object HailData {
         }
     }
 
-    val builtInTagNames = mapOf(TAG_DEFAULT to "冷宫", TAG_USER to "用户", TAG_SYSTEM to "系统")
+    val builtInTagNames = mapOf(TAG_DEFAULT to "冷宫")
 
     fun ensureBuiltInTags() {
-        tags.removeAll { it.second in listOf(-3, -4) }
-        var changed = false
+        var changed = tags.removeAll { it.second in listOf(TAG_USER, TAG_SYSTEM, -3, -4) }
         for (i in tags.indices) {
             val target = builtInTagNames[tags[i].second]
             if (target != null && tags[i].first != target) {
@@ -241,7 +240,9 @@ object HailData {
                 changed = true
             }
         }
-        val hidden = sp.getStringSet("hidden_tags", emptySet()) ?: emptySet()
+        val rawHidden = sp.getStringSet("hidden_tags", emptySet()) ?: emptySet()
+        val hidden = rawHidden.filterTo(mutableSetOf()) { it.toIntOrNull() in builtInTagNames }
+        if (hidden.size != rawHidden.size) sp.edit { putStringSet("hidden_tags", hidden) }
         builtInTagNames.forEach { (id, name) ->
             if (id.toString() !in hidden && tags.none { it.second == id }) {
                 tags.add(name to id)

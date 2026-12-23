@@ -15,7 +15,7 @@
         <menu>
             <group
                     android:id="@+id/group_filter_apps"
-                    android:checkableBehavior="single">
+                    android:checkableBehavior="all">
                 <item
                         android:id="@+id/filter_user_apps"
                         android:title="@string/filter_user_apps"/>

@@ -53,8 +53,8 @@
 \n已冻结的应用在移除设备所有者后仍会保持冻结状态，请确保您已将重要的应用解冻。</string>
     <string name="tap_to_select">点按多选</string>
     <string name="filter_by">筛选</string>
-    <string name="filter_user_apps">用户</string>
-    <string name="filter_system_apps">系统</string>
+    <string name="filter_user_apps">用户应用</string>
+    <string name="filter_system_apps">系统应用</string>
     <string name="filter_frozen_apps">已冻结</string>
     <string name="filter_unfrozen_apps">未冻结</string>
     <string name="sort_by">排序方式</string>

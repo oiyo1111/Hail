@@ -232,9 +232,8 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
                 else -> R.id.sort_by_name
             }
         ).isChecked = true
-        menu.findItem(
-            if (HailData.filterSystemApps) R.id.filter_system_apps else R.id.filter_user_apps
-        ).isChecked = true
+        menu.findItem(R.id.filter_user_apps).isChecked = HailData.filterUserApps
+        menu.findItem(R.id.filter_system_apps).isChecked = HailData.filterSystemApps
         menu.findItem(R.id.filter_frozen_apps).isChecked = HailData.filterFrozenApps
         menu.findItem(R.id.filter_unfrozen_apps).isChecked = HailData.filterUnfrozenApps
     }
@@ -244,14 +243,15 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
             R.id.sort_by_name -> changeAppsSort(HailData.SORT_NAME, item)
             R.id.sort_by_install -> changeAppsSort(HailData.SORT_INSTALL, item)
             R.id.sort_by_update -> changeAppsSort(HailData.SORT_UPDATE, item)
-            R.id.filter_user_apps -> changeAppsFilter(HailData.FILTER_USER_APPS, item)
-            R.id.filter_system_apps -> MaterialAlertDialogBuilder(activity).setMessage(R.string.freeze_system_app)
-                .setPositiveButton(R.string.action_continue) { _, _ ->
-                    changeAppsFilter(HailData.FILTER_SYSTEM_APPS, item)
-                }.setNegativeButton(android.R.string.cancel, null).show()
+            R.id.filter_user_apps -> { changeAppsFilter(HailData.FILTER_USER_APPS, item); return true }
+            R.id.filter_system_apps -> {
+                val willEnable = !item.isChecked
+                changeAppsFilter(HailData.FILTER_SYSTEM_APPS, item)
+                if (willEnable) HUI.showToast("已显示系统应用，请谨慎勾选核心系统组件")
+            }
 
-            R.id.filter_frozen_apps -> changeAppsFilter(HailData.FILTER_FROZEN_APPS, item)
-            R.id.filter_unfrozen_apps -> changeAppsFilter(HailData.FILTER_UNFROZEN_APPS, item)
+            R.id.filter_frozen_apps -> { changeAppsFilter(HailData.FILTER_FROZEN_APPS, item); return true }
+            R.id.filter_unfrozen_apps -> { changeAppsFilter(HailData.FILTER_UNFROZEN_APPS, item); return true }
             R.id.action_select_all -> {
                 handleBatchSelect(invert = false)
                 return true
@@ -271,24 +271,23 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
     }
 
     private fun changeAppsFilter(filter: String, item: MenuItem) {
-        when (item.itemId) {
-            R.id.filter_user_apps -> {
-                item.isChecked = true
-                HailData.changeAppsFilter(filter, item.isChecked)
-                HailData.changeAppsFilter(HailData.FILTER_SYSTEM_APPS, false)
+        val nextState = !item.isChecked
+        if (!nextState) {
+            if ((filter == HailData.FILTER_USER_APPS && !HailData.filterSystemApps) ||
+                (filter == HailData.FILTER_SYSTEM_APPS && !HailData.filterUserApps)
+            ) {
+                HUI.showToast("至少保留一种应用类型")
+                return
             }
-
-            R.id.filter_system_apps -> {
-                item.isChecked = true
-                HailData.changeAppsFilter(filter, item.isChecked)
-                HailData.changeAppsFilter(HailData.FILTER_USER_APPS, false)
-            }
-
-            else -> {
-                item.isChecked = !item.isChecked
-                HailData.changeAppsFilter(filter, item.isChecked)
+            if ((filter == HailData.FILTER_FROZEN_APPS && !HailData.filterUnfrozenApps) ||
+                (filter == HailData.FILTER_UNFROZEN_APPS && !HailData.filterFrozenApps)
+            ) {
+                HUI.showToast("至少保留一种状态过滤")
+                return
             }
         }
+        item.isChecked = nextState
+        HailData.changeAppsFilter(filter, nextState)
         updateDisplayAppList()
     }
 

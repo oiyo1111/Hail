@@ -113,7 +113,7 @@ class HomeFragment : MainFragment() {
                             return@setOnDragListener true
                         }
                         val t = tags.getOrNull(tab.position)
-                        if (!raw.isNullOrEmpty() && t != null && t.second != HailData.TAG_USER && t.second != HailData.TAG_SYSTEM) {
+                        if (!raw.isNullOrEmpty() && t != null) {
                             val pkgs = raw.split(",").filter { it.isNotEmpty() }
                             val snapshots = pkgs.map { pkg ->
                                 val existing = HailData.checkedList.find { it.packageName == pkg }
