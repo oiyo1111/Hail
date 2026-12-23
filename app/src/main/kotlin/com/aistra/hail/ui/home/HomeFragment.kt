@@ -65,13 +65,36 @@ class HomeFragment : MainFragment() {
                         v.alpha = 1.0f; v.scaleX = 1.0f; v.scaleY = 1.0f
                         val raw = e.clipData?.getItemAt(0)?.text?.toString()
                         val t = tags.getOrNull(tab.position)
-                        if (!raw.isNullOrEmpty() && t != null && t.second >= 0) {
+                        if (!raw.isNullOrEmpty() && t != null && t.second != HailData.TAG_USER && t.second != HailData.TAG_SYSTEM) {
                             val pkgs = raw.split(",").filter { it.isNotEmpty() }
+                            val snapshots = pkgs.map { pkg ->
+                                val existing = HailData.checkedList.find { it.packageName == pkg }
+                                Triple(pkg, existing == null, existing?.tagIdList?.toList() ?: emptyList())
+                            }
                             pkgs.forEach { pkg ->
                                 val info = HailData.checkedList.find { it.packageName == pkg } ?: AppInfo(pkg).also { HailData.checkedList.add(it) }
                                 if (t.second !in info.tagIdList) info.tagIdList.add(t.second)
                             }
-                            HailData.saveApps(); com.aistra.hail.utils.HUI.showToast("已将 ${pkgs.size} 个应用加入: ${t.first}"); binding.pager.adapter?.notifyDataSetChanged()
+                            HailData.saveApps()
+                            binding.pager.adapter?.notifyDataSetChanged()
+                            com.google.android.material.snackbar.Snackbar.make(
+                                binding.pager,
+                                "已将 ${pkgs.size} 个应用加入: ${t.first}",
+                                com.google.android.material.snackbar.Snackbar.LENGTH_LONG
+                            ).setAction("撤销") {
+                                snapshots.forEach { (pkg, wasNew, oldTags) ->
+                                    if (wasNew) {
+                                        HailData.removeCheckedApp(pkg, false)
+                                    } else {
+                                        HailData.checkedList.find { it.packageName == pkg }?.let { info ->
+                                            info.tagIdList.clear()
+                                            info.tagIdList.addAll(oldTags)
+                                        }
+                                    }
+                                }
+                                HailData.saveApps()
+                                binding.pager.adapter?.notifyDataSetChanged()
+                            }.show()
                         }
                     }
                 }; true

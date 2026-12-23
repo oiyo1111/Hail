@@ -59,6 +59,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     private var collapseLowFreq: Boolean = false
     private var loadListJob: kotlinx.coroutines.Job? = null
     private var _binding: FragmentPagerBinding? = null
+    private var multiSelectBar: android.view.View? = null
     private val binding get() = _binding!!
     private lateinit var pagerAdapter: PagerAdapter
     private var multiselect: Boolean
@@ -271,10 +272,59 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         }
     }
 
+    private fun ensureMultiSelectBar(): android.view.View {
+        multiSelectBar?.let { return it }
+        val ctx = requireContext()
+        val dp = resources.displayMetrics.density
+        val card = com.google.android.material.card.MaterialCardView(ctx).apply {
+            radius = 24f * dp
+            cardElevation = 4f * dp
+            setCardBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer))
+            strokeWidth = 0
+            visibility = View.GONE
+        }
+        val row = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding((10 * dp).toInt(), (4 * dp).toInt(), (10 * dp).toInt(), (4 * dp).toInt())
+        }
+        val btnTag = com.google.android.material.button.MaterialButton(
+            ctx, null, com.google.android.material.R.attr.borderlessButtonStyle
+        ).apply {
+            text = "批量分组"
+            setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer))
+            setOnClickListener { if (selectedList.isNotEmpty()) triStateTagDialog() }
+        }
+        val btnMore = com.google.android.material.button.MaterialButton(
+            ctx, null, com.google.android.material.R.attr.borderlessButtonStyle
+        ).apply {
+            text = "更多操作"
+            setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer))
+            setOnClickListener { if (selectedList.isNotEmpty()) onMultiSelect() }
+        }
+        row.addView(btnTag)
+        row.addView(btnMore)
+        card.addView(row)
+        val lp = android.widget.FrameLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            android.view.Gravity.BOTTOM or android.view.Gravity.START
+        ).apply {
+            setMargins((16 * dp).toInt(), 0, (16 * dp).toInt(), (20 * dp).toInt())
+        }
+        (binding.root as? android.view.ViewGroup)?.addView(card, lp)
+        multiSelectBar = card
+        return card
+    }
+
     private fun updateBarTitle() {
         activity.supportActionBar?.title =
             if (multiselect) getString(R.string.msg_selected, selectedList.size.toString())
             else getString(R.string.app_name)
+        if (_binding != null) {
+            val bar = ensureMultiSelectBar()
+            bar.isVisible = multiselect && selectedList.isNotEmpty()
+        }
     }
 
     override fun onItemClick(info: AppInfo) {
@@ -732,10 +782,17 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         return false
     }
 
+    override fun onPrepareMenu(menu: Menu) {
+        super.onPrepareMenu(menu)
+        val isCustomTag = currentTagId != HailData.TAG_DEFAULT && currentTagId != HailData.TAG_USER && currentTagId != HailData.TAG_SYSTEM
+        menu.findItem(9992)?.isVisible = isCustomTag
+    }
+
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_home, menu)
         menu.add(0, 9991, 0, "折叠/展开低频应用")
-        menu.add(0, 9992, 0, "全部移至默认标签")
+        val isCustomTag = currentTagId != HailData.TAG_DEFAULT && currentTagId != HailData.TAG_USER && currentTagId != HailData.TAG_SYSTEM
+        menu.add(0, 9992, 0, "全部移至默认标签").isVisible = isCustomTag
         val searchView = menu.findItem(R.id.action_search).actionView as SearchView
         if (HailData.nineKeySearch) {
             val editText = searchView.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)
@@ -764,6 +821,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         activity?.fab?.setOnLongClickListener(null)
         loadListJob?.cancel()
         pagerAdapter.onDestroy()
+        multiSelectBar = null
         super.onDestroyView()
         _binding = null
     }

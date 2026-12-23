@@ -44,11 +44,6 @@ class PagerAdapter(
             }
             clipToOutline = true
         }
-        (holder.itemView as? com.google.android.material.card.MaterialCardView)?.apply {
-            cardElevation = 0f
-            strokeWidth = 0
-            setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
-        }
         holder.itemView.run {
             setOnClickListener { onItemClickListener.onItemClick(info) }
             isLongClickable = false
@@ -84,7 +79,8 @@ class PagerAdapter(
                     if (info.whitelisted) append("\uD83D\uDD12")
                     if (info.packageName == showLowFreqBannerPkg && lowFreqCollapsed) append("📂 展开低频 (${info.name})") else append(info.name)
                 }
-                isEnabled = !HailData.grayscaleIcon || info.state != AppInfo.State.FROZEN
+                isEnabled = true
+                alpha = if (info.state == AppInfo.State.FROZEN && info !in selectedList) 0.62f else 1.0f
                 when {
                     info in selectedList -> setTextColor(
                         MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary)
