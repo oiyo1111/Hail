@@ -31,7 +31,8 @@ class HomeFragment : MainFragment() {
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
-        if (tags.size == 1) binding.tabs.isVisible = false
+        HailData.ensureBuiltInTags()
+        binding.tabs.isVisible = true
         binding.pager.adapter = HomeAdapter(this)
         binding.tabs.isTabIndicatorFullWidth = false
         requireActivity().findViewById<View>(R.id.toolbar)?.setOnLongClickListener {
@@ -43,6 +44,17 @@ class HomeFragment : MainFragment() {
         }
         TabLayoutMediator(binding.tabs, binding.pager) { tab, position ->
             tab.text = tags[position].first
+            tab.view.setOnDragListener { v, e ->
+                if (e.action == android.view.DragEvent.ACTION_DROP) {
+                    val pkg = e.clipData?.getItemAt(0)?.text?.toString()
+                    val t = tags.getOrNull(tab.position)
+                    if (!pkg.isNullOrEmpty() && t != null && t.second >= 0) {
+                        val info = HailData.checkedList.find { it.packageName == pkg } ?: AppInfo(pkg).also { HailData.checkedList.add(it) }
+                        if (t.second !in info.tagIdList) info.tagIdList.add(t.second)
+                        HailData.saveApps(); com.aistra.hail.utils.HUI.showToast("已加入: ${t.first}"); binding.pager.adapter?.notifyDataSetChanged()
+                    }
+                }; true
+            }
             tab.view.setOnLongClickListener {
                 val idx = tab.position
                 val items = arrayOf("向左移动分组", "向右移动分组")

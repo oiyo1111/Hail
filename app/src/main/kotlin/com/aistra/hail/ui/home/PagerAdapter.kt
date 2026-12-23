@@ -60,7 +60,7 @@ class PagerAdapter(
             val p = ((if (compact) 6 else 12) * dp).toInt()
             setPadding(p, p, p, p)
             findViewById<TextView>(R.id.app_name).run {
-                visibility = if (compact) View.GONE else View.VISIBLE
+                visibility = View.VISIBLE; textSize = if (compact) 10f else 12f; findViewById<ImageView>(R.id.app_icon)?.layoutParams?.apply { val s = ((if (compact) 36 else 48) * resources.displayMetrics.density).toInt(); width = s; height = s }
                 text = buildString {
                     if (info.state == AppInfo.State.FROZEN) append("\u2744\uFE0F")
                     if (info.whitelisted) append("\uD83D\uDD12")

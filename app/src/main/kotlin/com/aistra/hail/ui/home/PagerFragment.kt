@@ -99,6 +99,17 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 }
             })
             applyDefaultInsetter { paddingRelative(isRtl, bottom = isLandscape) }
+            addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
+                var dx = 0f; var dy = 0f; var dv: View? = null
+                override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+                    if (e.actionMasked == MotionEvent.ACTION_DOWN) { dx = e.x; dy = e.y; dv = rv.findChildViewUnder(e.x, e.y) }
+                    else if (e.actionMasked == MotionEvent.ACTION_MOVE && dv != null && e.eventTime - e.downTime > 300 && (kotlin.math.abs(e.x - dx) > 25 || kotlin.math.abs(e.y - dy) > 25)) {
+                        val pos = rv.getChildAdapterPosition(dv!!); val info = pagerAdapter.currentList.getOrNull(pos) ?: return false
+                        dv!!.startDragAndDrop(android.content.ClipData.newPlainText("pkg", info.packageName), View.DragShadowBuilder(dv!!), info, 0); dv = null; return true
+                    }
+                    return false
+                }
+            })
 
         }
 
@@ -383,8 +394,8 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                     deselect()
                 }
             }
-        }.setNegativeButton(R.string.action_deselect) { _, _ ->
-            deselect()
+        }.setNegativeButton("反选") { _, _ ->
+            val inv = pagerAdapter.currentList.filterNot { it in selectedList }; selectedList.clear(); selectedList.addAll(inv); pagerAdapter.notifyDataSetChanged(); updateBarTitle(); if (selectedList.isNotEmpty()) onMultiSelect()
         }.setNeutralButton(R.string.action_select_all) { _, _ ->
             selectedList.addAll(pagerAdapter.currentList.filterNot { it in selectedList })
             updateCurrentList()
@@ -608,9 +619,10 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             R.id.action_multiselect -> {
                 multiselect = !multiselect
                 item.updateIcon()
-                if (multiselect) {
-                    updateBarTitle()
-                    HUI.showToast(R.string.tap_to_select)
+                if (multiselect && selectedList.isEmpty()) {
+                    selectedList.addAll(pagerAdapter.currentList); pagerAdapter.notifyDataSetChanged(); updateBarTitle(); onMultiSelect()
+                } else if (multiselect) {
+                    updateBarTitle(); HUI.showToast("再次点击全选，或点按图标选择")
                 } else deselect()
             }
 
