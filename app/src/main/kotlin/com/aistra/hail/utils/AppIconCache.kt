@@ -46,7 +46,7 @@ object AppIconCache : CoroutineScope {
     init {
         // Initialize app icon lru cache
         val maxMemory = Runtime.getRuntime().maxMemory() / 1024
-        val availableCacheSize = (maxMemory / 4).toInt()
+        val availableCacheSize = (maxMemory / 8).toInt().coerceAtMost(24 * 1024)
         lruCache = AppIconLruCache(availableCacheSize)
 
         // Initialize load icon scheduler
@@ -82,7 +82,7 @@ object AppIconCache : CoroutineScope {
         var loader = appIconLoaders[size]
         if (loader == null || shrinkNonAdaptiveIcons != HailData.synthesizeAdaptiveIcons) {
             shrinkNonAdaptiveIcons = HailData.synthesizeAdaptiveIcons
-            loader = AppIconLoader(size, shrinkNonAdaptiveIcons, context)
+            loader = AppIconLoader(size, shrinkNonAdaptiveIcons, context.applicationContext)
             appIconLoaders[size] = loader
         }
         val bitmap = IconPack.loadIcon(info.packageName) ?: loader.loadIcon(info, false)
@@ -115,7 +115,7 @@ object AppIconCache : CoroutineScope {
 
             val bitmap = try {
                 withContext(dispatcher) {
-                    getOrLoadBitmap(context, info, userId, size)
+                    getOrLoadBitmap(context.applicationContext, info, userId, size)
                 }
             } catch (e: CancellationException) {
                 // do nothing if canceled

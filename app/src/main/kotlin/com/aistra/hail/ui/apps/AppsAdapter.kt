@@ -30,7 +30,6 @@ class AppsAdapter : ListAdapter<ApplicationInfo, AppsAdapter.ViewHolder>(DIFF) {
 
     lateinit var onItemClickListener: OnItemClickListener
     lateinit var onItemCheckedChangeListener: OnItemCheckedChangeListener
-    private var loadIconJob: Job? = null
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder = ViewHolder(
         ItemAppsBinding.inflate(LayoutInflater.from(parent.context), parent, false)
@@ -41,12 +40,17 @@ class AppsAdapter : ListAdapter<ApplicationInfo, AppsAdapter.ViewHolder>(DIFF) {
         holder.bindInfo(info)
     }
 
-    fun onDestroy() {
-        if (loadIconJob?.isActive == true) loadIconJob?.cancel()
+    override fun onViewRecycled(holder: ViewHolder) {
+        holder.iconJob?.cancel()
+        holder.iconJob = null
+        super.onViewRecycled(holder)
     }
+
+    fun onDestroy() {}
 
     inner class ViewHolder(private val binding: ItemAppsBinding) : RecyclerView.ViewHolder(binding.root) {
         lateinit var info: ApplicationInfo
+        var iconJob: Job? = null
         private val pkg get() = info.packageName
 
         /**
@@ -70,7 +74,8 @@ class AppsAdapter : ListAdapter<ApplicationInfo, AppsAdapter.ViewHolder>(DIFF) {
             val frozen = AppManager.isAppFrozen(pkg)
 
             binding.appIcon.apply {
-                loadIconJob = AppIconCache.loadIconBitmapAsync(
+                iconJob?.cancel()
+                iconJob = AppIconCache.loadIconBitmapAsync(
                     context, info, HPackages.myUserId, this, HailData.grayscaleIcon && frozen
                 )
             }
