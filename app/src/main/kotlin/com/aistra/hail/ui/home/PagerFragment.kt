@@ -746,7 +746,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 }
                 HailData.saveApps()
                 updateCurrentList()
-                Snackbar.make(activity.fab, "已将 ${list.size} 个应用归入冷宫", Snackbar.LENGTH_LONG)
+                Snackbar.make(activity.fab, "已将 ${list.size} 个应用归入默认", Snackbar.LENGTH_LONG)
                     .setAction(R.string.action_undo) {
                         backup.forEach { (pkg, oldIds) ->
                             HailData.checkedList.find { it.packageName == pkg }?.let {
@@ -798,7 +798,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         menu.add(0, 9991, 0, "显隐低频")
         val tid = tag?.second ?: HailData.TAG_DEFAULT
         val isCustomTag = tid != HailData.TAG_DEFAULT
-        menu.add(0, 9992, 0, "归入冷宫").isVisible = isCustomTag
+        menu.add(0, 9992, 0, "归入默认").isVisible = isCustomTag
         val searchView = menu.findItem(R.id.action_search).actionView as SearchView
         if (HailData.nineKeySearch) {
             val editText = searchView.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)

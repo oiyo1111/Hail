@@ -232,6 +232,9 @@ object HailData {
     val builtInTagNames = mapOf(TAG_DEFAULT to "冷宫")
 
     fun ensureBuiltInTags() {
+        if (sp.getString("default_tag_name", null) == "冷宫") {
+            sp.edit { remove("default_tag_name") }
+        }
         var changed = tags.removeAll { it.second in listOf(TAG_USER, TAG_SYSTEM, -3, -4) }
         for (i in tags.indices) {
             val target = builtInTagNames[tags[i].second]
