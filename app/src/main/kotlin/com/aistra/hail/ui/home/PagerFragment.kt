@@ -529,12 +529,12 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent { AppTheme { TriStateTagList(initialStates, states) } }
         }).setNeutralButton("移动至...") { _, _ ->
-            val targets = HailData.tags.filter { it.second != tag.second }
+            val targets = HailData.tags.filter { it.second != tag?.second }
             if (targets.isNotEmpty()) {
                 MaterialAlertDialogBuilder(activity).setTitle("移动 ${selectedList.size} 个应用至")
                     .setItems(targets.map { it.first }.toTypedArray()) { _, w ->
                         val destId = targets[w].second
-                        selectedList.forEach { it.tagIdList.remove(tag.second); if (destId !in it.tagIdList) it.tagIdList.add(destId) }
+                        selectedList.forEach { tag?.second?.let { cur -> it.tagIdList.remove(cur) }; if (destId !in it.tagIdList) it.tagIdList.add(destId) }
                         HailData.saveApps(); deselect(); updateCurrentList()
                     }.show()
             }
