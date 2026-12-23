@@ -19,6 +19,9 @@ android {
     compileSdk = 36
 
     defaultConfig {
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
         applicationId = "com.aistra.hail"
         minSdk = 23
         targetSdk = 36
