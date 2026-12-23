@@ -75,6 +75,9 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         setupActionBarWithNavController(navController, appBarConfiguration)
         bottomNav?.setupWithNavController(navController)
         navRail?.setupWithNavController(navController)
+        if (HailData.workingMode == HailData.MODE_DEFAULT && supportFragmentManager.findFragmentByTag("onboarding") == null) {
+            OnboardingDialogFragment().show(supportFragmentManager, "onboarding")
+        }
 
         val isRtl = isRtl
         val isLandscape = isLandscape
