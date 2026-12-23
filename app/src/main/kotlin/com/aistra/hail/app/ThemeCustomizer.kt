@@ -39,7 +39,7 @@ object ThemeCustomizer {
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         val dyn = if (prefs.getBoolean(KEY_DYNAMIC, true)) " · 动态取色" else ""
         val bg = when (prefs.getInt(KEY_BG_MODE, 0)) {
-            1 -> "AMOLED 纯黑"
+            1 -> "纯黑"
             2 -> when (prefs.getInt(KEY_CUSTOM_COLOR, 0)) {
                 Color.parseColor("#16212E") -> "雾霾蓝"
                 Color.parseColor("#F6F3EB") -> "暖米白"
@@ -93,9 +93,9 @@ object ThemeCustomizer {
             }
             else -> 0
         }
-        val items = arrayOf("跟随系统", "AMOLED 纯黑", "雾霾蓝", "暖米白", "自定义颜色...")
+        val items = arrayOf("跟随系统", "纯黑", "雾霾蓝", "暖米白", "自定义")
         MaterialAlertDialogBuilder(activity)
-            .setTitle("外观与背景色")
+            .setTitle("界面外观")
             .setSingleChoiceItems(items, checked) { dialog, which ->
                 dialog.dismiss()
                 when (which) {
@@ -106,7 +106,7 @@ object ThemeCustomizer {
                     4 -> showRgbPickerDialog(activity)
                 }
             }
-            .setNeutralButton("动态取色：${if (isDynamic) "已开启" else "已关闭"}") { _, _ ->
+            .setNeutralButton("动态取色：${if (isDynamic) "开" else "关"}") { _, _ ->
                 prefs.edit().putBoolean(KEY_DYNAMIC, !isDynamic).apply()
                 activity.recreate()
             }
@@ -122,11 +122,11 @@ object ThemeCustomizer {
         fun refresh() {
             val c = Color.rgb(r, g, b)
             preview.setBackgroundColor(c)
-            preview.text = String.format("#%02X%02X%02X", r, g, b)
+            preview.text = "预览"
             preview.setTextColor(if ((r * 0.299 + g * 0.587 + b * 0.114) > 150) Color.BLACK else Color.WHITE)
         }
         refresh(); box.addView(preview)
-        listOf("R (红)" to r, "G (绿)" to g, "B (蓝)" to b).forEachIndexed { idx, (label, v) ->
+        listOf("红" to r, "绿" to g, "蓝" to b).forEachIndexed { idx, (label, v) ->
             val tv = TextView(activity).apply { text = "$label: $v"; setPadding(0, 20, 0, 4) }
             val sb = SeekBar(activity).apply {
                 max = 255; progress = v
@@ -141,7 +141,7 @@ object ThemeCustomizer {
             }
             box.addView(tv); box.addView(sb)
         }
-        MaterialAlertDialogBuilder(activity).setTitle("自定义背景色").setView(box)
+        MaterialAlertDialogBuilder(activity).setTitle("自定义").setView(box)
             .setPositiveButton("应用") { _, _ ->
                 prefs.edit().putInt(KEY_BG_MODE, 2).putInt(KEY_CUSTOM_COLOR, Color.rgb(r, g, b)).apply()
                 applyBackgroundColor(activity)
