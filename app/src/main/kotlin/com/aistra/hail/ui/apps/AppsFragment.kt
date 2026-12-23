@@ -234,6 +234,10 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
         ).isChecked = true
         menu.findItem(R.id.filter_user_apps).isChecked = HailData.filterUserApps
         menu.findItem(R.id.filter_system_apps).isChecked = HailData.filterSystemApps
+        val allChecked = appsAdapter.currentList.isNotEmpty() &&
+            appsAdapter.currentList.all { HailData.isChecked(it.packageName) }
+        menu.findItem(R.id.action_toggle_select_all)?.title =
+            if (allChecked) "全部取消选择" else "全选当前列表" 
         menu.findItem(R.id.filter_frozen_apps).isChecked = HailData.filterFrozenApps
         menu.findItem(R.id.filter_unfrozen_apps).isChecked = HailData.filterUnfrozenApps
     }
@@ -252,12 +256,10 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
 
             R.id.filter_frozen_apps -> { changeAppsFilter(HailData.FILTER_FROZEN_APPS, item); return true }
             R.id.filter_unfrozen_apps -> { changeAppsFilter(HailData.FILTER_UNFROZEN_APPS, item); return true }
-            R.id.action_select_all -> {
-                handleBatchSelect(invert = false)
-                return true
-            }
-            R.id.action_invert_select -> {
-                handleBatchSelect(invert = true)
+            R.id.action_toggle_select_all -> {
+                val allSelected = appsAdapter.currentList.isNotEmpty() &&
+                    appsAdapter.currentList.all { HailData.isChecked(it.packageName) }
+                handleBatchSelect(invert = allSelected)
                 return true
             }
         }
@@ -322,7 +324,24 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
                 HailData.saveApps()
                 appsAdapter.notifyDataSetChanged()
             }
-            HUI.showToast(if (invert) "已完成反选" else "已全选当前列表 (${list.size} 个)")
+            if (invert) {
+                HUI.showToast("已完成反选")
+            } else {
+                com.google.android.material.snackbar.Snackbar.make(
+                    binding.recyclerView,
+                    "已全选当前列表 (${list.size} 个)",
+                    com.google.android.material.snackbar.Snackbar.LENGTH_LONG
+                ).setAction("反选") {
+                    list.forEach { info ->
+                        val pkg = info.packageName
+                        if (HailData.isChecked(pkg)) HailData.removeCheckedApp(pkg, false)
+                        else HailData.addCheckedApp(pkg, HailData.TAG_DEFAULT)
+                    }
+                    HailData.saveApps()
+                    appsAdapter.notifyDataSetChanged()
+                    HUI.showToast("已完成反选")
+                }.show()
+            }
         }
         if (sysCount > 0) {
             com.google.android.material.dialog.MaterialAlertDialogBuilder(requireActivity())

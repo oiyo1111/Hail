@@ -192,21 +192,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         activity.appbar.setLiftOnScrollTargetView(binding.recyclerView)
         activity.fab.setOnClickListener {
             val tid = tag?.second ?: 0
-            if (tid == HailData.TAG_USER || tid == HailData.TAG_SYSTEM) {
-                val safeManaged = pagerAdapter.currentList.filter { HailData.isChecked(it.packageName) && !it.whitelisted }
-                val label = if (tid == HailData.TAG_SYSTEM) "系统" else "用户"
-                if (safeManaged.isEmpty()) {
-                    HUI.showToast("当前【${label}】列表无已纳管的待冻结应用")
-                } else {
-                    MaterialAlertDialogBuilder(activity)
-                        .setTitle("防误冻保护")
-                        .setMessage("当前处于全量【${label}】视图，为防止误伤核心框架与未纳管组件，仅冻结已纳管的 ${safeManaged.size} 个非白名单应用？")
-                        .setPositiveButton("仅冻已纳管") { _, _ -> setListFrozen(true, safeManaged) }
-                        .setNegativeButton(android.R.string.cancel, null).show()
-                }
-            } else {
-                setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
-            }
         }
         activity.fab.setOnLongClickListener {
             setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted })
@@ -235,8 +220,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             val resultList = sourceList.filter {
                 if (currentQuery.isEmpty()) {
                     when ((tag?.second ?: HailData.TAG_DEFAULT)) {
-                        HailData.TAG_USER -> (it.applicationInfo?.flags?.and(android.content.pm.ApplicationInfo.FLAG_SYSTEM) ?: 0) == 0
-                        HailData.TAG_SYSTEM -> (it.applicationInfo?.flags?.and(android.content.pm.ApplicationInfo.FLAG_SYSTEM) ?: 0) != 0
                         else -> (tag?.second ?: HailData.TAG_DEFAULT) == HailData.TAG_DEFAULT || (tag?.second ?: HailData.TAG_DEFAULT) in it.tagIdList
                     }
                 } else {
@@ -802,7 +785,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     override fun onPrepareMenu(menu: Menu) {
         super.onPrepareMenu(menu)
         val tid = tag?.second ?: HailData.TAG_DEFAULT
-        val isGlobalPool = tid == HailData.TAG_USER || tid == HailData.TAG_SYSTEM
+        val isGlobalPool = false
         val isCustomTag = !isGlobalPool && tid != HailData.TAG_DEFAULT
         menu.findItem(9992)?.isVisible = isCustomTag
         menu.findItem(R.id.action_freeze_current)?.isVisible = !isGlobalPool
@@ -814,7 +797,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         inflater.inflate(R.menu.menu_home, menu)
         menu.add(0, 9991, 0, "显隐低频")
         val tid = tag?.second ?: HailData.TAG_DEFAULT
-        val isCustomTag = tid != HailData.TAG_DEFAULT && tid != HailData.TAG_USER && tid != HailData.TAG_SYSTEM
+        val isCustomTag = tid != HailData.TAG_DEFAULT
         menu.add(0, 9992, 0, "归入冷宫").isVisible = isCustomTag
         val searchView = menu.findItem(R.id.action_search).actionView as SearchView
         if (HailData.nineKeySearch) {

@@ -33,14 +33,12 @@
                         android:id="@+id/filter_unfrozen_apps"
                         android:title="@string/filter_unfrozen_apps"/>
             </group>
-            <item
-        android:id="@+id/action_select_all"
-        android:title="一键全选"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_invert_select"
-        android:title="一键反选"
-        app:showAsAction="never" />
+            <group android:id="@+id/group_batch_select">
+                <item
+                    android:id="@+id/action_toggle_select_all"
+                    android:title="全选 / 反选"
+                    app:showAsAction="never" />
+            </group>
 </menu>
     </item>
     <item
