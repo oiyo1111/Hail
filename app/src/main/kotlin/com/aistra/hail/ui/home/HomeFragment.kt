@@ -64,6 +64,17 @@ class HomeFragment : MainFragment() {
                     android.view.DragEvent.ACTION_DROP -> {
                         v.alpha = 1.0f; v.scaleX = 1.0f; v.scaleY = 1.0f
                         val raw = e.clipData?.getItemAt(0)?.text?.toString()
+                        val fromIdx = (e.localState as? Int) ?: raw?.removePrefix("TAG_MOVE:")?.toIntOrNull() ?: -1
+                        if (raw?.startsWith("TAG_MOVE:") == true || e.localState is Int) {
+                            val toIdx = tab.position
+                            if (fromIdx in tags.indices && toIdx in tags.indices && fromIdx != toIdx) {
+                                tags.add(toIdx, tags.removeAt(fromIdx))
+                                HailData.saveTags()
+                                binding.pager.adapter?.notifyDataSetChanged()
+                                binding.tabs.post { binding.tabs.getTabAt(toIdx)?.select() }
+                            }
+                            return@setOnDragListener true
+                        }
                         val t = tags.getOrNull(tab.position)
                         if (!raw.isNullOrEmpty() && t != null && t.second != HailData.TAG_USER && t.second != HailData.TAG_SYSTEM) {
                             val pkgs = raw.split(",").filter { it.isNotEmpty() }
@@ -99,7 +110,22 @@ class HomeFragment : MainFragment() {
                     }
                 }; true
             }
+            var downX = 0f; var downY = 0f; var ready = false; var started = false
+            val slop = android.view.ViewConfiguration.get(requireContext()).scaledTouchSlop
+            val readyRun = Runnable { ready = true; tab.view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK) }
+            tab.view.setOnTouchListener { v, ev ->
+                when (ev.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> { downX = ev.x; downY = ev.y; ready = false; started = false; v.removeCallbacks(readyRun); v.postDelayed(readyRun, 160L) }
+                    android.view.MotionEvent.ACTION_MOVE -> if (ready && !started && (kotlin.math.abs(ev.x - downX) > slop * 0.6f || kotlin.math.abs(ev.y - downY) > slop * 0.6f)) {
+                        started = true; val idx = tab.position
+                        v.startDragAndDrop(android.content.ClipData.newPlainText("tag_move", "TAG_MOVE:$idx"), android.view.View.DragShadowBuilder(v), idx, 0)
+                        return@setOnTouchListener true
+                    }
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> { v.removeCallbacks(readyRun); ready = false }
+                }; false
+            }
             tab.view.setOnLongClickListener {
+                if (started) return@setOnLongClickListener true
                 val idx = tab.position
                 val isBuiltIn = tags[idx].second < 0
                 val items = if (isBuiltIn) arrayOf("向左移动分组", "向右移动分组", "隐藏此标签") else arrayOf("向左移动分组", "向右移动分组", "冻结本组应用", "解冻本组应用")
