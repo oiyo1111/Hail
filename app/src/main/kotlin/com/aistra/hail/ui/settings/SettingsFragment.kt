@@ -178,6 +178,16 @@ class SettingsFragment : MainFragment(), MenuProvider {
             horizontalDivider()
             preferenceCategory(key = "auto_freeze", title = { Text(text = stringResource(R.string.auto_freeze)) })
             switchPreference(
+                rememberState = { androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(HailData.defaultTempUnfreezeOnLaunch) } },
+                onValueChange = { state, value ->
+                    HailData.defaultTempUnfreezeOnLaunch = value
+                    state.value = value
+                    true
+                },
+                titleId = R.string.temp_enable_on_launch,
+                icon = Icons.Outlined.HourglassEmpty
+            )
+            switchPreference(
                 rememberState = { autoFreezeAfterLock },
                 onValueChange = { _, value ->
                     app.setAutoFreezeService(value)

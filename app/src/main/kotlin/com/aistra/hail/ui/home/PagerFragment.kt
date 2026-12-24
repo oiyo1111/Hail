@@ -450,10 +450,26 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
 
     private fun onMultiSelect() {
-        com.aistra.hail.utils.ActionSheet.showList(activity, getString(R.string.msg_selected, selectedList.size.toString()), listOf(
+        val tid = tag?.second ?: HailData.TAG_DEFAULT
+        val sheetItems = mutableListOf<Pair<String, () -> Unit>>(
             getString(R.string.action_freeze) to { setListFrozen(true, selectedList, false); deselect() },
             getString(R.string.action_unfreeze) to { setListFrozen(false, selectedList, false); deselect() },
-            getString(R.string.action_tag_set) to { triStateTagDialog() },
+            getString(R.string.action_tag_set) to { triStateTagDialog() }
+        )
+        if (tid != HailData.TAG_DEFAULT && selectedList.isNotEmpty()) {
+            sheetItems.add("归入默认 (${selectedList.size})" to {
+                val targets = selectedList.toList()
+                val backup = targets.map { it.packageName to it.tagIdList.toList() }
+                targets.forEach { it.tagIdList.clear(); it.tagIdList.add(HailData.TAG_DEFAULT) }
+                HailData.saveApps(); deselect(); pagerAdapter.notifyDataSetChanged(); updateCurrentList()
+                com.google.android.material.snackbar.Snackbar.make(binding.root, "已将 ${targets.size} 个应用归入默认", com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
+                    .setAction(R.string.action_undo) {
+                        backup.forEach { (pkg, oldIds) -> HailData.checkedList.find { it.packageName == pkg }?.let { it.tagIdList.clear(); it.tagIdList.addAll(oldIds) } }
+                        HailData.saveApps(); pagerAdapter.notifyDataSetChanged(); updateCurrentList()
+                    }.show()
+            })
+        }
+        sheetItems.addAll(listOf(
             "反选" to {
                 val inv = pagerAdapter.currentList.filterNot { it in selectedList }; selectedList.clear(); selectedList.addAll(inv); pagerAdapter.notifyDataSetChanged(); updateBarTitle(); if (selectedList.isNotEmpty()) onMultiSelect()
             },
@@ -466,6 +482,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 setListFrozen(false, selectedList, false); selectedList.forEach { if (!AppManager.isAppFrozen(it.packageName)) removeCheckedApp(it.packageName, false) }; HailData.saveApps(); deselect()
             }
         ))
+        com.aistra.hail.utils.ActionSheet.showList(activity, getString(R.string.msg_selected, selectedList.size.toString()), sheetItems)
     }
 
     private fun triStateTagDialog() {

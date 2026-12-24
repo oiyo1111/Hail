@@ -115,13 +115,6 @@ object ThemeCustomizer {
                 }; row.addView(item)
             }
             root.addView(row)
-            root.addView(MaterialSwitch(activity).apply {
-                text = "临时启用（熄屏自动冻回）"
-                isChecked = HailData.defaultTempUnfreezeOnLaunch
-                setTextColor(onSurface); textSize = 15f
-                setPadding((6 * d).toInt(), (4 * d).toInt(), (6 * d).toInt(), (4 * d).toInt())
-                setOnCheckedChangeListener { _, checked -> HailData.defaultTempUnfreezeOnLaunch = checked }
-            })
             root.addView(MaterialSwitch(activity).apply { text = "动态取色"; isChecked = isDynamic; setTextColor(onSurface); textSize = 15f; setPadding((6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt(), (4 * d).toInt()); setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(KEY_DYNAMIC, checked).apply(); dialog.dismiss(); activity.recreate() } })
         }.show()
     }

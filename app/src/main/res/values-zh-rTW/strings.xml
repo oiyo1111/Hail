@@ -86,6 +86,7 @@
     </plurals>
     <string name="action_clear_dynamic_shortcuts">清除所有動態捷徑</string>
     <string name="tile_action">快速設定圖塊動作</string>
+    <string name="temp_enable_on_launch">臨時啟用（熄屏自動凍回）</string>
     <string name="auto_freeze">自動凍結</string>
     <string name="auto_freeze_notification_title">自動凍結正在執行的服務</string>
     <string name="auto_freeze_after_lock">螢幕鎖定後</string>
