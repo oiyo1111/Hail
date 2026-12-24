@@ -757,7 +757,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
             R.id.action_export_current -> exportToClipboard(pagerAdapter.currentList)
             R.id.action_export_all -> exportToClipboard(HailData.checkedList)
-            R.id.action_about -> androidx.navigation.fragment.findNavController(this).navigate(R.id.nav_about)
+            R.id.action_about -> androidx.navigation.fragment.NavHostFragment.findNavController(this).navigate(R.id.nav_about)
         }
         return false
     }
