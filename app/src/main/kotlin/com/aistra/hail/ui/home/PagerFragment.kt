@@ -90,19 +90,24 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             )
             adapter = pagerAdapter
             itemAnimator = null
+            clipToPadding = false
+            val extraBottom = (88 * resources.displayMetrics.density).toInt()
+            setPaddingRelative(paddingStart, paddingTop, paddingEnd, extraBottom)
             addOnScrollListener(object : RecyclerView.OnScrollListener() {
-                override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                    super.onScrollStateChanged(recyclerView, newState)
-                    when (newState) {
-                        RecyclerView.SCROLL_STATE_IDLE -> activity.fab.run {
-                            postDelayed({ if (tag != null) show() }, 1000)
-                        }
-
-                        RecyclerView.SCROLL_STATE_DRAGGING -> activity.fab.hide()
+                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    super.onScrolled(recyclerView, dx, dy)
+                    if (multiselect) return
+                    if (dy > 8 && activity.fab.isShown) {
+                        activity.fab.hide()
+                    } else if (dy < -8 && !activity.fab.isShown && tag != null) {
+                        activity.fab.show()
                     }
                 }
             })
-            applyDefaultInsetter { paddingRelative(isRtl, bottom = isLandscape) }
+            applyDefaultInsetter {
+                paddingRelative(isRtl, bottom = isLandscape)
+                setPaddingRelative(paddingStart, paddingTop, paddingEnd, paddingBottom + extraBottom)
+            }
             addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
                 private var downX = 0f
                 private var downY = 0f
