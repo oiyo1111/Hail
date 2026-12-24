@@ -34,7 +34,7 @@
     <string name="mode_owner_hide">Vlastník zařízení - Skrýt</string>
     <string name="mode_su_suspend">Root - Pozastavit</string>
     <string name="mode_shizuku_disable">Shizuku - Zakázat</string>
-    <string name="app_name">Hail</string>
+    <string name="app_name">IceSeal</string>
     <string name="title_home">Domů</string>
     <string name="action_telegram">Skupina Telegram</string>
     <string name="action_tag_set">Nastavit štítek</string>
