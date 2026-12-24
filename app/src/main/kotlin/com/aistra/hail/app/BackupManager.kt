@@ -31,6 +31,7 @@ object BackupManager {
             .put("bg_mode", tp.getString("bg_mode", "system"))
             .put("custom_bg_color", tp.getInt("custom_bg_color", 0))
         )
+        root.put("scenes", JSONArray(SceneManager.exportJson(context)))
         return root.toString(2)
     }
 
@@ -99,6 +100,7 @@ object BackupManager {
                 putInt("custom_bg_color", th.optInt("custom_bg_color", 0))
             }
         }
+        root.optJSONArray("scenes")?.let { SceneManager.importJson(it.toString(), context) }
         restoredApps.size
     }
 

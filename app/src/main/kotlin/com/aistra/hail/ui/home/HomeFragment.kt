@@ -76,6 +76,53 @@ class HomeFragment : MainFragment() {
                         }.setNegativeButton(android.R.string.cancel, null).show()
                 })
             }
+            val scenes = com.aistra.hail.app.SceneManager.getScenes(requireContext())
+            val activeScene = com.aistra.hail.app.SceneManager.getActiveScene(requireContext())
+            sheetItems.add(
+                (if (scenes.isEmpty()) "保存当前运行状态为场景" else "场景模式快照 (${scenes.size}个)") to {
+                    val sceneActions = mutableListOf<Pair<String, () -> Unit>>(
+                        "保存当前运行状态为新场景" to {
+                            val inputBinding = DialogInputBinding.inflate(layoutInflater)
+                            inputBinding.inputLayout.setHint("场景名称（如：通勤出门 / 夜间休眠）")
+                            MaterialAlertDialogBuilder(requireContext())
+                                .setTitle("保存场景快照")
+                                .setView(inputBinding.root)
+                                .setPositiveButton(android.R.string.ok) { _, _ ->
+                                    val name = inputBinding.editText.text?.toString()?.trim().orEmpty()
+                                    if (name.isNotEmpty()) {
+                                        com.aistra.hail.app.SceneManager.saveCurrentAsScene(name, requireContext())
+                                        com.aistra.hail.utils.HUI.showToast("已保存场景「$name」")
+                                    }
+                                }.setNegativeButton(android.R.string.cancel, null).show()
+                        }
+                    )
+                    scenes.forEach { (sName, sPkgs) ->
+                        val mark = if (sName == activeScene) " ✓" else ""
+                        sceneActions.add("切换：$sName (${sPkgs.size}个保持运行)$mark" to {
+                            com.aistra.hail.app.SceneManager.applyScene(sName, requireContext())
+                            binding.pager.adapter?.notifyDataSetChanged()
+                            com.aistra.hail.utils.HUI.showToast("已切换至场景「$sName」")
+                        })
+                    }
+                    if (scenes.isNotEmpty()) {
+                        val isTileBound = HailData.tileAction == com.aistra.hail.app.SceneManager.TILE_ACTION_SCENE
+                        sceneActions.add((if (isTileBound) "快捷磁贴：已绑定轮换场景 ✓" else "将系统快捷磁贴设为轮换场景") to {
+                            HailData.tileAction = com.aistra.hail.app.SceneManager.TILE_ACTION_SCENE
+                            com.aistra.hail.utils.HUI.showToast("系统下拉磁贴已绑定为轮换场景")
+                        })
+                        sceneActions.add("删除场景" to {
+                            val names = scenes.map { it.first }.toTypedArray()
+                            MaterialAlertDialogBuilder(requireContext())
+                                .setTitle("选择要删除的场景")
+                                .setItems(names) { _, idx ->
+                                    com.aistra.hail.app.SceneManager.deleteScene(names[idx], requireContext())
+                                    com.aistra.hail.utils.HUI.showToast("已删除「${names[idx]}」")
+                                }.setNegativeButton(android.R.string.cancel, null).show()
+                        })
+                    }
+                    com.aistra.hail.utils.ActionSheet.showList(requireContext(), "场景模式（零常驻自动切换）", sceneActions)
+                }
+            )
             sheetItems.add("导出配置快照 (Hail_Backup.json)" to {
                 com.aistra.hail.app.BackupManager.exportToDownloads(requireContext()).fold(
                     onSuccess = { path -> com.aistra.hail.utils.HUI.showToast("已导出至 $path") },
