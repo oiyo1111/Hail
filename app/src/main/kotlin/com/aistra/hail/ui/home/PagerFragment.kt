@@ -804,7 +804,10 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 val list = pagerAdapter.currentList
                 if (list.size == 1) {
                     launchApp(list[0].packageName)
+                    query = String()
                     menu.findItem(R.id.action_search)?.collapseActionView()
+                    tabs?.isVisible = (tabs?.tabCount ?: 0) > 1
+                    updateCurrentList()
                     return true
                 }
                 return true

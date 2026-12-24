@@ -112,8 +112,11 @@ class PagerAdapter(
     ) : DiffUtil.ItemCallback<AppInfo>() {
         override fun areItemsTheSame(oldItem: AppInfo, newItem: AppInfo): Boolean = oldItem == newItem
 
-        override fun areContentsTheSame(oldItem: AppInfo, newItem: AppInfo): Boolean =
-            flags[oldItem.packageName] == newItem.getFlag(selectedList)
+        override fun areContentsTheSame(oldItem: AppInfo, newItem: AppInfo): Boolean {
+            val tempPkgs = HailData.getTempUnfrozenPkgs()
+            return flags[oldItem.packageName] == newItem.getFlag(selectedList) &&
+                (oldItem.packageName in tempPkgs) == (newItem.packageName in tempPkgs)
+        }
     }
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
