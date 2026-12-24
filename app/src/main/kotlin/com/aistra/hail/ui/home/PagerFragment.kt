@@ -354,7 +354,23 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         val action = getString(if (frozen) R.string.action_unfreeze else R.string.action_freeze)
         val actions = mutableListOf<Pair<String, () -> Unit>>(
             getString(R.string.action_launch) to { launchApp(pkg) },
-            action to { setListFrozen(!frozen, listOf(info)) },
+            "临时打开（熄屏自动冻回）" to {
+                HailData.addTempUnfrozenPkg(pkg)
+                app.setAutoFreezeService()
+                launchApp(pkg)
+            },
+            "临时打开（15分钟后冻回）" to {
+                HWork.setDeferredFrozen(pkg, true, 15L)
+                launchApp(pkg)
+            },
+            "临时打开（30分钟后冻回）" to {
+                HWork.setDeferredFrozen(pkg, true, 30L)
+                launchApp(pkg)
+            },
+            action to {
+                if (!frozen) HailData.removeTempUnfrozenPkg(pkg)
+                setListFrozen(!frozen, listOf(info))
+            },
             getString(R.string.action_deferred_task) to {
                 val values = resources.getIntArray(R.array.deferred_task_values)
                 com.aistra.hail.utils.ActionSheet.showList(activity, getString(R.string.action_deferred_task), values.map { v ->

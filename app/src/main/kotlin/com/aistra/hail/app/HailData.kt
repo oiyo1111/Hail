@@ -312,4 +312,21 @@ object HailData {
     fun changeAppsSort(sort: String) = sp.edit { putString(SORT_BY, sort) }
 
     fun changeAppsFilter(filter: String, enabled: Boolean) = sp.edit { putBoolean(filter, enabled) }
+
+    fun getTempUnfrozenPkgs(): Set<String> =
+        sp.getStringSet("temp_unfrozen_pkgs", emptySet()) ?: emptySet()
+
+    fun addTempUnfrozenPkg(pkg: String) {
+        val next = getTempUnfrozenPkgs().toMutableSet().apply { add(pkg) }
+        sp.edit { putStringSet("temp_unfrozen_pkgs", next) }
+    }
+
+    fun removeTempUnfrozenPkg(pkg: String) {
+        val cur = getTempUnfrozenPkgs()
+        if (pkg in cur) sp.edit { putStringSet("temp_unfrozen_pkgs", cur - pkg) }
+    }
+
+    fun clearTempUnfrozenPkgs() {
+        if (getTempUnfrozenPkgs().isNotEmpty()) sp.edit { remove("temp_unfrozen_pkgs") }
+    }
 }
