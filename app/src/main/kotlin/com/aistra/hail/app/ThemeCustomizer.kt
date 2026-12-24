@@ -116,7 +116,7 @@ object ThemeCustomizer {
             }
             root.addView(row)
             root.addView(MaterialSwitch(activity).apply {
-                text = "点击启动默认放风（熄屏自动冻回）"
+                text = "临时启用（熄屏自动冻回）"
                 isChecked = HailData.defaultTempUnfreezeOnLaunch
                 setTextColor(onSurface); textSize = 15f
                 setPadding((6 * d).toInt(), (4 * d).toInt(), (6 * d).toInt(), (4 * d).toInt())

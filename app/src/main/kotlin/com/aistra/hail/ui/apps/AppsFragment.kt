@@ -117,6 +117,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
         }
         model.displayApps.observe(viewLifecycleOwner) {
             appsAdapter.submitList(it)
+            activity.supportActionBar?.title = "${getString(R.string.title_apps)} (${HailData.checkedList.size})"
         }
 
         return binding.root
@@ -235,7 +236,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
         menu.findItem(R.id.filter_system_apps).isChecked = HailData.filterSystemApps
         val allChecked = appsAdapter.currentList.isNotEmpty() &&
             appsAdapter.currentList.all { HailData.isChecked(it.packageName) }
-        menu.findItem(R.id.action_toggle_select_all)?.title = "全选 / 反选列表" 
+        menu.findItem(R.id.action_toggle_select_all)?.title = "全选/反选" 
         menu.findItem(R.id.filter_frozen_apps).isChecked = HailData.filterFrozenApps
         menu.findItem(R.id.filter_unfrozen_apps).isChecked = HailData.filterUnfrozenApps
     }
@@ -320,6 +321,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
             }
             if (changed) {
                 HailData.saveApps()
+        activity.supportActionBar?.title = "${getString(R.string.title_apps)} (${HailData.checkedList.size})"
                 appsAdapter.notifyDataSetChanged()
             }
             if (invert) {
@@ -336,6 +338,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
                         else HailData.addCheckedApp(pkg, HailData.TAG_DEFAULT)
                     }
                     HailData.saveApps()
+        activity.supportActionBar?.title = "${getString(R.string.title_apps)} (${HailData.checkedList.size})"
                     appsAdapter.notifyDataSetChanged()
                     HUI.showToast("已完成反选")
                 }.show()

@@ -361,7 +361,15 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         val pkg = info.packageName
         val frozen = AppManager.isAppFrozen(pkg)
         val action = getString(if (frozen) R.string.action_unfreeze else R.string.action_freeze)
-        val actions = mutableListOf<Pair<String, () -> Unit>>(
+        val actions = mutableListOf<Pair<String, () -> Unit>>()
+        if (pkg in HailData.tempUnfrozenSet) {
+            actions.add("取消临时（保持常驻）" to {
+                HailData.removeTempUnfrozenPkg(pkg)
+                updateCurrentList()
+                HUI.showToast("已取消临时状态，熄屏不再自动冻回")
+            })
+        }
+        actions.addAll(listOf(
             getString(R.string.action_launch) to { launchApp(pkg) },
             "临时打开（熄屏自动冻回）" to {
                 HailData.addTempUnfrozenPkg(pkg)
@@ -412,6 +420,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         if (frozen) actions.add(getString(R.string.action_unfreeze_remove_home) to {
             setListFrozen(false, listOf(info), false); if (!AppManager.isAppFrozen(pkg)) removeCheckedApp(pkg)
         })
+        )
         com.aistra.hail.utils.ActionSheet.showList(activity, info.name.toString(), actions)
         return true
     }
@@ -696,28 +705,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 } else deselect()
             }
 
-            9992 -> {
-                val list = pagerAdapter.currentList.toList()
-                val backup = list.map { it.packageName to it.tagIdList.toList() }
-                list.forEach { appInfo ->
-                    val target = HailData.checkedList.find { it.packageName == appInfo.packageName } ?: appInfo.also { HailData.checkedList.add(it) }
-                    target.tagIdList.clear()
-                    target.tagIdList.add(HailData.TAG_DEFAULT)
-                }
-                HailData.saveApps()
-                updateCurrentList()
-                Snackbar.make(activity.fab, "已将 ${list.size} 个应用归入默认", Snackbar.LENGTH_LONG)
-                    .setAction(R.string.action_undo) {
-                        backup.forEach { (pkg, oldIds) ->
-                            HailData.checkedList.find { it.packageName == pkg }?.let {
-                                it.tagIdList.clear()
-                                it.tagIdList.addAll(oldIds)
-                            }
-                        }
-                        HailData.saveApps()
-                        updateCurrentList()
-                    }.show()
-            }
             9991 -> { collapseLowFreq = !collapseLowFreq; updateCurrentList() }
             R.id.action_freeze_current -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
 
@@ -820,8 +807,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         super.onPrepareMenu(menu)
         val tid = tag?.second ?: HailData.TAG_DEFAULT
         val isGlobalPool = false
-        val isCustomTag = !isGlobalPool && tid != HailData.TAG_DEFAULT
-        menu.findItem(9992)?.isVisible = isCustomTag
         menu.findItem(R.id.action_freeze_current)?.isVisible = !isGlobalPool
         menu.findItem(R.id.action_freeze_all)?.isVisible = !isGlobalPool
         menu.findItem(R.id.action_freeze_non_whitelisted)?.isVisible = !isGlobalPool
@@ -831,8 +816,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         inflater.inflate(R.menu.menu_home, menu)
         menu.add(0, 9991, 0, "显隐低频")
         val tid = tag?.second ?: HailData.TAG_DEFAULT
-        val isCustomTag = tid != HailData.TAG_DEFAULT
-        menu.add(0, 9992, 0, "归入默认").isVisible = isCustomTag
         menu.add(0, 9994, 0, "导出备份")
         menu.add(0, 9995, 0, "恢复备份")
         val searchView = menu.findItem(R.id.action_search).actionView as SearchView
