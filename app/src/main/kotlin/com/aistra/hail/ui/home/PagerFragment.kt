@@ -56,7 +56,6 @@ import org.json.JSONArray
 class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAdapter.OnItemLongClickListener,
     MenuProvider {
     private var query: String = String()
-    private var statusFilter: Int = 0
     private var collapseLowFreq: Boolean = false
     private var loadListJob: kotlinx.coroutines.Job? = null
     private var _binding: FragmentPagerBinding? = null
@@ -192,27 +191,20 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         updateBarTitle()
         activity.appbar.setLiftOnScrollTargetView(binding.recyclerView)
         activity.fab.setOnClickListener {
-            val items = mutableListOf<Pair<String, () -> Unit>>(
-                "冻结全部非白名单" to { setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted }) },
-                "筛选：显示全部应用" to { statusFilter = 0; updateBarTitle(); updateCurrentList() },
-                "筛选：仅看未冻结（运行中）" to { statusFilter = 1; updateBarTitle(); updateCurrentList() },
-                "筛选：仅看临时放风中" to { statusFilter = 2; updateBarTitle(); updateCurrentList() }
-            )
-            val activeScene = com.aistra.hail.app.SceneManager.getActiveScene(activity)
-            com.aistra.hail.app.SceneManager.getScenes(activity).forEach { (sName, _) ->
-                val mark = if (sName == activeScene) " ✓" else ""
-                items.add("切换场景：$sName$mark" to {
-                    com.aistra.hail.app.SceneManager.applyScene(sName, activity)
-                    updateCurrentList()
-                    HUI.showToast("已切换至场景「$sName」")
-                })
-            }
-            com.aistra.hail.utils.ActionSheet.showList(activity, "快捷操作（单手模式）", items)
+            setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted })
         }
         activity.fab.setOnLongClickListener {
-            setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted })
+            val tid = tag?.second ?: HailData.TAG_DEFAULT
+            if (tid == HailData.TAG_DEFAULT) {
+                setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted })
+            } else {
+                val target = HailData.checkedList.filter { tid in it.tagIdList && !it.whitelisted }
+                if (target.isEmpty()) HUI.showToast("当前分组无可冻结应用")
+                else setListFrozen(true, target)
+            }
             true
         }
+        if (multiselect) activity.fab.hide() else activity.fab.show()
     }
 
     private fun updateCurrentList() {
@@ -233,14 +225,8 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 else -> HailData.checkedList
             }
 
-            val tempSet = if (statusFilter == 2) HailData.getTempUnfrozenPkgs() else emptySet()
             val resultList = sourceList.filter {
-                val matchStatus = when (statusFilter) {
-                    1 -> it.applicationInfo != null && !AppManager.isAppFrozen(it.packageName)
-                    2 -> it.packageName in tempSet && !AppManager.isAppFrozen(it.packageName)
-                    else -> true
-                }
-                matchStatus && if (currentQuery.isEmpty()) {
+                if (currentQuery.isEmpty()) {
                     (tag?.second ?: HailData.TAG_DEFAULT) == HailData.TAG_DEFAULT || (tag?.second ?: HailData.TAG_DEFAULT) in it.tagIdList
                 } else {
                     (HailData.nineKeySearch && NineKeySearch.search(
@@ -336,13 +322,13 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     private fun updateBarTitle() {
         activity.supportActionBar?.title = when {
             multiselect -> getString(R.string.msg_selected, selectedList.size.toString())
-            statusFilter == 1 -> "${getString(R.string.app_name)} · 未冻结"
-            statusFilter == 2 -> "${getString(R.string.app_name)} · 临时放风"
             else -> getString(R.string.app_name)
         }
         if (_binding != null) {
             val bar = ensureMultiSelectBar()
-            bar.isVisible = multiselect && selectedList.isNotEmpty()
+            val showBar = multiselect && selectedList.isNotEmpty()
+            bar.isVisible = showBar
+            if (showBar) activity.fab.hide() else activity.fab.show()
         }
     }
 
@@ -751,14 +737,43 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             }
 
             R.id.action_export_current -> exportToClipboard(pagerAdapter.currentList)
-            9993 -> {
-                com.aistra.hail.utils.ActionSheet.showList(activity, "按运行状态筛选", listOf(
-                    "显示全部应用" to { statusFilter = 0; updateBarTitle(); updateCurrentList() },
-                    "仅看未冻结（运行中）" to { statusFilter = 1; updateBarTitle(); updateCurrentList() },
-                    "仅看临时放风（熄屏自动冻回）" to { statusFilter = 2; updateBarTitle(); updateCurrentList() }
-                ))
+            9994 -> {
+                com.aistra.hail.app.BackupManager.exportToDownloads(activity).fold(
+                    onSuccess = { p -> HUI.showToast("已导出至 $p") },
+                    onFailure = { e -> HUI.showToast("导出失败: ${e.message}") }
+                )
                 return true
             }
+            9995 -> {
+                com.aistra.hail.app.BackupManager.importFromDownloads(activity).fold(
+                    onSuccess = { (tags, count) ->
+                        pagerAdapter.notifyDataSetChanged()
+                        updateCurrentList()
+                        HUI.showToast("已恢复 ${tags.size} 个分组及 $count 个应用")
+                    },
+                    onFailure = { e -> HUI.showToast("恢复失败: ${e.message}") }
+                )
+                return true
+            }
+            9991 -> { collapseLowFreq = !collapseLowFreq; updateCurrentList() }
+            R.id.action_freeze_current -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
+
+            R.id.action_unfreeze_current -> setListFrozen(false, pagerAdapter.currentList)
+            R.id.action_freeze_all -> setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted })
+            R.id.action_unfreeze_all -> setListFrozen(false)
+            R.id.action_freeze_non_whitelisted -> setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted })
+
+            R.id.action_import_clipboard -> importFromClipboard()
+            R.id.action_import_frozen -> viewLifecycleOwner.lifecycleScope.launch {
+                val size = importFrozenApp()
+                if (size > 0) {
+                    HailData.saveApps()
+                    updateCurrentList()
+                }
+                HUI.showToast(getString(R.string.msg_imported, size.toString()))
+            }
+
+            R.id.action_export_current -> exportToClipboard(pagerAdapter.currentList)
             R.id.action_export_all -> exportToClipboard(HailData.checkedList)
         }
         return false
@@ -777,11 +792,12 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_home, menu)
-        menu.add(0, 9993, 0, "状态过滤")
         menu.add(0, 9991, 0, "显隐低频")
         val tid = tag?.second ?: HailData.TAG_DEFAULT
         val isCustomTag = tid != HailData.TAG_DEFAULT
         menu.add(0, 9992, 0, "归入默认").isVisible = isCustomTag
+        menu.add(0, 9994, 0, "导出备份")
+        menu.add(0, 9995, 0, "恢复备份")
         val searchView = menu.findItem(R.id.action_search).actionView as SearchView
         if (HailData.nineKeySearch) {
             val editText = searchView.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)

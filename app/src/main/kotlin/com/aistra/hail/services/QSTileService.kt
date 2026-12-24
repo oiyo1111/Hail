@@ -23,11 +23,6 @@ class QSTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        if (HailData.tileAction == com.aistra.hail.app.SceneManager.TILE_ACTION_SCENE) {
-            com.aistra.hail.app.SceneManager.cycleNextScene(this)
-            updateTile()
-            return
-        }
         if (HailData.tileAction == HailData.AUTO_FREEZE_AFTER_LOCK) {
             HailData.autoFreezeAfterLock = !HailData.autoFreezeAfterLock
             app.setAutoFreezeService(context = this)
@@ -67,14 +62,6 @@ class QSTileService : TileService() {
                 else -> R.drawable.ic_round_frozen
             }
         )
-        if (HailData.tileAction == com.aistra.hail.app.SceneManager.TILE_ACTION_SCENE) {
-            val active = com.aistra.hail.app.SceneManager.getActiveScene(this)
-            qsTile.icon = Icon.createWithResource(this, R.drawable.ic_round_frozen)
-            qsTile.label = if (active.isNotEmpty()) "场景: $active" else "切换场景"
-            qsTile.state = Tile.STATE_ACTIVE
-            qsTile.updateTile()
-            return
-        }
         val idx = HailData.TILE_ACTION_VALUES.indexOf(HailData.tileAction).coerceAtLeast(0)
         qsTile.label = resources.getStringArray(R.array.tile_action_entries)[idx]
         qsTile.state =

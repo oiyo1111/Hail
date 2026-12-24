@@ -51,97 +51,23 @@ class HomeFragment : MainFragment() {
         }
         binding.btnManageTags.setOnClickListener {
             val hiddenEntries = HailData.getHiddenTagEntries()
-            val sheetItems = mutableListOf<Pair<String, () -> Unit>>(
-                "新建分组" to { showAddTagDialog() }
-            )
-            if (hiddenEntries.isNotEmpty()) {
-                sheetItems.add("恢复隐藏标签 (${hiddenEntries.size})" to {
-                    val labels = hiddenEntries.map { it.third }.toTypedArray()
-                    val checked = BooleanArray(hiddenEntries.size) { true }
-                    MaterialAlertDialogBuilder(requireContext())
-                        .setTitle("选择要恢复的标签")
-                        .setMultiChoiceItems(labels, checked) { _, idx, isChecked -> checked[idx] = isChecked }
-                        .setPositiveButton(android.R.string.ok) { _, _ ->
-                            val pickedKeys = hiddenEntries.filterIndexed { idx, _ -> checked[idx] }.map { it.first }.toSet()
-                            val firstId = hiddenEntries.firstOrNull { it.first in pickedKeys }?.second
-                            if (pickedKeys.isNotEmpty()) {
-                                HailData.restoreHiddenTags(pickedKeys)
+            if (hiddenEntries.isEmpty()) {
+                showAddTagDialog()
+            } else {
+                com.aistra.hail.utils.ActionSheet.showList(requireContext(), "分组管理", listOf(
+                    "新建分组" to { showAddTagDialog() },
+                    "恢复隐藏分组 (${hiddenEntries.size})" to {
+                        val names = hiddenEntries.map { it.first }.toTypedArray()
+                        MaterialAlertDialogBuilder(requireContext())
+                            .setTitle("恢复隐藏分组")
+                            .setItems(names) { _, idx ->
+                                HailData.unhideTag(hiddenEntries[idx])
                                 binding.pager.adapter?.notifyDataSetChanged()
-                                syncTabs(); binding.tabs.post {
-                                    for (i in 0 until binding.tabs.tabCount) binding.tabs.getTabAt(i)?.text = tags.getOrNull(i)?.first
-                                    val idx = tags.indexOfFirst { it.second == firstId }
-                                    if (idx >= 0) binding.tabs.getTabAt(idx)?.select()
-                                }
-                            }
-                        }.setNegativeButton(android.R.string.cancel, null).show()
-                })
+                                com.aistra.hail.utils.HUI.showToast("已恢复「${names[idx]}」")
+                            }.setNegativeButton(android.R.string.cancel, null).show()
+                    }
+                ))
             }
-            val scenes = com.aistra.hail.app.SceneManager.getScenes(requireContext())
-            val activeScene = com.aistra.hail.app.SceneManager.getActiveScene(requireContext())
-            sheetItems.add(
-                (if (scenes.isEmpty()) "保存当前运行状态为场景" else "场景模式快照 (${scenes.size}个)") to {
-                    val sceneActions = mutableListOf<Pair<String, () -> Unit>>(
-                        "保存当前运行状态为新场景" to {
-                            val inputBinding = DialogInputBinding.inflate(layoutInflater)
-                            inputBinding.inputLayout.setHint("场景名称（如：通勤出门 / 夜间休眠）")
-                            MaterialAlertDialogBuilder(requireContext())
-                                .setTitle("保存场景快照")
-                                .setView(inputBinding.root)
-                                .setPositiveButton(android.R.string.ok) { _, _ ->
-                                    val name = inputBinding.editText.text?.toString()?.trim().orEmpty()
-                                    if (name.isNotEmpty()) {
-                                        com.aistra.hail.app.SceneManager.saveCurrentAsScene(name, requireContext())
-                                        com.aistra.hail.utils.HUI.showToast("已保存场景「$name」")
-                                    }
-                                }.setNegativeButton(android.R.string.cancel, null).show()
-                        }
-                    )
-                    scenes.forEach { (sName, sPkgs) ->
-                        val mark = if (sName == activeScene) " ✓" else ""
-                        sceneActions.add("切换：$sName (${sPkgs.size}个保持运行)$mark" to {
-                            com.aistra.hail.app.SceneManager.applyScene(sName, requireContext())
-                            binding.pager.adapter?.notifyDataSetChanged()
-                            com.aistra.hail.utils.HUI.showToast("已切换至场景「$sName」")
-                        })
-                    }
-                    if (scenes.isNotEmpty()) {
-                        val isTileBound = HailData.tileAction == com.aistra.hail.app.SceneManager.TILE_ACTION_SCENE
-                        sceneActions.add((if (isTileBound) "快捷磁贴：已绑定轮换场景 ✓" else "将系统快捷磁贴设为轮换场景") to {
-                            HailData.tileAction = com.aistra.hail.app.SceneManager.TILE_ACTION_SCENE
-                            com.aistra.hail.utils.HUI.showToast("系统下拉磁贴已绑定为轮换场景")
-                        })
-                        sceneActions.add("删除场景" to {
-                            val names = scenes.map { it.first }.toTypedArray()
-                            MaterialAlertDialogBuilder(requireContext())
-                                .setTitle("选择要删除的场景")
-                                .setItems(names) { _, idx ->
-                                    com.aistra.hail.app.SceneManager.deleteScene(names[idx], requireContext())
-                                    com.aistra.hail.utils.HUI.showToast("已删除「${names[idx]}」")
-                                }.setNegativeButton(android.R.string.cancel, null).show()
-                        })
-                    }
-                    com.aistra.hail.utils.ActionSheet.showList(requireContext(), "场景模式（零常驻自动切换）", sceneActions)
-                }
-            )
-            sheetItems.add("导出配置快照 (Hail_Backup.json)" to {
-                com.aistra.hail.app.BackupManager.exportToDownloads(requireContext()).fold(
-                    onSuccess = { path -> com.aistra.hail.utils.HUI.showToast("已导出至 $path") },
-                    onFailure = { e -> com.aistra.hail.utils.HUI.showToast("导出失败: ${e.message}") }
-                )
-            })
-            sheetItems.add("从备份恢复配置 (Hail_Backup.json)" to {
-                com.aistra.hail.app.BackupManager.restoreFromDownloads(requireContext()).fold(
-                    onSuccess = { count ->
-                        binding.pager.adapter?.notifyDataSetChanged()
-                        syncTabs(); binding.tabs.post {
-                            for (i in 0 until binding.tabs.tabCount) binding.tabs.getTabAt(i)?.text = tags.getOrNull(i)?.first
-                        }
-                        com.aistra.hail.utils.HUI.showToast("已恢复 ${tags.size} 个分组及 $count 个应用")
-                    },
-                    onFailure = { e -> com.aistra.hail.utils.HUI.showToast("恢复失败: ${e.message}") }
-                )
-            })
-            com.aistra.hail.utils.ActionSheet.showList(requireContext(), "分组与配置管理", sheetItems)
         }
         TabLayoutMediator(binding.tabs, binding.pager) { tab, position ->
             tab.text = tags[position].first
