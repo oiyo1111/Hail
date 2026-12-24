@@ -28,6 +28,13 @@ class PagerAdapter(
     var showLowFreqBannerPkg: String? = null
     var lowFreqCollapsed: Boolean = false
 
+    init {
+        setHasStableIds(true)
+    }
+
+    override fun getItemId(position: Int): Long =
+        getItem(position).packageName.hashCode().toLong()
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder = ViewHolder(
         LayoutInflater.from(parent.context).inflate(R.layout.item_home, parent, false)
     )

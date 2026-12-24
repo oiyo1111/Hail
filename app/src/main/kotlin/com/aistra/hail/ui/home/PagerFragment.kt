@@ -70,7 +70,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     private val selectedList get() = (parentFragment as HomeFragment).selectedList
     private val tabs: TabLayout? get() = (parentFragment as? HomeFragment)?.binding?.tabs
     private val adapter: HomeAdapter? get() = (parentFragment as? HomeFragment)?.binding?.pager?.adapter as? HomeAdapter
-    private val tag: Pair<String, Int>? get() = tabs?.let { HailData.tags.getOrNull(it.selectedTabPosition) }
+    private val tag: Pair<String, Int>? get() = arguments?.takeIf { it.containsKey("tagId") }?.getInt("tagId")?.let { id -> HailData.tags.find { it.second == id } } ?: tabs?.let { HailData.tags.getOrNull(it.selectedTabPosition) }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -89,6 +89,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 )
             )
             adapter = pagerAdapter
+            itemAnimator = null
             addOnScrollListener(object : RecyclerView.OnScrollListener() {
                 override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                     super.onScrollStateChanged(recyclerView, newState)
@@ -185,7 +186,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         (binding.recyclerView.layoutManager as? GridLayoutManager)?.spanCount = resources.getInteger(
             if (HailData.compactIcon) R.integer.home_span_compact else R.integer.home_span
         )
-        pagerAdapter.notifyDataSetChanged()
         HailData.ensureBuiltInTags()
         updateCurrentList()
         updateBarTitle()
@@ -618,24 +618,17 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             .setView(binding.root).setPositiveButton(android.R.string.ok) { _, _ ->
                 val tagName = binding.editText.text.toString()
                 val tagId = tagName.hashCode()
-                if (HailData.tags.any { it.first == tagName || it.second == tagId }) return@setPositiveButton
+                if (tagName.isBlank() || HailData.tags.any { it.first == tagName }) return@setPositiveButton
                 if (list != null) { // Add tag
                     HailData.tags.add(tagName to tagId)
                     homeAdapter.notifyItemInserted(homeAdapter.itemCount - 1)
                     if (query.isEmpty() && tabLayout.tabCount == 2) tabLayout.isVisible = true
                     if (list == selectedList) triStateTagDialog() else tagDialog(list.first())
-                } else { // Rename tag
+                } else { // Rename tag (keep original tagId intact)
                     val position = tabLayout.selectedTabPosition
                     val oldTagId = HailData.tags[position].second
-                    val isBuiltIn = oldTagId <= 0
-                    HailData.tags[position] = tagName to if (isBuiltIn) oldTagId else tagId
-                    if (!isBuiltIn) {
-                        pagerAdapter.currentList.forEach {
-                            val index = it.tagIdList.indexOf(oldTagId)
-                            if (index != -1) it.tagIdList[index] = tagId
-                        }
-                        HailData.saveApps()
-                    }
+                    HailData.tags[position] = tagName to oldTagId
+                    tabLayout.getTabAt(position)?.text = tagName
                     homeAdapter.notifyItemChanged(position)
                 }
                 HailData.saveTags()
@@ -721,43 +714,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 } else deselect()
             }
 
-            9991 -> { collapseLowFreq = !collapseLowFreq; updateCurrentList() }
-            R.id.action_freeze_current -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
-
-            R.id.action_unfreeze_current -> setListFrozen(false, pagerAdapter.currentList)
-            R.id.action_freeze_all -> setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted })
-            R.id.action_unfreeze_all -> setListFrozen(false)
-            R.id.action_freeze_non_whitelisted -> setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted })
-
-            R.id.action_import_clipboard -> importFromClipboard()
-            R.id.action_import_frozen -> viewLifecycleOwner.lifecycleScope.launch {
-                val size = importFrozenApp()
-                if (size > 0) {
-                    HailData.saveApps()
-                    updateCurrentList()
-                }
-                HUI.showToast(getString(R.string.msg_imported, size.toString()))
-            }
-
-            R.id.action_export_current -> exportToClipboard(pagerAdapter.currentList)
-            9994 -> {
-                com.aistra.hail.app.BackupManager.exportToDownloads(activity).fold(
-                    onSuccess = { p -> HUI.showToast("已导出至 $p") },
-                    onFailure = { e -> HUI.showToast("导出失败: ${e.message}") }
-                )
-                return true
-            }
-            9995 -> {
-                com.aistra.hail.app.BackupManager.restoreFromDownloads(activity).fold(
-                    onSuccess = { count ->
-                        pagerAdapter.notifyDataSetChanged()
-                        updateCurrentList()
-                        HUI.showToast("已从备份恢复 $count 个应用及分组")
-                    },
-                    onFailure = { e -> HUI.showToast("恢复失败: ${e.message}") }
-                )
-                return true
-            }
             9991 -> { collapseLowFreq = !collapseLowFreq; updateCurrentList() }
             R.id.action_freeze_current -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
 

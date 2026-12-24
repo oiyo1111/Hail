@@ -36,6 +36,7 @@ class HomeFragment : MainFragment() {
             binding.tabs.tabMode = if (tags.size in 2..3) com.google.android.material.tabs.TabLayout.MODE_FIXED else com.google.android.material.tabs.TabLayout.MODE_SCROLLABLE
         }; syncTabs()
         binding.pager.adapter = HomeAdapter(this)
+        binding.pager.offscreenPageLimit = 2
         binding.pager.registerOnPageChangeCallback(object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
             override fun onPageScrolled(pos: Int, offset: Float, offsetPx: Int) {
                 for (i in 0 until binding.tabs.tabCount) {
@@ -194,7 +195,7 @@ class HomeFragment : MainFragment() {
                 })
                 if (isBuiltIn) actions.add("修改名称" to { showRenameDefaultTagDialog(idx) })
                 else actions.add("编辑标签" to { binding.tabs.getTabAt(idx)?.select(); binding.tabs.post { (childFragmentManager.fragments.firstOrNull { it.isVisible } as? PagerFragment)?.showTagDialog() } })
-                if (tags.size > 1) actions.add("隐藏标签" to { val r = tags[idx]; HailData.hideTag(r); binding.pager.adapter?.notifyDataSetChanged(); com.aistra.hail.utils.HUI.showToast("已隐藏「${r.first}」") })
+                if (tags.size > 1) actions.add("隐藏标签" to { val r = tags[idx]; HailData.hideTag(r); syncTabs(); binding.pager.adapter?.notifyDataSetChanged(); com.aistra.hail.utils.HUI.showToast("已隐藏「${r.first}」") })
                 com.aistra.hail.utils.ActionSheet.showList(requireContext(), title, actions)
                 true
             }
