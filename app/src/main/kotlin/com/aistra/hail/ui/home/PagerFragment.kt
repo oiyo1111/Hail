@@ -782,11 +782,11 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 return true
             }
             9995 -> {
-                com.aistra.hail.app.BackupManager.importFromDownloads(activity).fold(
-                    onSuccess = { (tags, count) ->
+                com.aistra.hail.app.BackupManager.restoreFromDownloads(activity).fold(
+                    onSuccess = { count ->
                         pagerAdapter.notifyDataSetChanged()
                         updateCurrentList()
-                        HUI.showToast("已恢复 ${tags.size} 个分组及 $count 个应用")
+                        HUI.showToast("已从备份恢复 $count 个应用及分组")
                     },
                     onFailure = { e -> HUI.showToast("恢复失败: ${e.message}") }
                 )
