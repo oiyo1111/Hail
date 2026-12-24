@@ -74,6 +74,20 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         ).build()
         setupActionBarWithNavController(navController, appBarConfiguration)
         bottomNav?.setupWithNavController(navController)
+        bottomNav?.setOnItemReselectedListener { item ->
+            if (item.itemId == R.id.nav_home) {
+                fab.performClick()
+            }
+        }
+        bottomNav?.post {
+            bottomNav?.findViewById<android.view.View>(R.id.nav_home)?.setOnLongClickListener { v ->
+                if (navController.currentDestination?.id == R.id.nav_home) {
+                    v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                    fab.performLongClick()
+                    true
+                } else false
+            }
+        }
         navRail?.setupWithNavController(navController)
         if (HailData.workingMode == HailData.MODE_DEFAULT && supportFragmentManager.findFragmentByTag("onboarding") == null) {
             OnboardingDialogFragment().show(supportFragmentManager, "onboarding")
@@ -110,7 +124,8 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     override fun onDestinationChanged(
         controller: NavController, destination: NavDestination, arguments: Bundle?
     ) {
-        fab.tag = destination.id == R.id.nav_home
-        if (fab.tag == true) fab.show() else fab.hide()
+        fab.tag = false
+        fab.hide()
+        fab.isVisible = false
     }
 }

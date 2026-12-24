@@ -37,14 +37,6 @@ class HomeFragment : MainFragment() {
         }; syncTabs()
         binding.pager.adapter = HomeAdapter(this)
         binding.pager.offscreenPageLimit = 2
-        binding.pager.registerOnPageChangeCallback(object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
-            override fun onPageScrolled(pos: Int, offset: Float, offsetPx: Int) {
-                for (i in 0 until binding.tabs.tabCount) {
-                    val scale = when (i) { pos -> 1.08f - 0.08f * offset; pos + 1 -> 1.0f + 0.08f * offset; else -> 1.0f }
-                    binding.tabs.getTabAt(i)?.view?.apply { scaleX = scale; scaleY = scale }
-                }
-            }
-        })
         requireActivity().findViewById<View>(R.id.toolbar)?.setOnLongClickListener { v ->
             v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
             ThemeCustomizer.showThemeDialog(requireActivity())

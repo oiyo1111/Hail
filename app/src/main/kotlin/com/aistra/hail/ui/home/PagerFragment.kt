@@ -90,24 +90,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             )
             adapter = pagerAdapter
             itemAnimator = null
-            clipToPadding = false
-            val extraBottom = (88 * resources.displayMetrics.density).toInt()
-            setPaddingRelative(paddingStart, paddingTop, paddingEnd, extraBottom)
-            addOnScrollListener(object : RecyclerView.OnScrollListener() {
-                override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                    super.onScrolled(recyclerView, dx, dy)
-                    if (multiselect) return
-                    if (dy > 8 && activity.fab.isShown) {
-                        activity.fab.hide()
-                    } else if (dy < -8 && !activity.fab.isShown && tag != null) {
-                        activity.fab.show()
-                    }
-                }
-            })
-            applyDefaultInsetter {
-                paddingRelative(isRtl, bottom = isLandscape)
-                setPaddingRelative(paddingStart, paddingTop, paddingEnd, paddingBottom + extraBottom)
-            }
+            applyDefaultInsetter { paddingRelative(isRtl, bottom = isLandscape) }
             addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
                 private var downX = 0f
                 private var downY = 0f
@@ -209,7 +192,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             }
             true
         }
-        if (multiselect) activity.fab.hide() else activity.fab.show()
     }
 
     private fun updateCurrentList() {
@@ -333,7 +315,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             val bar = ensureMultiSelectBar()
             val showBar = multiselect && selectedList.isNotEmpty()
             bar.isVisible = showBar
-            if (showBar) activity.fab.hide() else activity.fab.show()
         }
     }
 
@@ -720,6 +701,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             }
 
             9991 -> { collapseLowFreq = !collapseLowFreq; updateCurrentList() }
+            R.id.action_quick_freeze -> setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted })
             R.id.action_freeze_current -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
 
             R.id.action_unfreeze_current -> setListFrozen(false, pagerAdapter.currentList)
