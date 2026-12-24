@@ -182,6 +182,16 @@ class HomeFragment : MainFragment() {
                 val actions = mutableListOf<Pair<String, () -> Unit>>()
                 if (!isBuiltIn && toFreeze.isNotEmpty()) actions.add("冻结本组 (${toFreeze.size})" to { com.aistra.hail.app.AppManager.setListFrozen(true, *toFreeze.toTypedArray()); binding.pager.adapter?.notifyDataSetChanged() })
                 if (!isBuiltIn && toUnfreeze.isNotEmpty()) actions.add("解冻本组 (${toUnfreeze.size})" to { com.aistra.hail.app.AppManager.setListFrozen(false, *toUnfreeze.toTypedArray()); binding.pager.adapter?.notifyDataSetChanged() })
+                if (!isBuiltIn && allInGroup.isNotEmpty()) actions.add("归入默认 (${allInGroup.size})" to {
+                    val backup = allInGroup.map { it.packageName to it.tagIdList.toList() }
+                    allInGroup.forEach { it.tagIdList.clear(); it.tagIdList.add(HailData.TAG_DEFAULT) }
+                    HailData.saveApps(); binding.pager.adapter?.notifyDataSetChanged()
+                    com.google.android.material.snackbar.Snackbar.make(binding.pager, "已将 ${allInGroup.size} 个应用归入默认", com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
+                        .setAction(R.string.action_undo) {
+                            backup.forEach { (pkg, oldIds) -> HailData.checkedList.find { it.packageName == pkg }?.let { it.tagIdList.clear(); it.tagIdList.addAll(oldIds) } }
+                            HailData.saveApps(); binding.pager.adapter?.notifyDataSetChanged()
+                        }.show()
+                })
                 if (isBuiltIn) actions.add("修改名称" to { showRenameDefaultTagDialog(idx) })
                 else actions.add("编辑标签" to { binding.tabs.getTabAt(idx)?.select(); binding.tabs.post { (childFragmentManager.fragments.firstOrNull { it.isVisible } as? PagerFragment)?.showTagDialog() } })
                 if (tags.size > 1) actions.add("隐藏标签" to { val r = tags[idx]; HailData.hideTag(r); binding.pager.adapter?.notifyDataSetChanged(); com.aistra.hail.utils.HUI.showToast("已隐藏「${r.first}」") })
