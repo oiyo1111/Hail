@@ -17,4 +17,5 @@
         android:icon="@drawable/ic_outline_help"
         android:title="@string/action_help"
         app:showAsAction="always" />
+    <item android:id="@+id/action_about" android:title="@string/title_about" app:showAsAction="never"/>
 </menu>

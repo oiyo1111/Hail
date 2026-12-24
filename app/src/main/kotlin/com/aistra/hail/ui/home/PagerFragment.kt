@@ -701,7 +701,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             }
 
             9991 -> { collapseLowFreq = !collapseLowFreq; updateCurrentList() }
-            R.id.action_quick_freeze -> setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted })
             R.id.action_freeze_current -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
 
             R.id.action_unfreeze_current -> setListFrozen(false, pagerAdapter.currentList)
@@ -758,6 +757,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
             R.id.action_export_current -> exportToClipboard(pagerAdapter.currentList)
             R.id.action_export_all -> exportToClipboard(HailData.checkedList)
+            R.id.action_about -> androidx.navigation.fragment.findNavController(this).navigate(R.id.nav_about)
         }
         return false
     }
@@ -811,6 +811,22 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         menu.findItem(R.id.action_multiselect).updateIcon()
     }
 
+    fun resetViewToTop() {
+        if (_binding != null) { binding.recyclerView.smoothScrollToPosition(0); updateCurrentList(); updateBarTitle() }
+    }
+    fun triggerFreezeAction(longPress: Boolean) {
+        if (multiselect && selectedList.isNotEmpty() && !longPress) { setListFrozen(true, selectedList.toList(), false); deselect(); return }
+        val tid = tag?.second ?: HailData.TAG_DEFAULT
+        if (!longPress) { setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted }); return }
+        if (tid != HailData.TAG_DEFAULT) {
+            val t = HailData.checkedList.filter { tid in it.tagIdList && !it.whitelisted }
+            if (t.isEmpty()) HUI.showToast("当前分组无可冻结应用") else setListFrozen(true, t)
+        } else com.aistra.hail.utils.ActionSheet.showList(requireContext(), "快捷冻结操作", listOf(
+            "冻结全部（非白名单）" to { setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted }) },
+            "解冻全部应用" to { setListFrozen(false, HailData.checkedList) },
+            "冻结当前可见列表" to { setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted }) }
+        ))
+    }
     override fun onDestroyView() {
         activity?.fab?.setOnClickListener(null)
         activity?.fab?.setOnLongClickListener(null)

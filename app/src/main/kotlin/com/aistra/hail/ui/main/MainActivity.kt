@@ -74,18 +74,29 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         ).build()
         setupActionBarWithNavController(navController, appBarConfiguration)
         bottomNav?.setupWithNavController(navController)
-        bottomNav?.setOnItemReselectedListener { item ->
-            if (item.itemId == R.id.nav_home) {
-                fab.performClick()
-            }
+        fun homeFrag() = navHostFragment.childFragmentManager.fragments.firstOrNull { it is com.aistra.hail.ui.home.HomeFragment } as? com.aistra.hail.ui.home.HomeFragment
+        fun pagerFrag() = homeFrag()?.childFragmentManager?.fragments?.firstOrNull { it.isVisible } as? com.aistra.hail.ui.home.PagerFragment
+        bottomNav?.setOnItemSelectedListener { item ->
+            if (item.itemId == R.id.nav_freeze) {
+                bottomNav?.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                pagerFrag()?.triggerFreezeAction(false) ?: com.aistra.hail.app.AppManager.setListFrozen(
+                    true, *HailData.checkedList.filterNot { it.whitelisted || com.aistra.hail.app.AppManager.isAppFrozen(it.packageName) }.toTypedArray()
+                )?.let { HUI.showToast(R.string.msg_freeze, it) }
+                false
+            } else androidx.navigation.ui.NavigationUI.onNavDestinationSelected(item, navController)
         }
+        bottomNav?.setOnItemReselectedListener { if (it.itemId == R.id.nav_home) homeFrag()?.scrollToTopAndReset() }
         bottomNav?.post {
             bottomNav?.findViewById<android.view.View>(R.id.nav_home)?.setOnLongClickListener { v ->
-                if (navController.currentDestination?.id == R.id.nav_home) {
-                    v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-                    fab.performLongClick()
-                    true
-                } else false
+                if (navController.currentDestination?.id == R.id.nav_home) { v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); homeFrag()?.showQuickTabSwitcher(); true } else false
+            }
+            bottomNav?.findViewById<android.view.View>(R.id.nav_freeze)?.setOnLongClickListener { v ->
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                pagerFrag()?.triggerFreezeAction(true) ?: com.aistra.hail.utils.ActionSheet.showList(this@MainActivity, "快捷冻结操作", listOf(
+                    "冻结全部（非白名单）" to { com.aistra.hail.app.AppManager.setListFrozen(true, *HailData.checkedList.filterNot { it.whitelisted || com.aistra.hail.app.AppManager.isAppFrozen(it.packageName) }.toTypedArray())?.let { HUI.showToast(R.string.msg_freeze, it) } },
+                    "解冻全部应用" to { com.aistra.hail.app.AppManager.setListFrozen(false, *HailData.checkedList.filter { com.aistra.hail.app.AppManager.isAppFrozen(it.packageName) }.toTypedArray())?.let { HUI.showToast(R.string.msg_unfreeze, it) } }
+                ))
+                true
             }
         }
         navRail?.setupWithNavController(navController)

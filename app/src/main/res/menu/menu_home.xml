@@ -2,12 +2,6 @@
       xmlns:app="http://schemas.android.com/apk/res-auto"
       xmlns:tools="http://schemas.android.com/tools">
     <item
-            android:id="@+id/action_quick_freeze"
-            android:icon="@drawable/ic_round_frozen"
-            android:title="@string/action_freeze_all"
-            app:showAsAction="always"
-            tools:ignore="AlwaysShowAction"/>
-    <item
             android:id="@+id/action_search"
             android:icon="@drawable/ic_outline_search"
             android:title="@string/action_search"
@@ -58,7 +52,8 @@
                         android:title="@string/action_import_frozen"
                         app:showAsAction="never"/>
             </group>
-        </menu>
+            <item android:id="@+id/action_about" android:title="@string/title_about" app:showAsAction="never"/>
+</menu>
     </item>
     <item
             android:title="@string/action_export_clipboard"
@@ -74,6 +69,8 @@
                         android:title="@string/action_export_all"
                         app:showAsAction="never"/>
             </group>
-        </menu>
+            <item android:id="@+id/action_about" android:title="@string/title_about" app:showAsAction="never"/>
+</menu>
     </item>
+    <item android:id="@+id/action_about" android:title="@string/title_about" app:showAsAction="never"/>
 </menu>

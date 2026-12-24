@@ -228,6 +228,17 @@ class HomeFragment : MainFragment() {
             .show()
     }
 
+    fun scrollToTopAndReset() {
+        if (multiselect) { multiselect = false; selectedList.clear() }
+        (childFragmentManager.fragments.firstOrNull { it.isVisible } as? PagerFragment)?.resetViewToTop()
+    }
+    fun showQuickTabSwitcher() {
+        val acts = tags.mapIndexed { i, p ->
+            val c = HailData.checkedList.count { (p.second == HailData.TAG_DEFAULT || p.second in it.tagIdList) && !com.aistra.hail.app.AppManager.isAppFrozen(it.packageName) }
+            "${if (binding.tabs.selectedTabPosition == i) "✓ " else ""}${p.first}（$c 运行中）" to { binding.tabs.getTabAt(i)?.select(); Unit }
+        }
+        if (acts.isNotEmpty()) com.aistra.hail.utils.ActionSheet.showList(requireContext(), "切换分组", acts)
+    }
     override fun onDestroyView() {
         activity?.findViewById<View>(R.id.toolbar)?.setOnLongClickListener(null)
         multiselect = false
