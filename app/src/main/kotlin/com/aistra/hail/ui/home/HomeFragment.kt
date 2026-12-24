@@ -57,13 +57,20 @@ class HomeFragment : MainFragment() {
                 com.aistra.hail.utils.ActionSheet.showList(requireContext(), "分组管理", listOf(
                     "新建分组" to { showAddTagDialog() },
                     "恢复隐藏分组 (${hiddenEntries.size})" to {
-                        val names = hiddenEntries.map { it.first }.toTypedArray()
+                        val labels = hiddenEntries.map { it.third }.toTypedArray()
+                        val checked = BooleanArray(hiddenEntries.size) { true }
                         MaterialAlertDialogBuilder(requireContext())
-                            .setTitle("恢复隐藏分组")
-                            .setItems(names) { _, idx ->
-                                HailData.unhideTag(hiddenEntries[idx])
-                                binding.pager.adapter?.notifyDataSetChanged()
-                                com.aistra.hail.utils.HUI.showToast("已恢复「${names[idx]}」")
+                            .setTitle("选择要恢复的标签")
+                            .setMultiChoiceItems(labels, checked) { _, idx, isChecked -> checked[idx] = isChecked }
+                            .setPositiveButton(android.R.string.ok) { _, _ ->
+                                val pickedKeys = hiddenEntries.filterIndexed { idx, _ -> checked[idx] }.map { it.first }.toSet()
+                                if (pickedKeys.isNotEmpty()) {
+                                    HailData.restoreHiddenTags(pickedKeys)
+                                    syncTabs()
+                                    binding.tabs.post {
+                                        for (i in 0 until binding.tabs.tabCount) binding.tabs.getTabAt(i)?.text = tags.getOrNull(i)?.first
+                                    }
+                                }
                             }.setNegativeButton(android.R.string.cancel, null).show()
                     }
                 ))

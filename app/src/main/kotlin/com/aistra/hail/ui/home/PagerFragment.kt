@@ -745,6 +745,43 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 return true
             }
             9995 -> {
+                com.aistra.hail.app.BackupManager.restoreFromDownloads(activity).fold(
+                    onSuccess = { count ->
+                        pagerAdapter.notifyDataSetChanged()
+                        updateCurrentList()
+                        HUI.showToast("已从备份恢复 $count 个应用及分组")
+                    },
+                    onFailure = { e -> HUI.showToast("恢复失败: ${e.message}") }
+                )
+                return true
+            }
+            9991 -> { collapseLowFreq = !collapseLowFreq; updateCurrentList() }
+            R.id.action_freeze_current -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
+
+            R.id.action_unfreeze_current -> setListFrozen(false, pagerAdapter.currentList)
+            R.id.action_freeze_all -> setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted })
+            R.id.action_unfreeze_all -> setListFrozen(false)
+            R.id.action_freeze_non_whitelisted -> setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted })
+
+            R.id.action_import_clipboard -> importFromClipboard()
+            R.id.action_import_frozen -> viewLifecycleOwner.lifecycleScope.launch {
+                val size = importFrozenApp()
+                if (size > 0) {
+                    HailData.saveApps()
+                    updateCurrentList()
+                }
+                HUI.showToast(getString(R.string.msg_imported, size.toString()))
+            }
+
+            R.id.action_export_current -> exportToClipboard(pagerAdapter.currentList)
+            9994 -> {
+                com.aistra.hail.app.BackupManager.exportToDownloads(activity).fold(
+                    onSuccess = { p -> HUI.showToast("已导出至 $p") },
+                    onFailure = { e -> HUI.showToast("导出失败: ${e.message}") }
+                )
+                return true
+            }
+            9995 -> {
                 com.aistra.hail.app.BackupManager.importFromDownloads(activity).fold(
                     onSuccess = { (tags, count) ->
                         pagerAdapter.notifyDataSetChanged()
