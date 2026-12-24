@@ -362,7 +362,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         val frozen = AppManager.isAppFrozen(pkg)
         val action = getString(if (frozen) R.string.action_unfreeze else R.string.action_freeze)
         val actions = mutableListOf<Pair<String, () -> Unit>>()
-        if (pkg in HailData.tempUnfrozenSet) {
+        if (pkg in HailData.getTempUnfrozenPkgs()) {
             actions.add("取消临时（保持常驻）" to {
                 HailData.removeTempUnfrozenPkg(pkg)
                 updateCurrentList()
@@ -416,11 +416,10 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             getString(R.string.action_details) to { HUI.startActivity(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, HPackages.packageUri(pkg)) },
             getString(R.string.action_export_clipboard) to { exportToClipboard(listOf(info)) },
             getString(R.string.action_remove_home) to { removeCheckedApp(pkg) }
-        )
+        ))
         if (frozen) actions.add(getString(R.string.action_unfreeze_remove_home) to {
             setListFrozen(false, listOf(info), false); if (!AppManager.isAppFrozen(pkg)) removeCheckedApp(pkg)
         })
-        )
         com.aistra.hail.utils.ActionSheet.showList(activity, info.name.toString(), actions)
         return true
     }
