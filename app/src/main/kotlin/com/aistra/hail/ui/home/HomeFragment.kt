@@ -51,10 +51,11 @@ class HomeFragment : MainFragment() {
         }
         binding.btnManageTags.setOnClickListener {
             val hiddenEntries = HailData.getHiddenTagEntries()
-            if (hiddenEntries.isEmpty()) showAddTagDialog()
-            else com.aistra.hail.utils.ActionSheet.showList(requireContext(), "分组管理", listOf(
-                "新建分组" to { showAddTagDialog() },
-                "恢复隐藏标签 (${hiddenEntries.size})" to {
+            val sheetItems = mutableListOf<Pair<String, () -> Unit>>(
+                "新建分组" to { showAddTagDialog() }
+            )
+            if (hiddenEntries.isNotEmpty()) {
+                sheetItems.add("恢复隐藏标签 (${hiddenEntries.size})" to {
                     val labels = hiddenEntries.map { it.third }.toTypedArray()
                     val checked = BooleanArray(hiddenEntries.size) { true }
                     MaterialAlertDialogBuilder(requireContext())
@@ -73,8 +74,27 @@ class HomeFragment : MainFragment() {
                                 }
                             }
                         }.setNegativeButton(android.R.string.cancel, null).show()
-                }
-            ))
+                })
+            }
+            sheetItems.add("导出配置快照 (Hail_Backup.json)" to {
+                com.aistra.hail.app.BackupManager.exportToDownloads(requireContext()).fold(
+                    onSuccess = { path -> com.aistra.hail.utils.HUI.showToast("已导出至 $path") },
+                    onFailure = { e -> com.aistra.hail.utils.HUI.showToast("导出失败: ${e.message}") }
+                )
+            })
+            sheetItems.add("从备份恢复配置 (Hail_Backup.json)" to {
+                com.aistra.hail.app.BackupManager.restoreFromDownloads(requireContext()).fold(
+                    onSuccess = { count ->
+                        binding.pager.adapter?.notifyDataSetChanged()
+                        syncTabs(); binding.tabs.post {
+                            for (i in 0 until binding.tabs.tabCount) binding.tabs.getTabAt(i)?.text = tags.getOrNull(i)?.first
+                        }
+                        com.aistra.hail.utils.HUI.showToast("已恢复 ${tags.size} 个分组及 $count 个应用")
+                    },
+                    onFailure = { e -> com.aistra.hail.utils.HUI.showToast("恢复失败: ${e.message}") }
+                )
+            })
+            com.aistra.hail.utils.ActionSheet.showList(requireContext(), "分组与配置管理", sheetItems)
         }
         TabLayoutMediator(binding.tabs, binding.pager) { tab, position ->
             tab.text = tags[position].first

@@ -56,6 +56,7 @@ import org.json.JSONArray
 class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAdapter.OnItemLongClickListener,
     MenuProvider {
     private var query: String = String()
+    private var statusFilter: Int = 0
     private var collapseLowFreq: Boolean = false
     private var loadListJob: kotlinx.coroutines.Job? = null
     private var _binding: FragmentPagerBinding? = null
@@ -217,11 +218,15 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 else -> HailData.checkedList
             }
 
+            val tempSet = if (statusFilter == 2) HailData.getTempUnfrozenPkgs() else emptySet()
             val resultList = sourceList.filter {
-                if (currentQuery.isEmpty()) {
-                    when ((tag?.second ?: HailData.TAG_DEFAULT)) {
-                        else -> (tag?.second ?: HailData.TAG_DEFAULT) == HailData.TAG_DEFAULT || (tag?.second ?: HailData.TAG_DEFAULT) in it.tagIdList
-                    }
+                val matchStatus = when (statusFilter) {
+                    1 -> it.applicationInfo != null && !AppManager.isAppFrozen(it.packageName)
+                    2 -> it.packageName in tempSet && !AppManager.isAppFrozen(it.packageName)
+                    else -> true
+                }
+                matchStatus && if (currentQuery.isEmpty()) {
+                    (tag?.second ?: HailData.TAG_DEFAULT) == HailData.TAG_DEFAULT || (tag?.second ?: HailData.TAG_DEFAULT) in it.tagIdList
                 } else {
                     (HailData.nineKeySearch && NineKeySearch.search(
                         currentQuery, it.packageName, it.name.toString()
@@ -314,9 +319,12 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
 
     private fun updateBarTitle() {
-        activity.supportActionBar?.title =
-            if (multiselect) getString(R.string.msg_selected, selectedList.size.toString())
-            else getString(R.string.app_name)
+        activity.supportActionBar?.title = when {
+            multiselect -> getString(R.string.msg_selected, selectedList.size.toString())
+            statusFilter == 1 -> "${getString(R.string.app_name)} · 未冻结"
+            statusFilter == 2 -> "${getString(R.string.app_name)} · 临时放风"
+            else -> getString(R.string.app_name)
+        }
         if (_binding != null) {
             val bar = ensureMultiSelectBar()
             bar.isVisible = multiselect && selectedList.isNotEmpty()
@@ -723,6 +731,14 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             }
 
             R.id.action_export_current -> exportToClipboard(pagerAdapter.currentList)
+            9993 -> {
+                com.aistra.hail.utils.ActionSheet.showList(activity, "按运行状态筛选", listOf(
+                    "显示全部应用" to { statusFilter = 0; updateBarTitle(); updateCurrentList() },
+                    "仅看未冻结（运行中）" to { statusFilter = 1; updateBarTitle(); updateCurrentList() },
+                    "仅看临时放风（熄屏自动冻回）" to { statusFilter = 2; updateBarTitle(); updateCurrentList() }
+                ))
+                return true
+            }
             R.id.action_export_all -> exportToClipboard(HailData.checkedList)
         }
         return false
@@ -741,6 +757,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_home, menu)
+        menu.add(0, 9993, 0, "状态过滤")
         menu.add(0, 9991, 0, "显隐低频")
         val tid = tag?.second ?: HailData.TAG_DEFAULT
         val isCustomTag = tid != HailData.TAG_DEFAULT
