@@ -74,8 +74,10 @@ class PagerAdapter(
             setPadding(p, p, p, p)
             findViewById<TextView>(R.id.app_name).run {
                 visibility = View.VISIBLE; textSize = if (compact) 10f else 12f; findViewById<ImageView>(R.id.app_icon)?.layoutParams?.apply { val s = ((if (compact) 36 else 48) * resources.displayMetrics.density).toInt(); width = s; height = s }
+                val isTemp = info.state != AppInfo.State.FROZEN && info.packageName in HailData.getTempUnfrozenPkgs()
                 text = buildString {
                     if (info.state == AppInfo.State.FROZEN) append("\u2744\uFE0F")
+                    if (isTemp) append("\u23F3")
                     if (info.whitelisted) append("\uD83D\uDD12")
                     if (info.packageName == showLowFreqBannerPkg && lowFreqCollapsed) append("📂 展开低频 (${info.name})") else append(info.name)
                 }

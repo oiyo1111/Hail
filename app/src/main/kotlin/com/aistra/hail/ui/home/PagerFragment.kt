@@ -192,7 +192,22 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         updateBarTitle()
         activity.appbar.setLiftOnScrollTargetView(binding.recyclerView)
         activity.fab.setOnClickListener {
-            val tid = tag?.second ?: 0
+            val items = mutableListOf<Pair<String, () -> Unit>>(
+                "冻结全部非白名单" to { setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted }) },
+                "筛选：显示全部应用" to { statusFilter = 0; updateBarTitle(); updateCurrentList() },
+                "筛选：仅看未冻结（运行中）" to { statusFilter = 1; updateBarTitle(); updateCurrentList() },
+                "筛选：仅看临时放风中" to { statusFilter = 2; updateBarTitle(); updateCurrentList() }
+            )
+            val activeScene = com.aistra.hail.app.SceneManager.getActiveScene(activity)
+            com.aistra.hail.app.SceneManager.getScenes(activity).forEach { (sName, _) ->
+                val mark = if (sName == activeScene) " ✓" else ""
+                items.add("切换场景：$sName$mark" to {
+                    com.aistra.hail.app.SceneManager.applyScene(sName, activity)
+                    updateCurrentList()
+                    HUI.showToast("已切换至场景「$sName」")
+                })
+            }
+            com.aistra.hail.utils.ActionSheet.showList(activity, "快捷操作（单手模式）", items)
         }
         activity.fab.setOnLongClickListener {
             setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted })
@@ -536,7 +551,12 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
     private fun launchApp(packageName: String) {
         FrecencyManager.recordLaunch(packageName)
-        if (AppManager.isAppFrozen(packageName) && AppManager.setAppFrozen(packageName, false)) {
+        val wasFrozen = AppManager.isAppFrozen(packageName)
+        if (wasFrozen && AppManager.setAppFrozen(packageName, false)) {
+            if (HailData.defaultTempUnfreezeOnLaunch) {
+                HailData.addTempUnfrozenPkg(packageName)
+                app.setAutoFreezeService()
+            }
             updateCurrentList()
         }
         if (HailData.workingMode == HailData.MODE_ISLAND_HIDE) {
@@ -780,7 +800,15 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 return true
             }
 
-            override fun onQueryTextSubmit(query: String): Boolean = true
+            override fun onQueryTextSubmit(query: String): Boolean {
+                val list = pagerAdapter.currentList
+                if (list.size == 1) {
+                    launchApp(list[0].packageName)
+                    menu.findItem(R.id.action_search)?.collapseActionView()
+                    return true
+                }
+                return true
+            }
         })
         menu.findItem(R.id.action_multiselect).updateIcon()
     }

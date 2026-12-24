@@ -326,6 +326,10 @@ object HailData {
         if (pkg in cur) sp.edit { putStringSet("temp_unfrozen_pkgs", cur - pkg) }
     }
 
+    var defaultTempUnfreezeOnLaunch: Boolean
+        get() = sp.getBoolean("default_temp_unfreeze_launch", false)
+        set(value) = sp.edit { putBoolean("default_temp_unfreeze_launch", value) }
+
     fun clearTempUnfrozenPkgs() {
         if (getTempUnfrozenPkgs().isNotEmpty()) sp.edit { remove("temp_unfrozen_pkgs") }
     }
