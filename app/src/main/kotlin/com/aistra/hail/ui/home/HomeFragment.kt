@@ -122,6 +122,7 @@ class HomeFragment : MainFragment() {
                                 if (t.second !in info.tagIdList) info.tagIdList.add(t.second)
                             }
                             HailData.saveApps()
+                            multiselect = false; selectedList.clear(); childFragmentManager.fragments.filterIsInstance<PagerFragment>().forEach { it.updateCurrentList() }
                             binding.pager.adapter?.notifyDataSetChanged()
                             com.google.android.material.snackbar.Snackbar.make(
                                 binding.pager,

@@ -135,6 +135,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                                     val pkgs = if (multiselect && selectedList.isNotEmpty()) {
                                         (if (info in selectedList) selectedList else selectedList + info).joinToString(",") { it.packageName }
                                     } else info.packageName
+                                    if (!multiselect) { multiselect = true; selectedList.clear(); selectedList.add(info); pagerAdapter.isMultiSelectMode = true; pagerAdapter.notifyDataSetChanged(); updateBarTitle() }
                                     v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
                                     v.startDragAndDrop(
                                         android.content.ClipData.newPlainText("pkgs", pkgs),
@@ -238,7 +239,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 val displayList = if (freqList.isNotEmpty() && lowList.isNotEmpty() && collapseLowFreq) freqList + lowList.take(1) else resultList
                 pagerAdapter.showLowFreqBannerPkg = if (freqList.isNotEmpty() && lowList.isNotEmpty()) lowList.first().packageName else null
                 pagerAdapter.lowFreqCollapsed = collapseLowFreq
-                pagerAdapter.submitList(displayList)
+                pagerAdapter.isMultiSelectMode = multiselect; pagerAdapter.submitList(displayList); pagerAdapter.notifyDataSetChanged()
                 app.setAutoFreezeService()
             }
         }
@@ -350,7 +351,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         if (multiselect) {
             if (info in selectedList) selectedList.remove(info)
             else selectedList.add(info)
-            updateCurrentList()
+            pagerAdapter.isMultiSelectMode = true; pagerAdapter.notifyDataSetChanged()
             updateBarTitle()
             return
         }
