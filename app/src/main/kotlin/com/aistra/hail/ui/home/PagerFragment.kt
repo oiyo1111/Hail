@@ -291,9 +291,19 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 }
             }
         }
+        val btnClose = com.google.android.material.button.MaterialButton(
+            ctx, null, com.google.android.material.R.attr.borderlessButtonStyle
+        ).apply {
+            text = "✕"
+            minWidth = 0
+            minimumWidth = 0
+            setPadding((10 * dp).toInt(), 0, (10 * dp).toInt(), 0)
+            setOnClickListener { deselect() }
+        }
         row.addView(btnTag)
         row.addView(btnFreeze)
         row.addView(btnMore)
+        row.addView(btnClose)
         card.addView(row)
         val lp = android.widget.FrameLayout.LayoutParams(
             android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -313,6 +323,10 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             else -> getString(R.string.app_name)
         }
         if (_binding != null) {
+            if (multiselect && selectedList.isEmpty()) {
+                multiselect = false
+                activity.supportActionBar?.title = getString(R.string.app_name)
+            }
             val bar = ensureMultiSelectBar()
             val showBar = multiselect && selectedList.isNotEmpty()
             bar.isVisible = showBar

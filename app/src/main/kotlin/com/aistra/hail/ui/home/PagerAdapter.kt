@@ -90,8 +90,48 @@ class PagerAdapter(
                 }
                 isEnabled = true
                 alpha = if (info.state == AppInfo.State.FROZEN && info !in selectedList) 0.62f else 1.0f
+                val isSelected = info in selectedList
+                this@run.overlay.clear()
+                if (isSelected) {
+                    val iconV = this@run.findViewById<ImageView>(R.id.app_icon)
+                    val primaryCol = MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary)
+                    val surfaceCol = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, android.graphics.Color.WHITE)
+                    val badgeSize = (18 * dp).toInt()
+                    val badge = object : android.graphics.drawable.Drawable() {
+                        private val bgPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = primaryCol }
+                        private val ringPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                            color = surfaceCol; style = android.graphics.Paint.Style.STROKE; strokeWidth = 1.6f * dp
+                        }
+                        private val checkPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                            color = android.graphics.Color.WHITE; style = android.graphics.Paint.Style.STROKE
+                            strokeWidth = 2.0f * dp; strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND
+                        }
+                        override fun draw(canvas: android.graphics.Canvas) {
+                            val cx = bounds.exactCenterX(); val cy = bounds.exactCenterY(); val r = bounds.width() / 2f
+                            canvas.drawCircle(cx, cy, r, bgPaint)
+                            canvas.drawCircle(cx, cy, r - ringPaint.strokeWidth / 2f, ringPaint)
+                            val path = android.graphics.Path().apply {
+                                moveTo(cx - r * 0.42f, cy + r * 0.02f)
+                                lineTo(cx - r * 0.10f, cy + r * 0.34f)
+                                lineTo(cx + r * 0.44f, cy - r * 0.28f)
+                            }
+                            canvas.drawPath(path, checkPaint)
+                        }
+                        override fun setAlpha(alpha: Int) {}
+                        override fun setColorFilter(cf: android.graphics.ColorFilter?) {}
+                        @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+                    }
+                    this@run.post {
+                        val iv = iconV ?: return@post
+                        val right = (iv.right + 2 * dp).toInt().coerceAtMost(this@run.width)
+                        val top = (iv.top - 2 * dp).toInt().coerceAtLeast(0)
+                        badge.setBounds(right - badgeSize, top, right, top + badgeSize)
+                        this@run.overlay.clear()
+                        this@run.overlay.add(badge)
+                    }
+                }
                 when {
-                    info in selectedList -> setTextColor(
+                    isSelected -> setTextColor(
                         MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary)
                     )
 
