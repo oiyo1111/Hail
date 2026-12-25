@@ -27,11 +27,13 @@ object ThemeCustomizer {
 
     fun applyToApplication(app: Application) {
         val prefs = app.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
-        if (prefs.getBoolean(KEY_DYNAMIC, true)) DynamicColors.applyToActivitiesIfAvailable(app)
+        val opts = com.google.android.material.color.DynamicColorsOptions.Builder()
+            .setPrecondition { _, _ -> prefs.getBoolean(KEY_DYNAMIC, true) }.build()
+        DynamicColors.applyToActivitiesIfAvailable(app, opts)
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-            override fun onActivityCreated(a: Activity, s: Bundle?) = applyBackgroundColor(a, false)
+            override fun onActivityCreated(a: Activity, s: Bundle?) { applyBackgroundColor(a, false); a.window?.decorView?.post { applyBackgroundColor(a, false) } }
             override fun onActivityStarted(a: Activity) {}
-            override fun onActivityResumed(a: Activity) = applyBackgroundColor(a, false)
+            override fun onActivityResumed(a: Activity) { applyBackgroundColor(a, false); a.window?.decorView?.post { applyBackgroundColor(a, false) } }
             override fun onActivityPaused(a: Activity) {}
             override fun onActivityStopped(a: Activity) {}
             override fun onActivitySaveInstanceState(a: Activity, out: Bundle) {}
@@ -70,15 +72,17 @@ object ThemeCustomizer {
             )
             val w = activity.window ?: return
             val startColor = (w.decorView.background as? ColorDrawable)?.color ?: targetColor
+            fun paintChrome(c: Int) {
+                w.setBackgroundDrawable(ColorDrawable(c)); w.statusBarColor = c; w.navigationBarColor = c
+                activity.findViewById<View>(com.aistra.hail.R.id.app_bar_layout)?.setBackgroundColor(c)
+                activity.findViewById<View>(com.aistra.hail.R.id.tabs)?.setBackgroundColor(c)
+            }
             if (animate && startColor != targetColor) {
                 ValueAnimator.ofArgb(startColor, targetColor).apply {
                     duration = 200L
-                    addUpdateListener { anim ->
-                        val c = anim.animatedValue as Int
-                        w.setBackgroundDrawable(ColorDrawable(c)); w.statusBarColor = c; w.navigationBarColor = c
-                    }; start()
+                    addUpdateListener { anim -> paintChrome(anim.animatedValue as Int) }; start()
                 }
-            } else { w.setBackgroundDrawable(ColorDrawable(targetColor)); w.statusBarColor = targetColor; w.navigationBarColor = targetColor }
+            } else paintChrome(targetColor)
             androidx.core.view.WindowInsetsControllerCompat(w, w.decorView).apply { isAppearanceLightStatusBars = isLight; isAppearanceLightNavigationBars = isLight }
         }
     }
