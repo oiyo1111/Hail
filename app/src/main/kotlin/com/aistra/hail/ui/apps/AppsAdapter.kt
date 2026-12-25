@@ -28,6 +28,7 @@ class AppsAdapter : ListAdapter<ApplicationInfo, AppsAdapter.ViewHolder>(DIFF) {
         }
     }
 
+    var alwaysShowSnowflake: Boolean = false
     lateinit var onItemClickListener: OnItemClickListener
     lateinit var onItemCheckedChangeListener: OnItemCheckedChangeListener
 
@@ -81,7 +82,7 @@ class AppsAdapter : ListAdapter<ApplicationInfo, AppsAdapter.ViewHolder>(DIFF) {
             }
             binding.appName.apply {
                 val name = info.loadLabel(context.packageManager)
-                text = if (!HailData.grayscaleIcon && frozen) "❄️$name" else name
+                text = if ((alwaysShowSnowflake || !HailData.grayscaleIcon) && frozen) "❄️ $name" else name
                 isEnabled = !HailData.grayscaleIcon || !frozen
                 if (HPackages.isAppUninstalled(pkg)) setTextColor(
                     MaterialColors.getColor(

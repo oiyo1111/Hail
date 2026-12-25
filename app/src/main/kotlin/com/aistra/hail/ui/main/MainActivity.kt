@@ -83,7 +83,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
 
         dockApps.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            navController.navigate(R.id.nav_apps)
+            com.aistra.hail.ui.apps.AppsPickerSheet.show(this@MainActivity)
         }
         dockApps.setOnLongClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)

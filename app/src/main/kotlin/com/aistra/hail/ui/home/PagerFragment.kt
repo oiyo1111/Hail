@@ -763,15 +763,12 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         val tid = tag?.second ?: HailData.TAG_DEFAULT
         val isGlobalPool = false
         menu.findItem(R.id.action_freeze_current)?.isVisible = !isGlobalPool
-        menu.findItem(R.id.action_freeze_all)?.isVisible = !isGlobalPool
     }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_home, menu)
         menu.add(0, 9991, 0, "显隐低频")
         val tid = tag?.second ?: HailData.TAG_DEFAULT
-        menu.add(0, 9994, 0, "导出备份")
-        menu.add(0, 9995, 0, "恢复备份")
         val searchView = menu.findItem(R.id.action_search).actionView as SearchView
         if (HailData.nineKeySearch) {
             val editText = searchView.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)
