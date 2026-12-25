@@ -329,6 +329,16 @@ object HailData {
         }
     }
 
+    fun getFocusSnapshotPkgs(): Set<String> =
+        sp.getStringSet("focus_snapshot_pkgs", emptySet()) ?: emptySet()
+
+    fun setFocusSnapshotPkgs(pkgs: Set<String>) {
+        sp.edit {
+            if (pkgs.isEmpty()) remove("focus_snapshot_pkgs")
+            else putStringSet("focus_snapshot_pkgs", pkgs)
+        }
+    }
+
     var defaultTempUnfreezeOnLaunch: Boolean
         get() = sp.getBoolean("default_temp_unfreeze_launch", false)
         set(value) = sp.edit { putBoolean("default_temp_unfreeze_launch", value) }

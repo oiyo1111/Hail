@@ -118,6 +118,43 @@ object MoreControlSheet {
             AppManager.setListFrozen(false, *HailData.checkedList.filter { AppManager.isAppFrozen(it.packageName) }.toTypedArray())?.let { HUI.showToast(R.string.msg_unfreeze, it) }
         })
         root.addView(actionRow)
+
+        val snapPkgs = HailData.getFocusSnapshotPkgs()
+        val isFocusing = snapPkgs.isNotEmpty()
+        val focusCard = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = cardBg(18); setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp())
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14.dp() }
+            setOnClickListener {
+                dialog.dismiss()
+                if (isFocusing) {
+                    val toRestore = HailData.checkedList.filter { it.packageName in snapPkgs && AppManager.isAppFrozen(it.packageName) }
+                    HailData.setFocusSnapshotPkgs(emptySet())
+                    val cnt = AppManager.setListFrozen(false, *toRestore.toTypedArray()) ?: 0
+                    activePager()?.updateCurrentList()
+                    HUI.showToast("已结束专注，恢复 $cnt 个活跃应用")
+                } else {
+                    val running = HailData.checkedList.filter { !it.whitelisted && !AppManager.isAppFrozen(it.packageName) }
+                    if (running.isEmpty()) { HUI.showToast("当前没有运行中的受管应用"); return@setOnClickListener }
+                    HailData.setFocusSnapshotPkgs(running.map { it.packageName }.toSet())
+                    val cnt = AppManager.setListFrozen(true, *running.toTypedArray()) ?: 0
+                    activePager()?.updateCurrentList()
+                    HUI.showToast("已开启专注深冻，冻结并保存 $cnt 个活跃快照")
+                }
+            }
+        }
+        val focusInfo = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
+        focusInfo.addView(TextView(activity).apply {
+            text = if (isFocusing) "结束专注并恢复 (${snapPkgs.size} 个应用)" else "专注深冻（保存活跃快照）"
+            textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(if (isFocusing) primary else onSurface)
+        })
+        focusInfo.addView(TextView(activity).apply {
+            text = if (isFocusing) "点击仅解冻开启专注前正在运行的软件" else "冻结全部运行中软件，稍后一键原地恢复"
+            textSize = 12f; setTextColor(onSurfaceVar); setPadding(0, 2.dp(), 0, 0)
+        })
+        focusCard.addView(focusInfo)
+        focusCard.addView(TextView(activity).apply { text = if (isFocusing) "恢复 ›" else "开启 ›"; textSize = 13f; setTextColor(primary) })
+        root.addView(focusCard)
         val triCard = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL; background = cardBg(18); setPadding(8.dp(), 16.dp(), 8.dp(), 16.dp())
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14.dp() }
