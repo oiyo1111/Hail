@@ -86,9 +86,10 @@ object MoreControlSheet {
                             val navHost = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
                             runCatching { navHost?.navController?.navigate(R.id.nav_settings) }
                         } else {
-                            HailData.setWorkingMode(mVal)
+                            HailData.sp.edit().putString(HailData.WORKING_MODE, mVal).apply()
                             HUI.showToast("已切换工作模式")
                         }
+                        Unit
                     }
                 }
                 ActionSheet.showList(activity, "切换工作模式", items)
