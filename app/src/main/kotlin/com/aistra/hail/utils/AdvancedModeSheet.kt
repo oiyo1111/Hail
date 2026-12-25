@@ -64,6 +64,72 @@ object AdvancedModeSheet {
         )
         var expandedIdx = groups.indexOfFirst { HailData.workingMode.startsWith(it.prefix) }.coerceAtLeast(0)
 
+        val sheetRoot = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(20.dp(), 12.dp(), 20.dp(), 24.dp())
+            background = GradientDrawable().apply { setColor(bgSurface); val r = 26.dp().toFloat(); cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f) }
+        }
+        sheetRoot.addView(View(activity).apply {
+            background = GradientDrawable().apply { setColor(onSurfaceVar); alpha = 80; cornerRadius = 2.dp().toFloat() }
+            layoutParams = LinearLayout.LayoutParams(36.dp(), 4.dp()).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = 14.dp() }
+        })
+        val header = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 16.dp() } }
+        header.addView(TextView(activity).apply { text = "高级功能"; textSize = 20f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+        header.addView(TextView(activity).apply { text = "✕"; textSize = 18f; gravity = Gravity.CENTER; setTextColor(onSurfaceVar); layoutParams = LinearLayout.LayoutParams(36.dp(), 36.dp()); setOnClickListener { dialog.dismiss() } })
+        sheetRoot.addView(header)
+        sheetRoot.addView(TextView(activity).apply { text = "自动化"; textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(primary); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8.dp() } })
+        val autoCard = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = GradientDrawable().apply { setColor(bgCard); cornerRadius = 18.dp().toFloat() }; setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp()); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 18.dp() }
+            setOnClickListener { dialog.dismiss(); val nh = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment; runCatching { nh?.navController?.navigate(R.id.nav_settings) } }
+        }
+        val autoText = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
+        autoText.addView(TextView(activity).apply { text = "自动冻结设置"; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface) })
+        autoText.addView(TextView(activity).apply { text = if (HailData.autoFreezeAfterLock) "已开启熄屏自动冻结 · 点击调整" else "未开启熄屏自动冻结 · 点击设置"; textSize = 12f; setTextColor(onSurfaceVar); setPadding(0, 2.dp(), 0, 0) })
+        autoCard.addView(autoText); autoCard.addView(TextView(activity).apply { text = "›"; textSize = 18f; setTextColor(onSurfaceVar) })
+        sheetRoot.addView(autoCard)
+        sheetRoot.addView(TextView(activity).apply { text = "工作模式"; textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(primary); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8.dp() } })
+        val accordionBox = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        fun rebuildAccordion() {
+            accordionBox.removeAllViews()
+            val curMode = HailData.workingMode
+            groups.forEachIndexed { idx, grp ->
+                val isExp = idx == expandedIdx
+                val isActiveGrp = curMode.startsWith(grp.prefix)
+                val card = LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL; setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp())
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10.dp() }
+                    background = GradientDrawable().apply { setColor(bgCard); cornerRadius = 18.dp().toFloat(); if (isActiveGrp) setStroke((1.5f * dp).toInt(), primary) }
+                }
+                val topRow = LinearLayout(activity).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    setOnClickListener { expandedIdx = if (expandedIdx == idx) -1 else idx; rebuildAccordion() }
+                }
+                val titleCol = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
+                titleCol.addView(TextView(activity).apply { text = if (isActiveGrp) "${grp.title} · 当前使用" else grp.title; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(if (isActiveGrp) primary else onSurface) })
+                titleCol.addView(TextView(activity).apply { text = grp.subtitle; textSize = 12f; setTextColor(onSurfaceVar); setPadding(0, 2.dp(), 0, 0) })
+                topRow.addView(titleCol); topRow.addView(TextView(activity).apply { text = if (isExp) "▴" else "▾"; textSize = 16f; setTextColor(onSurfaceVar) })
+                card.addView(topRow)
+                if (isExp) {
+                    val grid = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12.dp() } }
+                    grp.options.chunked(2).forEach { pair ->
+                        val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8.dp() } }
+                        pair.forEachIndexed { cIdx, (optLabel, optVal) ->
+                            val selected = curMode == optVal && (optVal != HailData.MODE_DEFAULT || !isActiveGrp)
+                            row.addView(TextView(activity).apply {
+                                text = (if (selected) "● " else "○ ") + optLabel; textSize = 13f; gravity = Gravity.CENTER_VERTICAL
+                                setTextColor(if (selected) primary else onSurface); setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
+                                setPadding(12.dp(), 10.dp(), 12.dp(), 10.dp())
+                                background = GradientDrawable().apply { setColor(if (selected) bgSelected else bgSurface); cornerRadius = 12.dp().toFloat(); if (selected) setStroke((1.2f * dp).toInt(), primary) }
+                                layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { if (cIdx == 0 && pair.size > 1) marginEnd = 8.dp() }
+                                setOnClickListener { HailData.sp.edit().putString(HailData.WORKING_MODE, optVal).apply(); HUI.showToast("已切换至 $optLabel"); rebuildAccordion() }
+                            })
+                        }
+                        grid.addView(row)
+                    }
+                    card.addView(grid)
+                }
+                accordionBox.addView(card)
+            }
+        }
         rebuildAccordion()
         sheetRoot.addView(ScrollView(activity).apply { addView(accordionBox) })
         dialog.setContentView(sheetRoot)

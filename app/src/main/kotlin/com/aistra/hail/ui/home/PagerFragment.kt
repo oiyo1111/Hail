@@ -194,7 +194,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         }
     }
 
-    private fun updateCurrentList() {
+    fun updateCurrentList() {
         val currentQuery = query
         loadListJob?.cancel()
         loadListJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
@@ -707,14 +707,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            R.id.action_multiselect -> {
-                multiselect = !multiselect
-                item.updateIcon()
-                if (multiselect) {
-                    updateBarTitle()
-                    HUI.showToast(R.string.tap_to_select)
-                } else deselect()
-            }
 
             9994 -> {
                 com.aistra.hail.app.BackupManager.exportToDownloads(activity).fold(
@@ -738,10 +730,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             R.id.action_freeze_current -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
 
             R.id.action_unfreeze_current -> setListFrozen(false, pagerAdapter.currentList)
-            R.id.action_freeze_all -> setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted })
-            R.id.action_unfreeze_all -> setListFrozen(false)
 
-            R.id.action_import_clipboard -> importFromClipboard()
             R.id.action_import_frozen -> viewLifecycleOwner.lifecycleScope.launch {
                 val size = importFrozenApp()
                 if (size > 0) {
@@ -751,8 +740,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 HUI.showToast(getString(R.string.msg_imported, size.toString()))
             }
 
-            R.id.action_export_current -> exportToClipboard(pagerAdapter.currentList)
-            R.id.action_export_all -> exportToClipboard(HailData.checkedList)
             R.id.action_about -> androidx.navigation.fragment.NavHostFragment.findNavController(this).navigate(R.id.nav_about)
         }
         return false
@@ -800,7 +787,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 return true
             }
         })
-        menu.findItem(R.id.action_multiselect).updateIcon()
     }
 
     fun toggleMultiSelectFromDock() {
