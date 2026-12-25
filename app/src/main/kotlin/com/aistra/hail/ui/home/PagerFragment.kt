@@ -330,6 +330,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             }
             val bar = ensureMultiSelectBar()
             val showBar = multiselect && selectedList.isNotEmpty()
+            activity.findViewById<View>(R.id.floating_dock)?.visibility = if (showBar) View.GONE else View.VISIBLE
             bar.isVisible = showBar
             activity.findViewById<android.view.View>(R.id.floating_dock)?.isVisible = !showBar
         }
@@ -385,59 +386,33 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 HUI.showToast("已取消临时状态，保持常驻")
             })
         }
-        actions.addAll(listOf(
-            getString(R.string.action_launch) to { launchApp(pkg) },
-            "临时打开（熄屏自动冻回）" to {
-                HailData.addTempUnfrozenPkg(pkg)
-                app.setAutoFreezeService()
-                launchApp(pkg)
-            },
-            "临时打开（15分钟后冻回）" to {
-                HailData.addTempUnfrozenPkg(pkg, 15L)
-                HWork.setDeferredFrozen(pkg, true, 15L)
-                launchApp(pkg)
-            },
-            "临时打开（30分钟后冻回）" to {
-                HailData.addTempUnfrozenPkg(pkg, 30L)
-                HWork.setDeferredFrozen(pkg, true, 30L)
-                launchApp(pkg)
-            },
-            action to {
-                if (!frozen) HailData.removeTempUnfrozenPkg(pkg)
-                setListFrozen(!frozen, listOf(info))
-            },
+        val moreActions = mutableListOf<Pair<String, () -> Unit>>(
+            "临时打开（15分钟后冻回）" to { HailData.addTempUnfrozenPkg(pkg, 15L); HWork.setDeferredFrozen(pkg, true, 15L); launchApp(pkg) },
+            "临时打开（30分钟后冻回）" to { HailData.addTempUnfrozenPkg(pkg, 30L); HWork.setDeferredFrozen(pkg, true, 30L); launchApp(pkg) },
+            getString(if (info.whitelisted) R.string.action_remove_whitelist else R.string.action_whitelist) to { info.whitelisted = !info.whitelisted; ensureInCheckedList(info); HailData.saveApps(); updateCurrentList() },
             getString(R.string.action_deferred_task) to {
                 val values = resources.getIntArray(R.array.deferred_task_values)
                 com.aistra.hail.utils.ActionSheet.showList(activity, getString(R.string.action_deferred_task), values.map { v ->
                     resources.getQuantityString(R.plurals.deferred_task_entry, v, v) to {
                         HWork.setDeferredFrozen(pkg, !frozen, v.toLong())
-                        Snackbar.make(activity.fab, resources.getQuantityString(R.plurals.msg_deferred_task, v, v, action, info.name), Snackbar.LENGTH_INDEFINITE)
-                            .setAction(R.string.action_undo) { HWork.cancelWork(pkg) }.show()
+                        Snackbar.make(activity.fab, resources.getQuantityString(R.plurals.msg_deferred_task, v, v, action, info.name), Snackbar.LENGTH_INDEFINITE).setAction(R.string.action_undo) { HWork.cancelWork(pkg) }.show()
                     }
                 })
             },
-            getString(if (info.pinned) R.string.action_unpin else R.string.action_pin) to {
-                info.pinned = !info.pinned; ensureInCheckedList(info); HailData.saveApps(); updateCurrentList()
-            },
-            getString(if (info.whitelisted) R.string.action_remove_whitelist else R.string.action_whitelist) to {
-                info.whitelisted = !info.whitelisted; ensureInCheckedList(info); HailData.saveApps(); updateCurrentList()
-            },
-            getString(R.string.action_tag_set) to { tagDialog(info) },
-            "创建快捷方式" to {
-                tabs?.takeIf { it.tabCount > 1 }?.let {
-                    val items = mutableListOf<Pair<String, () -> Unit>>()
-                    HailData.tags.forEach { t -> items.add(t.first to { HShortcuts.addPinShortcut(info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg).addTag(t.first)) }) }
-                    items.add(getString(R.string.action_skip) to { HShortcuts.addPinShortcut(info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg)) })
-                    com.aistra.hail.utils.ActionSheet.showList(requireActivity(), getString(R.string.action_unfreeze_tag), items)
-                } ?: run { HShortcuts.addPinShortcut(info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg)) }
-            },
+            "创建快捷方式" to { HShortcuts.addPinShortcut(info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg)) },
             getString(R.string.action_details) to { HUI.startActivity(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, HPackages.packageUri(pkg)) },
             getString(R.string.action_export_clipboard) to { exportToClipboard(listOf(info)) },
             getString(R.string.action_remove_home) to { removeCheckedApp(pkg) }
+        )
+        if (frozen) moreActions.add(getString(R.string.action_unfreeze_remove_home) to { setListFrozen(false, listOf(info), false); if (!AppManager.isAppFrozen(pkg)) removeCheckedApp(pkg) })
+        actions.addAll(listOf(
+            getString(R.string.action_launch) to { launchApp(pkg) },
+            "临时打开（熄屏自动冻回）" to { HailData.addTempUnfrozenPkg(pkg); app.setAutoFreezeService(); launchApp(pkg) },
+            action to { if (!frozen) HailData.removeTempUnfrozenPkg(pkg); setListFrozen(!frozen, listOf(info)) },
+            getString(if (info.pinned) R.string.action_unpin else R.string.action_pin) to { info.pinned = !info.pinned; ensureInCheckedList(info); HailData.saveApps(); updateCurrentList() },
+            getString(R.string.action_tag_set) to { tagDialog(info) },
+            "更多操作 ▸" to { com.aistra.hail.utils.ActionSheet.showList(activity, info.name.toString(), moreActions) }
         ))
-        if (frozen) actions.add(getString(R.string.action_unfreeze_remove_home) to {
-            setListFrozen(false, listOf(info), false); if (!AppManager.isAppFrozen(pkg)) removeCheckedApp(pkg)
-        })
         com.aistra.hail.utils.ActionSheet.showList(activity, info.name.toString(), actions)
         return true
     }

@@ -84,12 +84,14 @@ object AppsPickerSheet {
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() }
         }
         header.addView(titleView)
-        header.addView(TextView(activity).apply {
-            text = "🔍"; textSize = 16f; gravity = Gravity.CENTER
+        header.addView(android.widget.ImageView(activity).apply {
+            setImageResource(R.drawable.ic_outline_search); imageTintList = android.content.res.ColorStateList.valueOf(onSurfaceVar)
+            setPadding(7.dp(), 7.dp(), 7.dp(), 7.dp())
             layoutParams = LinearLayout.LayoutParams(36.dp(), 36.dp()).apply { marginEnd = 4.dp() }
             setOnClickListener {
-                searchBox.visibility = if (searchBox.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-                if (searchBox.visibility == View.GONE) searchBox.setText("") else searchBox.requestFocus()
+                val show = searchBox.visibility != View.VISIBLE
+                searchBox.visibility = if (show) View.VISIBLE else View.GONE
+                if (!show) searchBox.setText("") else { searchBox.requestFocus(); searchBox.postDelayed({ (activity.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.showSoftInput(searchBox, 0) }, 60L) }
             }
         })
         header.addView(TextView(activity).apply {

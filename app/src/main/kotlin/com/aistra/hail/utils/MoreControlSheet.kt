@@ -94,6 +94,23 @@ object MoreControlSheet {
         countRow.addView(TextView(activity).apply { text = "全部受管应用"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
         countRow.addView(TextView(activity).apply { text = "${HailData.checkedList.size} 个应用"; textSize = 13f; setTextColor(onSurfaceVar) })
         root.addView(countRow)
+        val tempPkgs = HailData.getTempUnfrozenPkgs().filter { !AppManager.isAppFrozen(it) }
+        if (tempPkgs.isNotEmpty()) {
+            val tempCard = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                background = cardBg(16); setPadding(14.dp(), 12.dp(), 14.dp(), 12.dp())
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14.dp() }
+                setOnClickListener {
+                    dialog.dismiss()
+                    tempPkgs.forEach { p -> HWork.cancelWork(p); HailData.removeTempUnfrozenPkg(p); AppManager.setAppFrozen(p, true) }
+                    activePager()?.updateCurrentList()
+                    HUI.showToast("已立即冻回 ${tempPkgs.size} 个临时应用")
+                }
+            }
+            tempCard.addView(TextView(activity).apply { text = "⏳ 临时运行中 (${tempPkgs.size} 个)"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(primary); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+            tempCard.addView(TextView(activity).apply { text = "全部立即冻回 ›"; textSize = 13f; setTextColor(onSurfaceVar) })
+            root.addView(tempCard)
+        }
 
         fun activeHome(): HomeFragment? {
             val navHost = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
