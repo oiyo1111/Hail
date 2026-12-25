@@ -813,7 +813,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             val frozenNow = targets.filter { AppManager.isAppFrozen(it.packageName) }
             if (frozenNow.isNotEmpty() && _binding != null) {
                 Snackbar.make(binding.root, getString(R.string.msg_freeze, frozenNow.size.toString()), Snackbar.LENGTH_LONG)
-                    .apply { activity.bottomNav?.let { anchorView = it } }
+                    .apply { activity.findViewById<android.view.View>(R.id.floating_dock)?.let { anchorView = it } }
                     .setAction(R.string.action_undo) { setListFrozen(false, frozenNow) }
                     .show()
             }

@@ -76,7 +76,7 @@ object MoreControlSheet {
             }
         }
         modeCard.addView(ImageView(activity).apply {
-            setImageResource(R.drawable.ic_outline_shield); imageTintList = ColorStateList.valueOf(onSurface)
+            setImageResource(R.drawable.ic_baseline_android); imageTintList = ColorStateList.valueOf(onSurface)
             layoutParams = LinearLayout.LayoutParams(24.dp(), 24.dp()).apply { marginEnd = 14.dp() }
         })
         val modeInfo = LinearLayout(activity).apply {
@@ -119,7 +119,7 @@ object MoreControlSheet {
             activePager()?.triggerFreezeAction(false) ?: AppManager.setListFrozen(true, *HailData.checkedList.filterNot { it.whitelisted || AppManager.isAppFrozen(it.packageName) }.toTypedArray())?.let { HUI.showToast(R.string.msg_freeze, it) }
         })
         actionRow.addView(bigActionBtn("全部解冻", R.drawable.ic_round_unfrozen, 0) {
-            AppManager.setListFrozen(false, *HailData.checkedList.filter { AppManager.isAppFrozen(it.packageName) }.toTypedArray())?.let { HUI.showToast(R.string.msg_unfreeze, count = it) }
+            AppManager.setListFrozen(false, *HailData.checkedList.filter { AppManager.isAppFrozen(it.packageName) }.toTypedArray())?.let { HUI.showToast(R.string.msg_unfreeze, it) }
         })
         root.addView(actionRow)
         val triCard = LinearLayout(activity).apply {
@@ -133,13 +133,13 @@ object MoreControlSheet {
             setOnClickListener { dialog.dismiss(); onClick() }
         }
         triCard.addView(triCell("整理冰柜", R.drawable.ic_dock_grid) { activeHome()?.showQuickTabSwitcher() })
-        triCard.addView(triCell("导入", R.drawable.ic_outline_download) {
-            BackupManager.importFromDownloads(activity).fold(
+        triCard.addView(triCell("导入", R.drawable.ic_dock_check) {
+            BackupManager.restoreFromDownloads(activity).fold(
                 onSuccess = { cnt -> HUI.showToast("已恢复 $cnt 个应用及分组") },
                 onFailure = { e -> HUI.showToast("导入失败: ${e.message}") }
             )
         })
-        triCard.addView(triCell("导出", R.drawable.ic_outline_upload) {
+        triCard.addView(triCell("导出", R.drawable.ic_dock_sliders) {
             BackupManager.exportToDownloads(activity).fold(
                 onSuccess = { path -> HUI.showToast("已导出至 $path") },
                 onFailure = { e -> HUI.showToast("导出失败: ${e.message}") }
