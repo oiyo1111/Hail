@@ -14,7 +14,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.lifecycle.lifecycleScope
 import com.aistra.hail.HailApp.Companion.app
 import com.aistra.hail.R
 import com.aistra.hail.app.AppInfo
@@ -26,7 +25,6 @@ import com.aistra.hail.utils.HPackages
 import com.aistra.hail.utils.HUI
 import com.aistra.hail.utils.NameComparator
 import com.google.android.material.color.MaterialColors
-import kotlinx.coroutines.launch
 
 class TagPopupActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,7 +46,7 @@ class TagPopupActivity : AppCompatActivity() {
         }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14.dp() } }
         header.addView(TextView(this).apply { text = tagName; textSize = 18f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
-        val apps = HailData.checkedList.filter { it.tagId == tagId }.sortedWith(
+        val apps = HailData.checkedList.filter { tagId in it.tagIdList }.sortedWith(
             compareByDescending<AppInfo> { it.pinned }.thenBy { AppManager.isAppFrozen(it.packageName) }.thenByDescending { FrecencyManager.getScore(it.packageName) }.thenComparing(NameComparator)
         )
         header.addView(TextView(this).apply {
@@ -69,7 +67,7 @@ class TagPopupActivity : AppCompatActivity() {
                 layoutParams = GridLayout.LayoutParams().apply { width = cellW }
             }
             val iv = ImageView(this).apply { layoutParams = LinearLayout.LayoutParams(46.dp(), 46.dp()).apply { bottomMargin = 6.dp() } }
-            lifecycleScope.launch { iv.setImageBitmap(AppIconCache.getOrLoad(this@TagPopupActivity, info.packageName, 46.dp())) }
+            info.applicationInfo?.let { AppIconCache.loadIconBitmapAsync(this@TagPopupActivity, it, 46.dp(), iv) }
             val frozen = AppManager.isAppFrozen(info.packageName)
             val tv = TextView(this).apply {
                 text = if (frozen) "❄️${info.name}" else info.name; textSize = 11.5f; maxLines = 1; ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER; setTextColor(onSurface)
@@ -82,7 +80,7 @@ class TagPopupActivity : AppCompatActivity() {
                     if (HailData.defaultTempUnfreezeOnLaunch) { HailData.addTempUnfrozenPkg(info.packageName); app.setAutoFreezeService() }
                 }
                 FrecencyManager.recordLaunch(info.packageName)
-                HPackages.getLaunchIntentForPackage(info.packageName)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                packageManager.getLaunchIntentForPackage(info.packageName)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 finish()
             }
             grid.addView(cell)

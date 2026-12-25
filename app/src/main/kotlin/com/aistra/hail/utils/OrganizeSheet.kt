@@ -58,7 +58,7 @@ object OrganizeSheet {
         val contentCol = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         fun rebuild() {
             contentCol.removeAllViews()
-            val ungrouped = HailData.checkedList.filter { it.tagId == HailData.TAG_DEFAULT }
+            val ungrouped = HailData.checkedList.filter { HailData.TAG_DEFAULT in it.tagIdList && it.tagIdList.size == 1 }
             val customTags = HailData.tags.filter { it.second > 0 }
             val uninstalled = HailData.checkedList.filter { HPackages.isAppUninstalled(it.packageName) }
 
@@ -72,7 +72,7 @@ object OrganizeSheet {
                     if (customTags.isEmpty()) { HUI.showToast("请先在下方新建一个分组"); return@setOnClickListener }
                     val items = customTags.map { (tName, tId) ->
                         "全部归入「$tName」(${ungrouped.size})" to {
-                            ungrouped.forEach { it.tagId = tId }
+                            ungrouped.forEach { it.tagIdList.clear(); it.tagIdList.add(tId) }
                             HailData.saveApps(); syncHome(); rebuild()
                             HUI.showToast("已将 ${ungrouped.size} 个应用归入「$tName」")
                         }
@@ -122,7 +122,7 @@ object OrganizeSheet {
             contentCol.addView(tagHeader)
 
             customTags.forEachIndexed { cIdx, (tName, tId) ->
-                val cnt = HailData.checkedList.count { it.tagId == tId }
+                val cnt = HailData.checkedList.count { tId in it.tagIdList }
                 val row = LinearLayout(activity).apply {
                     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(14.dp(), 12.dp(), 12.dp(), 12.dp())
                     background = GradientDrawable().apply { setColor(bgCard); cornerRadius = 16.dp().toFloat() }
@@ -170,7 +170,7 @@ object OrganizeSheet {
                     }.setNegativeButton(android.R.string.cancel, null).show()
                 })
                 row.addView(actionTxt("解散", errorCol) {
-                    HailData.checkedList.filter { it.tagId == tId }.forEach { it.tagId = HailData.TAG_DEFAULT }
+                    HailData.checkedList.filter { tId in it.tagIdList }.forEach { it.tagIdList.remove(tId); if (it.tagIdList.isEmpty()) it.tagIdList.add(HailData.TAG_DEFAULT) }
                     HailData.tags.removeAll { it.second == tId }
                     HailData.saveApps(); HailData.saveTags(); syncHome(); rebuild()
                     HUI.showToast("已解散「$tName」，应用已归入默认")
