@@ -27,6 +27,7 @@ class PagerAdapter(
     var onToggleCollapse: (() -> Unit)? = null
     var showLowFreqBannerPkg: String? = null
     var lowFreqCollapsed: Boolean = false
+    var isMultiSelectMode: Boolean = false
 
     init {
         setHasStableIds(true)
@@ -91,7 +92,7 @@ class PagerAdapter(
                 isEnabled = true
                 alpha = if (info.state == AppInfo.State.FROZEN && info !in selectedList) 0.62f else 1.0f
                 val isSelected = info in selectedList
-                val inMulti = selectedList.isNotEmpty()
+                val inMulti = isMultiSelectMode || selectedList.isNotEmpty()
                 holder.itemView.findViewById<ImageView>(R.id.app_icon)?.apply {
                     scaleX = if (isSelected) 0.90f else 1.0f; scaleY = if (isSelected) 0.90f else 1.0f
                 }

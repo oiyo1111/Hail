@@ -336,13 +336,9 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             else -> getString(R.string.app_name)
         }
         if (_binding != null) {
-            if (multiselect && selectedList.isEmpty()) {
-                multiselect = false
-                pagerAdapter.notifyDataSetChanged()
-                activity.supportActionBar?.title = getString(R.string.app_name)
-            }
+            if (pagerAdapter.isMultiSelectMode != multiselect) { pagerAdapter.isMultiSelectMode = multiselect; pagerAdapter.notifyDataSetChanged() }
             val bar = ensureMultiSelectBar()
-            val showBar = multiselect && selectedList.size >= 2
+            val showBar = multiselect && selectedList.isNotEmpty()
             activity.findViewById<View>(R.id.floating_dock)?.visibility = if (showBar) View.GONE else View.VISIBLE
             bar.isVisible = showBar
             activity.findViewById<android.view.View>(R.id.floating_dock)?.isVisible = !showBar
@@ -359,8 +355,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             return
         }
         if (info.applicationInfo == null) {
-            Snackbar.make(activity.fab, R.string.app_not_installed, Snackbar.LENGTH_LONG)
-                .setAction(R.string.action_remove_home) { removeCheckedApp(info.packageName) }.show()
+            showDockSnackbar(getString(R.string.app_not_installed), Snackbar.LENGTH_LONG, getString(R.string.action_remove_home)) { removeCheckedApp(info.packageName) }
             return
         }
         launchApp(info.packageName)
@@ -408,7 +403,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 com.aistra.hail.utils.ActionSheet.showList(activity, getString(R.string.action_deferred_task), values.map { v ->
                     resources.getQuantityString(R.plurals.deferred_task_entry, v, v) to {
                         HWork.setDeferredFrozen(pkg, !frozen, v.toLong())
-                        Snackbar.make(activity.fab, resources.getQuantityString(R.plurals.msg_deferred_task, v, v, action, info.name), Snackbar.LENGTH_INDEFINITE).setAction(R.string.action_undo) { HWork.cancelWork(pkg) }.show()
+                        showDockSnackbar(resources.getQuantityString(R.plurals.msg_deferred_task, v, v, action, info.name), Snackbar.LENGTH_INDEFINITE, getString(R.string.action_undo)) { HWork.cancelWork(pkg) }
                     }
                 })
             },
@@ -451,7 +446,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     private fun deselect(update: Boolean = true) {
         selectedList.clear()
         multiselect = false
-        pagerAdapter.notifyDataSetChanged()
+        if (::pagerAdapter.isInitialized) { pagerAdapter.isMultiSelectMode = false; pagerAdapter.notifyDataSetChanged() }
         if (!update) return
         updateCurrentList()
         updateBarTitle()
@@ -782,11 +777,15 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
     fun toggleMultiSelectFromDock() {
         if (multiselect) deselect()
-        else if (pagerAdapter.currentList.isNotEmpty()) {
-            multiselect = true
-            pagerAdapter.currentList.firstOrNull()?.let { selectedList.add(it); pagerAdapter.notifyDataSetChanged() }
-            updateBarTitle()
-        }
+        else if (pagerAdapter.currentList.isNotEmpty()) { multiselect = true; pagerAdapter.isMultiSelectMode = true; pagerAdapter.notifyDataSetChanged(); updateBarTitle() }
+    }
+    private fun showDockSnackbar(msg: String, len: Int, actTxt: String, act: () -> Unit) {
+        val anchor = multiSelectBar?.takeIf { it.visibility == View.VISIBLE } ?: activity.findViewById<View>(R.id.floating_dock)?.takeIf { it.visibility == View.VISIBLE }
+        Snackbar.make(binding.root, msg, len).apply {
+            anchor?.let { anchorView = it }
+            view.translationY = -14f * resources.displayMetrics.density
+            setAction(actTxt) { act() }
+        }.show()
     }
 
     fun resetViewToTop() {
@@ -801,10 +800,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             setListFrozen(true, targets)
             val frozenNow = targets.filter { AppManager.isAppFrozen(it.packageName) }
             if (frozenNow.isNotEmpty() && _binding != null) {
-                Snackbar.make(binding.root, getString(R.string.msg_freeze, frozenNow.size.toString()), Snackbar.LENGTH_LONG)
-                    .apply { activity.findViewById<android.view.View>(R.id.floating_dock)?.let { anchorView = it } }
-                    .setAction(R.string.action_undo) { setListFrozen(false, frozenNow) }
-                    .show()
+                showDockSnackbar(getString(R.string.msg_freeze, frozenNow.size.toString()), Snackbar.LENGTH_LONG, getString(R.string.action_undo)) { setListFrozen(false, frozenNow) }
             }
             return
         }
