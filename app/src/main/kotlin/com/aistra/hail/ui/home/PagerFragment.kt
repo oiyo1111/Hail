@@ -735,20 +735,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 return true
             }
             9991 -> { collapseLowFreq = !collapseLowFreq; updateCurrentList() }
-            R.id.action_freeze_current -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
-
-            R.id.action_unfreeze_current -> setListFrozen(false, pagerAdapter.currentList)
-
-            R.id.action_import_frozen -> viewLifecycleOwner.lifecycleScope.launch {
-                val size = importFrozenApp()
-                if (size > 0) {
-                    HailData.saveApps()
-                    updateCurrentList()
-                }
-                HUI.showToast(getString(R.string.msg_imported, size.toString()))
-            }
-
-            R.id.action_about -> androidx.navigation.fragment.NavHostFragment.findNavController(this).navigate(R.id.nav_about)
         }
         return false
     }
