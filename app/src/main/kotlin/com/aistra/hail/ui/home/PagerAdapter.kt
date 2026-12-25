@@ -91,21 +91,28 @@ class PagerAdapter(
                 isEnabled = true
                 alpha = if (info.state == AppInfo.State.FROZEN && info !in selectedList) 0.62f else 1.0f
                 val isSelected = info in selectedList
+                val inMulti = selectedList.isNotEmpty()
+                holder.itemView.findViewById<ImageView>(R.id.app_icon)?.apply {
+                    scaleX = if (isSelected) 0.90f else 1.0f; scaleY = if (isSelected) 0.90f else 1.0f
+                }
                 holder.itemView.findViewById<ImageView>(R.id.app_check)?.apply {
-                    visibility = if (isSelected) View.VISIBLE else View.GONE
-                    if (isSelected) {
+                    visibility = if (inMulti) View.VISIBLE else View.GONE
+                    if (inMulti) {
                         val dp = resources.displayMetrics.density
                         val primaryCol = MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary)
                         val surfaceCol = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, android.graphics.Color.WHITE)
+                        val outlineCol = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutline, android.graphics.Color.GRAY)
                         setImageDrawable(object : android.graphics.drawable.Drawable() {
-                            private val bg = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = primaryCol }
-                            private val ring = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = surfaceCol; style = android.graphics.Paint.Style.STROKE; strokeWidth = 1.8f * dp }
+                            private val bg = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = if (isSelected) primaryCol else android.graphics.Color.argb(95, 0, 0, 0) }
+                            private val ring = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = if (isSelected) surfaceCol else outlineCol; style = android.graphics.Paint.Style.STROKE; strokeWidth = 1.6f * dp }
                             private val chk = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE; style = android.graphics.Paint.Style.STROKE; strokeWidth = 2.1f * dp; strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND }
                             override fun draw(c: android.graphics.Canvas) {
                                 val cx = bounds.exactCenterX(); val cy = bounds.exactCenterY(); val r = bounds.width() / 2f
                                 c.drawCircle(cx, cy, r, bg); c.drawCircle(cx, cy, r - ring.strokeWidth / 2f, ring)
-                                val path = android.graphics.Path().apply { moveTo(cx - r * 0.42f, cy + r * 0.02f); lineTo(cx - r * 0.10f, cy + r * 0.34f); lineTo(cx + r * 0.44f, cy - r * 0.28f) }
-                                c.drawPath(path, chk)
+                                if (isSelected) {
+                                    val path = android.graphics.Path().apply { moveTo(cx - r * 0.42f, cy + r * 0.02f); lineTo(cx - r * 0.10f, cy + r * 0.34f); lineTo(cx + r * 0.44f, cy - r * 0.28f) }
+                                    c.drawPath(path, chk)
+                                }
                             }
                             override fun setAlpha(a: Int) {}
                             override fun setColorFilter(cf: android.graphics.ColorFilter?) {}

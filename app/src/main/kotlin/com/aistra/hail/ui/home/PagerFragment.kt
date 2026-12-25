@@ -755,7 +755,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
     override fun onPrepareMenu(menu: Menu) {
         super.onPrepareMenu(menu)
-        menu.findItem(R.id.action_freeze_current)?.isVisible = true
+        
     }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
@@ -806,7 +806,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         if (multiselect) deselect()
         else if (pagerAdapter.currentList.isNotEmpty()) {
             multiselect = true
-            pagerAdapter.currentList.firstOrNull()?.let { selectedList.add(it); pagerAdapter.notifyItemChanged(0) }
+            pagerAdapter.currentList.firstOrNull()?.let { selectedList.add(it); pagerAdapter.notifyDataSetChanged() }
             updateBarTitle()
         }
     }
