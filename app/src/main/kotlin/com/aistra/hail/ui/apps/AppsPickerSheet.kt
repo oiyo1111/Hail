@@ -1,7 +1,6 @@
 package com.aistra.hail.ui.apps
 
 import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -26,7 +25,6 @@ import com.aistra.hail.ui.home.PagerFragment
 import com.aistra.hail.ui.main.MainActivity
 import com.aistra.hail.utils.ActionSheet
 import com.aistra.hail.utils.HPackages
-import com.aistra.hail.utils.HUI
 import com.aistra.hail.utils.NameComparator
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog

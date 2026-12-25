@@ -21,7 +21,6 @@ import com.aistra.hail.app.AppManager
 import com.aistra.hail.app.FrecencyManager
 import com.aistra.hail.app.HailData
 import com.aistra.hail.utils.AppIconCache
-import com.aistra.hail.utils.HPackages
 import com.aistra.hail.utils.HUI
 import com.aistra.hail.utils.NameComparator
 import com.google.android.material.color.MaterialColors
