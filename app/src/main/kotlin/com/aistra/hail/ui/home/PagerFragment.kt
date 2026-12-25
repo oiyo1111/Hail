@@ -325,6 +325,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         if (_binding != null) {
             if (multiselect && selectedList.isEmpty()) {
                 multiselect = false
+                pagerAdapter.notifyDataSetChanged()
                 activity.supportActionBar?.title = getString(R.string.app_name)
             }
             val bar = ensureMultiSelectBar()
@@ -461,6 +462,8 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
     private fun deselect(update: Boolean = true) {
         selectedList.clear()
+        multiselect = false
+        pagerAdapter.notifyDataSetChanged()
         if (!update) return
         updateCurrentList()
         updateBarTitle()
