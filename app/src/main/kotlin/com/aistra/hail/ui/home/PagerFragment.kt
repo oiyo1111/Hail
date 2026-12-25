@@ -134,7 +134,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                                     val pkgs = if (multiselect && selectedList.isNotEmpty()) {
                                         (if (info in selectedList) selectedList else selectedList + info).joinToString(",") { it.packageName }
                                     } else info.packageName
-                                    if (!multiselect) { multiselect = true; selectedList.clear(); selectedList.add(info); PagerAdapter.isMultiSelectMode = true; (parentFragment?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>() ?: listOf(this)).forEach { if (it::pagerAdapter.isInitialized) it.pagerAdapter.notifyDataSetChanged() }; updateBarTitle() }
+                                    if (!multiselect) { multiselect = true; selectedList.clear(); selectedList.add(info); PagerAdapter.isMultiSelectMode = true; notifyAllPagers(); updateBarTitle() }
                                     v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
                                     v.startDragAndDrop(
                                         android.content.ClipData.newPlainText("pkgs", pkgs),
@@ -174,7 +174,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         super.onResume()
         if (::pagerAdapter.isInitialized && PagerAdapter.isMultiSelectMode != multiselect) {
             PagerAdapter.isMultiSelectMode = multiselect
-            (parentFragment?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>() ?: listOf(this)).forEach { if (it::pagerAdapter.isInitialized) it.pagerAdapter.notifyDataSetChanged() }
+            notifyAllPagers()
         }
         (binding.recyclerView.layoutManager as? GridLayoutManager)?.spanCount = resources.getInteger(
             if (HailData.compactIcon) R.integer.home_span_compact else R.integer.home_span
@@ -242,7 +242,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 val displayList = if (freqList.isNotEmpty() && lowList.isNotEmpty() && collapseLowFreq) freqList + lowList.take(1) else resultList
                 pagerAdapter.showLowFreqBannerPkg = if (freqList.isNotEmpty() && lowList.isNotEmpty()) lowList.first().packageName else null
                 pagerAdapter.lowFreqCollapsed = collapseLowFreq
-                PagerAdapter.isMultiSelectMode = multiselect; pagerAdapter.submitList(displayList); (parentFragment?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>() ?: listOf(this)).forEach { if (it::pagerAdapter.isInitialized) it.pagerAdapter.notifyDataSetChanged() }
+                PagerAdapter.isMultiSelectMode = multiselect; pagerAdapter.submitList(displayList); notifyAllPagers()
                 app.setAutoFreezeService()
             }
         }
@@ -278,7 +278,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer))
             setOnClickListener {
                 val all = pagerAdapter.currentList
-                if (selectedList.size >= all.size) deselect() else { selectedList.clear(); selectedList.addAll(all); (parentFragment?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>() ?: listOf(this)).forEach { if (it::pagerAdapter.isInitialized) it.pagerAdapter.notifyDataSetChanged() }; updateBarTitle() }
+                if (selectedList.size >= all.size) deselect() else { selectedList.clear(); selectedList.addAll(all); notifyAllPagers(); updateBarTitle() }
             }
         }
         val btnTag = com.google.android.material.button.MaterialButton(
@@ -340,7 +340,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             else -> getString(R.string.app_name)
         }
         if (_binding != null) {
-            if (PagerAdapter.isMultiSelectMode != multiselect) { PagerAdapter.isMultiSelectMode = multiselect; (parentFragment?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>() ?: listOf(this)).forEach { if (it::pagerAdapter.isInitialized) it.pagerAdapter.notifyDataSetChanged() } }
+            if (PagerAdapter.isMultiSelectMode != multiselect) { PagerAdapter.isMultiSelectMode = multiselect; notifyAllPagers() }
             val bar = ensureMultiSelectBar()
             val showBar = multiselect && selectedList.isNotEmpty()
             activity.findViewById<View>(R.id.floating_dock)?.visibility = if (showBar) View.GONE else View.VISIBLE
@@ -354,7 +354,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         if (multiselect) {
             if (info in selectedList) selectedList.remove(info)
             else selectedList.add(info)
-            PagerAdapter.isMultiSelectMode = true; (parentFragment?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>() ?: listOf(this)).forEach { if (it::pagerAdapter.isInitialized) it.pagerAdapter.notifyDataSetChanged() }
+            PagerAdapter.isMultiSelectMode = true; notifyAllPagers()
             updateBarTitle()
             return
         }
@@ -450,7 +450,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     private fun deselect(update: Boolean = true) {
         selectedList.clear()
         multiselect = false
-        if (::pagerAdapter.isInitialized) { PagerAdapter.isMultiSelectMode = false; (parentFragment?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>() ?: listOf(this)).forEach { if (it::pagerAdapter.isInitialized) it.pagerAdapter.notifyDataSetChanged() } }
+        if (::pagerAdapter.isInitialized) { PagerAdapter.isMultiSelectMode = false; notifyAllPagers() }
         if (!update) return
         updateCurrentList()
         updateBarTitle()
@@ -472,7 +472,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             }
             val r1 = android.widget.LinearLayout(activity).apply { layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) } }
             r1.addView(pill(getString(R.string.action_select_all), pri, 1f, 8) { selectedList.addAll(pagerAdapter.currentList.filterNot { it in selectedList }); updateCurrentList(); updateBarTitle() })
-            r1.addView(pill("反选", onSurf, 1f, 0) { val inv = pagerAdapter.currentList.filterNot { it in selectedList }; selectedList.clear(); selectedList.addAll(inv); (parentFragment?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>() ?: listOf(this)).forEach { if (it::pagerAdapter.isInitialized) it.pagerAdapter.notifyDataSetChanged() }; updateBarTitle() })
+            r1.addView(pill("反选", onSurf, 1f, 0) { val inv = pagerAdapter.currentList.filterNot { it in selectedList }; selectedList.clear(); selectedList.addAll(inv); notifyAllPagers(); updateBarTitle() })
             root.addView(r1)
             val r2 = android.widget.LinearLayout(activity).apply { layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) } }
             r2.addView(pill(getString(R.string.action_freeze), onSurf, 1f, 8) { setListFrozen(true, selectedList, false); deselect() })
@@ -718,7 +718,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             9995 -> {
                 com.aistra.hail.app.BackupManager.restoreFromDownloads(activity).fold(
                     onSuccess = { count ->
-                        (parentFragment?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>() ?: listOf(this)).forEach { if (it::pagerAdapter.isInitialized) it.pagerAdapter.notifyDataSetChanged() }
+                        notifyAllPagers()
                         updateCurrentList()
                         HUI.showToast("已从备份恢复 $count 个应用及分组")
                     },
@@ -779,9 +779,13 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         })
     }
 
+    private fun notifyAllPagers() {
+        (parentFragment?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>() ?: listOf(this)).forEach { it.refreshAdapterSafe() }
+    }
+    private fun refreshAdapterSafe() { if (::pagerAdapter.isInitialized) pagerAdapter.notifyDataSetChanged() }
     fun toggleMultiSelectFromDock() {
         if (multiselect) deselect()
-        else if (pagerAdapter.currentList.isNotEmpty()) { multiselect = true; PagerAdapter.isMultiSelectMode = true; (parentFragment?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>() ?: listOf(this)).forEach { if (it::pagerAdapter.isInitialized) it.pagerAdapter.notifyDataSetChanged() }; updateBarTitle() }
+        else if (pagerAdapter.currentList.isNotEmpty()) { multiselect = true; PagerAdapter.isMultiSelectMode = true; notifyAllPagers(); updateBarTitle() }
     }
     private fun showDockSnackbar(msg: String, len: Int, actTxt: String, act: () -> Unit) {
         val anchor = multiSelectBar?.takeIf { it.visibility == View.VISIBLE } ?: activity.findViewById<View>(R.id.floating_dock)?.takeIf { it.visibility == View.VISIBLE }
