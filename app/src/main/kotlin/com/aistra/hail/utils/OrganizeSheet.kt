@@ -14,7 +14,6 @@ import android.widget.TextView
 import androidx.navigation.fragment.NavHostFragment
 import com.aistra.hail.R
 import com.aistra.hail.app.HailData
-import com.aistra.hail.app.HShortcuts
 import com.aistra.hail.ui.home.HomeFragment
 import com.aistra.hail.ui.home.PagerFragment
 import com.aistra.hail.ui.main.MainActivity
