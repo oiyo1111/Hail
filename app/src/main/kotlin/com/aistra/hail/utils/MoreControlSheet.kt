@@ -55,7 +55,7 @@ object MoreControlSheet {
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 16.dp() }
         }
         header.addView(TextView(activity).apply {
-            text = "更多操作"; textSize = 20f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface)
+            text = "控制中心"; textSize = 20f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface)
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         })
         header.addView(TextView(activity).apply {
@@ -87,91 +87,89 @@ object MoreControlSheet {
         modeCard.addView(TextView(activity).apply { text = "高级功能 ›"; textSize = 13f; setTextColor(primary) })
         root.addView(modeCard)
 
-        val countRow = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() }
-        }
-        countRow.addView(TextView(activity).apply { text = "全部受管应用"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
-        countRow.addView(TextView(activity).apply { text = "${HailData.checkedList.size} 个应用"; textSize = 13f; setTextColor(onSurfaceVar) })
-        root.addView(countRow)
-        val tempPkgs = HailData.getTempUnfrozenPkgs().filter { !AppManager.isAppFrozen(it) }
-        if (tempPkgs.isNotEmpty()) {
-            val tempCard = LinearLayout(activity).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                background = cardBg(16); setPadding(14.dp(), 12.dp(), 14.dp(), 12.dp())
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14.dp() }
-                setOnClickListener {
-                    dialog.dismiss()
-                    tempPkgs.forEach { p -> HWork.cancelWork(p); HailData.removeTempUnfrozenPkg(p); AppManager.setAppFrozen(p, true) }
-                    activePager()?.updateCurrentList()
-                    HUI.showToast("已立即冻回 ${tempPkgs.size} 个临时应用")
-                }
-            }
-            tempCard.addView(TextView(activity).apply { text = "⏳ 临时运行中 (${tempPkgs.size} 个)"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(primary); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
-            tempCard.addView(TextView(activity).apply { text = "全部立即冻回 ›"; textSize = 13f; setTextColor(onSurfaceVar) })
-            root.addView(tempCard)
-        }
-
-        fun activeHome(): HomeFragment? {
-            val navHost = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
-            return navHost?.childFragmentManager?.fragments?.firstOrNull { it is HomeFragment } as? HomeFragment
-        }
+        fun activeHome(): HomeFragment? = (activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)?.childFragmentManager?.fragments?.firstOrNull { it is HomeFragment } as? HomeFragment
         fun activePager(): PagerFragment? = activeHome()?.childFragmentManager?.fragments?.firstOrNull { it.isVisible } as? PagerFragment
 
-        val actionRow = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14.dp() }
+        val controlGroup = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL; background = cardBg(18); setPadding(14.dp(), 14.dp(), 14.dp(), 14.dp())
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14.dp() }
         }
+        val tempPkgs = HailData.getTempUnfrozenPkgs().filter { !AppManager.isAppFrozen(it) }
+        val runningCnt = HailData.checkedList.count { !AppManager.isAppFrozen(it.packageName) }
+        val countRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(2.dp(), 0, 2.dp(), 12.dp()) }
+        countRow.addView(TextView(activity).apply { text = "受管应用 (${HailData.checkedList.size})"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+        countRow.addView(TextView(activity).apply {
+            text = if (tempPkgs.isNotEmpty()) "⏳ 临时运行 ${tempPkgs.size} 个 ›" else "运行中 $runningCnt 个"
+            textSize = 12.5f; setTypeface(null, if (tempPkgs.isNotEmpty()) Typeface.BOLD else Typeface.NORMAL)
+            setTextColor(if (tempPkgs.isNotEmpty()) primary else onSurfaceVar)
+            if (tempPkgs.isNotEmpty()) setOnClickListener {
+                dialog.dismiss()
+                val items = tempPkgs.map { p -> "${HailData.checkedList.find { it.packageName == p }?.name ?: p}（立即冻回）" to { HWork.cancelWork(p); HailData.removeTempUnfrozenPkg(p); AppManager.setAppFrozen(p, true); activePager()?.updateCurrentList(); HUI.showToast("已冻回") } } + ("全部立即冻回 (${tempPkgs.size} 个)" to { tempPkgs.forEach { p -> HWork.cancelWork(p); HailData.removeTempUnfrozenPkg(p); AppManager.setAppFrozen(p, true) }; activePager()?.updateCurrentList(); HUI.showToast("已全部冻回") })
+                ActionSheet.showList(activity, "临时运行中应用", items)
+            }
+        })
+        controlGroup.addView(countRow)
+
+        val actionRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10.dp() } }
         fun bigActionBtn(label: String, iconRes: Int, marginEndDp: Int, onClick: () -> Unit): LinearLayout = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; background = cardBg(18); setPadding(12.dp(), 18.dp(), 12.dp(), 18.dp())
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(10.dp(), 14.dp(), 10.dp(), 14.dp())
+            background = GradientDrawable().apply { setColor(bgSurface); cornerRadius = 14.dp().toFloat() }
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = marginEndDp.dp() }
-            addView(ImageView(activity).apply { setImageResource(iconRes); imageTintList = ColorStateList.valueOf(onSurface); layoutParams = LinearLayout.LayoutParams(22.dp(), 22.dp()).apply { marginEnd = 8.dp() } })
-            addView(TextView(activity).apply { text = label; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface) })
+            addView(ImageView(activity).apply { setImageResource(iconRes); imageTintList = ColorStateList.valueOf(onSurface); layoutParams = LinearLayout.LayoutParams(20.dp(), 20.dp()).apply { marginEnd = 6.dp() } })
+            addView(TextView(activity).apply { text = label; textSize = 14.5f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface) })
             setOnClickListener { dialog.dismiss(); onClick() }
         }
-        actionRow.addView(bigActionBtn("全部冻结", R.drawable.ic_round_frozen, 6) {
+        actionRow.addView(bigActionBtn("全部冻结", R.drawable.ic_round_frozen, 8) {
             activePager()?.triggerFreezeAction(false) ?: AppManager.setListFrozen(true, *HailData.checkedList.filterNot { it.whitelisted || AppManager.isAppFrozen(it.packageName) }.toTypedArray())?.let { HUI.showToast(R.string.msg_freeze, it) }
         })
         actionRow.addView(bigActionBtn("全部解冻", R.drawable.ic_round_unfrozen, 0) {
             AppManager.setListFrozen(false, *HailData.checkedList.filter { AppManager.isAppFrozen(it.packageName) }.toTypedArray())?.let { HUI.showToast(R.string.msg_unfreeze, it) }
         })
-        root.addView(actionRow)
+        controlGroup.addView(actionRow)
 
         val snapPkgs = HailData.getFocusSnapshotPkgs()
         val isFocusing = snapPkgs.isNotEmpty()
-        val focusCard = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = cardBg(18); setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp())
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14.dp() }
+        val focusRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(12.dp(), 11.dp(), 12.dp(), 11.dp())
+            background = GradientDrawable().apply { setColor(bgSurface); cornerRadius = 14.dp().toFloat() }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10.dp() }
             setOnClickListener {
                 dialog.dismiss()
                 if (isFocusing) {
                     val toRestore = HailData.checkedList.filter { it.packageName in snapPkgs && AppManager.isAppFrozen(it.packageName) }
                     HailData.setFocusSnapshotPkgs(emptySet())
                     val cnt = AppManager.setListFrozen(false, *toRestore.toTypedArray()) ?: 0
-                    activePager()?.updateCurrentList()
-                    HUI.showToast("已结束专注，恢复 $cnt 个活跃应用")
+                    activePager()?.updateCurrentList(); HUI.showToast("已结束专注，恢复 $cnt 个活跃应用")
                 } else {
                     val running = HailData.checkedList.filter { !it.whitelisted && !AppManager.isAppFrozen(it.packageName) }
                     if (running.isEmpty()) { HUI.showToast("当前没有运行中的受管应用"); return@setOnClickListener }
                     HailData.setFocusSnapshotPkgs(running.map { it.packageName }.toSet())
                     val cnt = AppManager.setListFrozen(true, *running.toTypedArray()) ?: 0
-                    activePager()?.updateCurrentList()
-                    HUI.showToast("已开启专注深冻，冻结并保存 $cnt 个活跃快照")
+                    activePager()?.updateCurrentList(); HUI.showToast("已开启专注深冻，冻结并保存 $cnt 个活跃快照")
                 }
             }
         }
         val focusInfo = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
-        focusInfo.addView(TextView(activity).apply {
-            text = if (isFocusing) "结束专注并恢复 (${snapPkgs.size} 个应用)" else "专注深冻（保存活跃快照）"
-            textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(if (isFocusing) primary else onSurface)
-        })
-        focusInfo.addView(TextView(activity).apply {
-            text = if (isFocusing) "点击仅解冻开启专注前正在运行的软件" else "冻结全部运行中软件，稍后一键原地恢复"
-            textSize = 12f; setTextColor(onSurfaceVar); setPadding(0, 2.dp(), 0, 0)
-        })
-        focusCard.addView(focusInfo)
-        focusCard.addView(TextView(activity).apply { text = if (isFocusing) "恢复 ›" else "开启 ›"; textSize = 13f; setTextColor(primary) })
-        root.addView(focusCard)
+        focusInfo.addView(TextView(activity).apply { text = if (isFocusing) "结束专注并恢复 (${snapPkgs.size} 个)" else "专注深冻（保存活跃快照）"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(if (isFocusing) primary else onSurface) })
+        focusInfo.addView(TextView(activity).apply { text = if (isFocusing) "点击仅解冻开启专注前正在运行的软件" else "冻结全部运行中软件，稍后一键原地恢复"; textSize = 11.5f; setTextColor(onSurfaceVar); setPadding(0, 2.dp(), 0, 0) })
+        focusRow.addView(focusInfo)
+        focusRow.addView(TextView(activity).apply { text = if (isFocusing) "恢复 ›" else "开启 ›"; textSize = 13f; setTextColor(primary) })
+        controlGroup.addView(focusRow)
+
+        val isLowCollapsed = activePager()?.collapseLowFreq == true
+        val lowRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(12.dp(), 11.dp(), 12.dp(), 11.dp())
+            background = GradientDrawable().apply { setColor(bgSurface); cornerRadius = 14.dp().toFloat() }
+            setOnClickListener {
+                dialog.dismiss()
+                val collapsed = activePager()?.toggleLowFreq() ?: false
+                HUI.showToast(if (collapsed) "已折叠低频应用" else "已展开全部应用")
+            }
+        }
+        lowRow.addView(TextView(activity).apply { text = "显隐低频应用"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+        lowRow.addView(TextView(activity).apply { text = if (isLowCollapsed) "已折叠 ›" else "显示中 ›"; textSize = 13f; setTextColor(if (isLowCollapsed) primary else onSurfaceVar) })
+        controlGroup.addView(lowRow)
+        root.addView(controlGroup)
         val triCard = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL; background = cardBg(18); setPadding(8.dp(), 16.dp(), 8.dp(), 16.dp())
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14.dp() }
@@ -196,19 +194,6 @@ object MoreControlSheet {
             )
         })
         root.addView(triCard)
-
-        val settingsCard = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = cardBg(18); setPadding(16.dp(), 16.dp(), 16.dp(), 16.dp())
-            addView(ImageView(activity).apply { setImageResource(R.drawable.ic_dock_sliders); imageTintList = ColorStateList.valueOf(onSurface); layoutParams = LinearLayout.LayoutParams(22.dp(), 22.dp()).apply { marginEnd = 12.dp() } })
-            addView(TextView(activity).apply { text = "设置"; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
-            addView(TextView(activity).apply { text = "›"; textSize = 18f; setTextColor(onSurfaceVar) })
-            setOnClickListener {
-                dialog.dismiss()
-                val navHost = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
-                navHost?.navController?.navigate(R.id.nav_settings)
-            }
-        }
-        root.addView(settingsCard)
 
         dialog.setContentView(root)
         dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED

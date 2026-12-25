@@ -56,7 +56,8 @@ import org.json.JSONArray
 class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAdapter.OnItemLongClickListener,
     MenuProvider {
     private var query: String = String()
-    private var collapseLowFreq: Boolean = false
+    var collapseLowFreq: Boolean = false
+    fun toggleLowFreq(): Boolean { collapseLowFreq = !collapseLowFreq; updateCurrentList(); return collapseLowFreq }
     private var loadListJob: kotlinx.coroutines.Job? = null
     private var _binding: FragmentPagerBinding? = null
     private var multiSelectBar: android.view.View? = null
@@ -712,7 +713,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 )
                 return true
             }
-            9991 -> { collapseLowFreq = !collapseLowFreq; updateCurrentList() }
+            R.id.action_settings -> { androidx.navigation.fragment.NavHostFragment.findNavController(this).navigate(R.id.nav_settings); return true }
         }
         return false
     }
@@ -724,7 +725,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_home, menu)
-        menu.add(0, 9991, 0, "显隐低频")
         val tid = tag?.second ?: HailData.TAG_DEFAULT
         val searchItem = menu.findItem(R.id.action_search).apply {
             isVisible = false

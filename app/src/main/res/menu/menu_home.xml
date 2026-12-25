@@ -6,4 +6,9 @@
         android:title="@string/action_search"
         app:actionViewClass="androidx.appcompat.widget.SearchView"
         app:showAsAction="always|collapseActionView" />
+    <item
+        android:id="@+id/action_settings"
+        android:icon="@drawable/ic_outline_settings"
+        android:title="@string/title_settings"
+        app:showAsAction="always" />
 </menu>
