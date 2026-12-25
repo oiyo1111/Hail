@@ -107,7 +107,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
             switchPreference(key = HailData.NINE_KEY_SEARCH, defaultValue = false, titleId = R.string.nine_key, icon = Icons.Outlined.Call)
             horizontalDivider()
 
-            preference(key = "about_entry", title = { Text(text = stringResource(R.string.title_about)) }, summary = { Text(text = "查看版本信息与项目说明") }, icon = { Icon(imageVector = Icons.Outlined.Info, contentDescription = null) }, onClick = { androidx.navigation.fragment.NavHostFragment.findNavController(this@SettingsFragment).navigate(R.id.nav_about) })
+            preference(key = "about_entry", title = { Text(text = stringResource(R.string.title_about)) }, icon = { Icon(imageVector = Icons.Outlined.Info, contentDescription = null) }, onClick = { androidx.navigation.fragment.NavHostFragment.findNavController(this@SettingsFragment).navigate(R.id.nav_about) })
         }
     }
 
