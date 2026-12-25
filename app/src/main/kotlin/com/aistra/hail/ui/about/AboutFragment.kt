@@ -1,6 +1,10 @@
 package com.aistra.hail.ui.about
 
 import android.os.Bundle
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.*
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -9,8 +13,6 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -86,10 +88,10 @@ class AboutFragment : MainFragment() {
             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_medium)))
             OutlinedCard(modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.padding_medium))) {
                 ClickableItem(
-                    icon = Icons.Outlined.Update, title = R.string.label_version, desc = HailData.VERSION
+                    icon = Icons.Outlined.Refresh, title = R.string.label_version, desc = HailData.VERSION
                 ) { HUI.openLink("https://github.com/actions") }
                 ClickableItem(
-                    icon = Icons.Outlined.InstallMobile,
+                    icon = Icons.Outlined.PhoneAndroid,
                     title = R.string.label_time,
                     desc = SimpleDateFormat.getDateInstance().format(installTime)
                 ) { HUI.showToast("\uD83E\uDD76\uD83D\uDCA8\uD83D\uDC09") }
@@ -97,10 +99,10 @@ class AboutFragment : MainFragment() {
             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_medium)))
             OutlinedCard(modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.padding_medium))) {
                 ClickableItem(
-                    icon = Icons.Outlined.Code, title = R.string.action_github
+                    icon = Icons.Outlined.Build, title = R.string.action_github
                 ) { HUI.openLink("https://github.com") }
                 ClickableItem(
-                    icon = Icons.Outlined.Description, title = R.string.action_licenses
+                    icon = Icons.Outlined.Info, title = R.string.action_licenses
                 ) { openLicenseDialog = true }
             }
             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_medium)))

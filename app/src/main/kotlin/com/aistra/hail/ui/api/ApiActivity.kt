@@ -1,6 +1,10 @@
 package com.aistra.hail.ui.api
 
 import android.content.ActivityNotFoundException
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.*
 import android.content.Intent
 import android.content.pm.PackageManager.NameNotFoundException
 import android.net.Uri
@@ -13,10 +17,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Launch
-import androidx.compose.material.icons.rounded.AcUnit
-import androidx.compose.material.icons.rounded.BrightnessLow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -125,16 +125,16 @@ class ApiActivity : ComponentActivity() {
                 style = MaterialTheme.typography.headlineSmall
             )
             ClickableItem(
-                icon = Icons.AutoMirrored.Outlined.Launch, title = R.string.action_launch
+                icon = Icons.AutoMirrored.Outlined.ArrowForward, title = R.string.action_launch
             ) { launchApp(pkg) }
             ClickableItem(
-                icon = Icons.Rounded.AcUnit, title = R.string.action_freeze
+                icon = Icons.Rounded.Lock, title = R.string.action_freeze
             ) {
                 if (!HailData.isChecked(pkg)) HailData.addCheckedApp(pkg)
                 setAppFrozen(pkg, true)
             }
             ClickableItem(
-                icon = Icons.Rounded.BrightnessLow, title = R.string.action_unfreeze
+                icon = Icons.Rounded.Star, title = R.string.action_unfreeze
             ) { setAppFrozen(pkg, false) }
         }
     }

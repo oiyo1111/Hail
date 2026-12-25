@@ -125,17 +125,17 @@ object MoreControlSheet {
         fun triCell(label: String, iconRes: Int, onClick: () -> Unit): LinearLayout = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             addView(ImageView(activity).apply { setImageResource(iconRes); imageTintList = ColorStateList.valueOf(onSurface); layoutParams = LinearLayout.LayoutParams(24.dp(), 24.dp()).apply { bottomMargin = 6.dp() } })
-            addView(TextView(activity).apply { text = label; textSize = 13f; setTextColor(onSurface) })
+            addView(TextView(activity).apply { text = label; textSize = 13f; gravity = Gravity.CENTER; setTextColor(onSurface) })
             setOnClickListener { dialog.dismiss(); onClick() }
         }
-        triCard.addView(triCell("整理冰柜", R.drawable.ic_dock_grid) { activeHome()?.showQuickTabSwitcher() })
-        triCard.addView(triCell("导入", R.drawable.ic_dock_check) {
+        triCard.addView(triCell("分组整理", R.drawable.ic_dock_organize) { OrganizeSheet.show(activity) })
+        triCard.addView(triCell("导入", R.drawable.ic_dock_import) {
             BackupManager.restoreFromDownloads(activity).fold(
                 onSuccess = { cnt -> HUI.showToast("已恢复 $cnt 个应用及分组") },
                 onFailure = { e -> HUI.showToast("导入失败: ${e.message}") }
             )
         })
-        triCard.addView(triCell("导出", R.drawable.ic_dock_sliders) {
+        triCard.addView(triCell("导出", R.drawable.ic_dock_export) {
             BackupManager.exportToDownloads(activity).fold(
                 onSuccess = { path -> HUI.showToast("已导出至 $path") },
                 onFailure = { e -> HUI.showToast("导出失败: ${e.message}") }

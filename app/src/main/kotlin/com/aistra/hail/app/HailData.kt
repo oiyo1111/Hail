@@ -305,14 +305,28 @@ object HailData {
     fun getTempUnfrozenPkgs(): Set<String> =
         sp.getStringSet("temp_unfrozen_pkgs", emptySet()) ?: emptySet()
 
-    fun addTempUnfrozenPkg(pkg: String) {
+    fun addTempUnfrozenPkg(pkg: String, durationMinutes: Long = 0L) {
         val next = getTempUnfrozenPkgs().toMutableSet().apply { add(pkg) }
-        sp.edit { putStringSet("temp_unfrozen_pkgs", next) }
+        sp.edit {
+            putStringSet("temp_unfrozen_pkgs", next)
+            if (durationMinutes > 0L) putLong("temp_deadline_$pkg", System.currentTimeMillis() + durationMinutes * 60_000L)
+            else remove("temp_deadline_$pkg")
+        }
+    }
+
+    fun getTempUnfrozenRemainingMin(pkg: String): Int {
+        val dl = sp.getLong("temp_deadline_$pkg", 0L)
+        if (dl <= 0L) return 0
+        val rem = dl - System.currentTimeMillis()
+        return if (rem > 0L) ((rem + 59_999L) / 60_000L).toInt() else 0
     }
 
     fun removeTempUnfrozenPkg(pkg: String) {
         val cur = getTempUnfrozenPkgs()
-        if (pkg in cur) sp.edit { putStringSet("temp_unfrozen_pkgs", cur - pkg) }
+        sp.edit {
+            if (pkg in cur) putStringSet("temp_unfrozen_pkgs", cur - pkg)
+            remove("temp_deadline_$pkg")
+        }
     }
 
     var defaultTempUnfreezeOnLaunch: Boolean

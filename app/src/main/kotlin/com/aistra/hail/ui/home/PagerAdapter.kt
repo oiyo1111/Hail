@@ -84,7 +84,7 @@ class PagerAdapter(
                 val isTemp = info.state != AppInfo.State.FROZEN && info.packageName in HailData.getTempUnfrozenPkgs()
                 text = buildString {
                     if (info.state == AppInfo.State.FROZEN) append("\u2744\uFE0F")
-                    if (isTemp) append("\u23F3")
+                    if (isTemp) { val rm = HailData.getTempUnfrozenRemainingMin(info.packageName); append(if (rm > 0) "\u23F3${rm}m " else "\u23F3") }
                     if (info.whitelisted) append("\uD83D\uDD12")
                     if (info.packageName == showLowFreqBannerPkg && lowFreqCollapsed) append("📂 展开低频 (${info.name})") else append(info.name)
                 }

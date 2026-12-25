@@ -1,6 +1,10 @@
 package com.aistra.hail.ui.settings
 
 import android.Manifest.permission.CHANGE_COMPONENT_ENABLED_STATE
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.*
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -13,10 +17,6 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ManageSearch
-import androidx.compose.material.icons.automirrored.outlined.Shortcut
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -87,7 +87,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 values = HailData.WORKING_MODE_VALUES,
                 entriesId = R.array.working_mode_entries,
                 titleId = R.string.working_mode,
-                icon = Icons.Outlined.Adb,
+                icon = Icons.Outlined.Build,
                 type = ListPreferenceType.ALERT_DIALOG
             )
             switchPreference(
@@ -98,7 +98,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
                     true
                 },
                 titleId = R.string.action_biometric,
-                icon = Icons.Outlined.Fingerprint
+                icon = Icons.Outlined.Lock
             )
             horizontalDivider()
             preferenceCategory(key = "customize", title = { Text(text = stringResource(R.string.title_customize)) })
@@ -106,7 +106,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 key = "theme_customizer",
                 title = { Text(text = "外观与背景色") },
                 summary = { Text(text = com.aistra.hail.app.ThemeCustomizer.getSummary(requireContext())) },
-                icon = { Icon(imageVector = Icons.Outlined.Palette, contentDescription = null) },
+                icon = { Icon(imageVector = Icons.Outlined.Edit, contentDescription = null) },
                 onClick = { com.aistra.hail.app.ThemeCustomizer.showThemeDialog(requireActivity()) }
             )
             listPreference(
@@ -124,7 +124,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
                     }.map { it.activityInfo.packageName })
                 },
                 titleId = R.string.icon_pack,
-                icon = Icons.Outlined.Palette,
+                icon = Icons.Outlined.Edit,
                 summary = { iconPackName(it) },
                 valueToText = ::iconPackName
             )
@@ -132,19 +132,19 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 key = HailData.GRAYSCALE_ICON,
                 defaultValue = true,
                 titleId = R.string.grayscale_icon,
-                icon = Icons.Outlined.FilterBAndW
+                icon = Icons.Outlined.Face
             )
             switchPreference(
                 key = HailData.COMPACT_ICON,
                 defaultValue = false,
                 titleId = R.string.compact_icon,
-                icon = Icons.Outlined.Apps
+                icon = Icons.Outlined.Menu
             )
             switchPreference(
                 key = HailData.SYNTHESIZE_ADAPTIVE_ICONS,
                 defaultValue = false,
                 titleId = R.string.synthesize_adaptive_icons,
-                icon = Icons.Outlined.Layers
+                icon = Icons.Outlined.List
             )
             sliderPreference(
                 key = HailData.HOME_FONT_SIZE,
@@ -152,20 +152,20 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 title = { Text(text = stringResource(R.string.home_font_size)) },
                 valueRange = 11f..16f,
                 valueSteps = 4,
-                icon = { Icon(imageVector = Icons.Outlined.TextFields, contentDescription = null) },
+                icon = { Icon(imageVector = Icons.Outlined.Edit, contentDescription = null) },
                 valueText = { Text(text = "%.0f".format(it)) },
             )
             switchPreference(
                 key = HailData.FUZZY_SEARCH,
                 defaultValue = false,
                 titleId = R.string.fuzzy_search,
-                icon = Icons.AutoMirrored.Outlined.ManageSearch
+                icon = Icons.Outlined.Search
             )
             switchPreference(
                 key = HailData.NINE_KEY_SEARCH,
                 defaultValue = false,
                 titleId = R.string.nine_key,
-                icon = Icons.Outlined.Dialpad
+                icon = Icons.Outlined.Call
             )
             listPreference(
                 key = HailData.TILE_ACTION,
@@ -173,7 +173,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 values = HailData.TILE_ACTION_VALUES,
                 entriesId = R.array.tile_action_entries,
                 titleId = R.string.tile_action,
-                icon = Icons.Outlined.DashboardCustomize
+                icon = Icons.Outlined.Settings
             )
             horizontalDivider()
             preferenceCategory(key = "auto_freeze", title = { Text(text = stringResource(R.string.auto_freeze)) })
@@ -185,7 +185,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
                     true
                 },
                 titleId = R.string.temp_enable_on_launch,
-                icon = Icons.Outlined.HourglassEmpty
+                icon = Icons.Outlined.Refresh
             )
             switchPreference(
                 rememberState = { autoFreezeAfterLock },
@@ -194,7 +194,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
                     true
                 },
                 titleId = R.string.auto_freeze_after_lock,
-                icon = Icons.Outlined.ScreenLockPortrait
+                icon = Icons.Outlined.Lock
             )
             sliderPreference(
                 key = HailData.AUTO_FREEZE_DELAY,
@@ -203,7 +203,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 valueRange = 0f..30f,
                 valueSteps = 29,
                 enabled = { autoFreezeAfterLock.value },
-                icon = { Icon(imageVector = Icons.Outlined.LockClock, contentDescription = null) },
+                icon = { Icon(imageVector = Icons.Outlined.DateRange, contentDescription = null) },
                 valueText = { Text(text = "%.0f".format(it)) },
             )
             switchPreference(
@@ -211,7 +211,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 defaultValue = false,
                 titleId = R.string.skip_while_charging,
                 enabled = autoFreezeAfterLock.value,
-                icon = Icons.Outlined.BatteryChargingFull
+                icon = Icons.Outlined.CheckCircle
             )
             switchPreference(
                 key = HailData.SKIP_FOREGROUND_APP,
@@ -224,7 +224,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 },
                 titleId = R.string.skip_foreground_app,
                 enabled = autoFreezeAfterLock.value,
-                icon = Icons.Outlined.Android
+                icon = Icons.Outlined.AccountCircle
             )
             switchPreference(
                 key = HailData.SKIP_NOTIFYING_APP,
@@ -240,14 +240,14 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 },
                 titleId = R.string.skip_notifying_app,
                 enabled = autoFreezeAfterLock.value,
-                icon = Icons.Outlined.NotificationsActive
+                icon = Icons.Outlined.Notifications
             )
             horizontalDivider()
             preferenceCategory(key = "shortcuts", title = { Text(text = stringResource(R.string.title_shortcuts)) })
             preference(
                 key = "add_pin_shortcut",
                 title = { Text(text = stringResource(R.string.action_add_pin_shortcut)) },
-                icon = { Icon(imageVector = Icons.AutoMirrored.Outlined.Shortcut, contentDescription = null) },
+                icon = { Icon(imageVector = Icons.AutoMirrored.Outlined.Send, contentDescription = null) },
                 onClick = ::addPinShortcut
             )
             listPreference(
@@ -261,12 +261,12 @@ class SettingsFragment : MainFragment(), MenuProvider {
                 values = HailData.DYNAMIC_SHORTCUT_ACTIONS,
                 entriesId = R.array.dynamic_shortcut_entries,
                 titleId = R.string.dynamic_shortcut_action,
-                icon = Icons.Outlined.AppShortcut
+                icon = Icons.Outlined.Share
             )
             preference(
                 key = "clear_dynamic_shortcuts",
                 title = { Text(text = stringResource(R.string.action_clear_dynamic_shortcuts)) },
-                icon = { Icon(imageVector = Icons.Outlined.CleaningServices, contentDescription = null) },
+                icon = { Icon(imageVector = Icons.Outlined.Delete, contentDescription = null) },
                 onClick = ::resetDynamicShortcuts
             )
         }

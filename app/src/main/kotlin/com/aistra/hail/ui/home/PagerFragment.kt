@@ -365,10 +365,23 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         val action = getString(if (frozen) R.string.action_unfreeze else R.string.action_freeze)
         val actions = mutableListOf<Pair<String, () -> Unit>>()
         if (pkg in HailData.getTempUnfrozenPkgs()) {
+            actions.add("+15 分钟续期" to {
+                val nextMin = (HailData.getTempUnfrozenRemainingMin(pkg) + 15).toLong()
+                HailData.addTempUnfrozenPkg(pkg, nextMin)
+                HWork.setDeferredFrozen(pkg, true, nextMin)
+                updateCurrentList()
+                HUI.showToast("已续期至 ${nextMin} 分钟后冻回")
+            })
+            actions.add("立即冻回" to {
+                HWork.cancelWork(pkg)
+                HailData.removeTempUnfrozenPkg(pkg)
+                setListFrozen(true, listOf(info))
+            })
             actions.add("取消临时（保持常驻）" to {
+                HWork.cancelWork(pkg)
                 HailData.removeTempUnfrozenPkg(pkg)
                 updateCurrentList()
-                HUI.showToast("已取消临时状态，熄屏不再自动冻回")
+                HUI.showToast("已取消临时状态，保持常驻")
             })
         }
         actions.addAll(listOf(
@@ -379,10 +392,12 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 launchApp(pkg)
             },
             "临时打开（15分钟后冻回）" to {
+                HailData.addTempUnfrozenPkg(pkg, 15L)
                 HWork.setDeferredFrozen(pkg, true, 15L)
                 launchApp(pkg)
             },
             "临时打开（30分钟后冻回）" to {
+                HailData.addTempUnfrozenPkg(pkg, 30L)
                 HWork.setDeferredFrozen(pkg, true, 30L)
                 launchApp(pkg)
             },
