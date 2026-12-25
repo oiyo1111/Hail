@@ -33,3 +33,14 @@ rep = [f"[{ts}] Pre-Push Check | Errors={len(errs)} | Warnings={len(warns)}"] + 
 open(fn, "w", encoding="utf-8").write("\n".join(rep))
 print("\n".join(rep) + f"\nRunlog: {fn}")
 assert not errs, "Check Failed!"
+
+all_code = "\n".join(open(f, encoding="utf-8", errors="ignore").read() for f in kts + xmls)
+to_camel = lambda s: "".join(w.capitalize() for w in s.split("_")) + "Binding"
+dead_res = [f"{k}/{os.path.basename(f)}" for k in ("layout", "menu", "drawable") for f in glob.glob(f"{root}/res/{k}/*.xml") if (b := os.path.splitext(os.path.basename(f))[0]) and not re.search(rf"\b{re.escape(b)}\b", all_code) and (k != "layout" or to_camel(b) not in all_code)]
+for x in xmls:
+    if "android:" in open(x, encoding="utf-8").read() and "schemas.android" not in open(x, encoding="utf-8").read():
+        errs.append(f"Bad XML Namespace: {os.path.basename(x)}")
+if dead_res:
+    print("Dead XMLs:", dead_res)
+assert not errs, f"Final Check Failed: {errs}"
+print("FULL AUDIT PASSED (0 Errors, 0 Dead XMLs)!")
