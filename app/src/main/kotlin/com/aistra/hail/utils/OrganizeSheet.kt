@@ -179,6 +179,49 @@ object OrganizeSheet {
             }
         }
         rebuild()
+        val sysCard = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL; background = GradientDrawable().apply { setColor(bgCard); cornerRadius = 18.dp().toFloat() }
+            setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp()); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8.dp() }
+        }
+        sysCard.addView(TextView(activity).apply { text = "系统快捷方式与磁贴"; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); setPadding(0, 0, 0, 10.dp()) })
+        val tileEntries = activity.resources.getStringArray(R.array.tile_action_entries)
+        val tileVals = HailData.TILE_ACTION_VALUES
+        val dynEntries = activity.resources.getStringArray(R.array.dynamic_shortcut_entries)
+        val dynVals = HailData.DYNAMIC_SHORTCUT_ACTIONS
+        val sysItems = listOf(
+            "通知栏磁贴行为（${tileEntries.getOrElse(tileVals.indexOf(HailData.tileAction)) { "默认" }}）" to {
+                ActionSheet.showList(activity, activity.getString(R.string.tile_action), tileEntries.mapIndexed { idx, name -> name to { androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity).edit().putString(HailData.TILE_ACTION, tileVals[idx]).apply(); dialog.dismiss(); HUI.showToast("已设为：$name") } })
+            },
+            "添加到主屏幕（全局/分组桌面图标）" to {
+                val pinEntries = activity.resources.getStringArray(R.array.pin_shortcut_entries)
+                ActionSheet.showList(activity, activity.getString(R.string.action_add_pin_shortcut), pinEntries.mapIndexed { w, label -> label to {
+                    when (w) {
+                        0, 1 -> ActionSheet.showList(activity, label, HailData.tags.map { (tName, _) -> tName to {
+                            val act = if (w == 0) com.aistra.hail.app.HailApi.ACTION_FREEZE_TAG else com.aistra.hail.app.HailApi.ACTION_UNFREEZE_TAG
+                            val ic = if (w == 0) R.drawable.ic_round_frozen_shortcut else R.drawable.ic_round_unfrozen_shortcut
+                            HShortcuts.addPinShortcut(androidx.appcompat.content.res.AppCompatResources.getDrawable(activity, ic)!!, act + tName, tName, com.aistra.hail.app.HailApi.getIntentForTag(act, tName))
+                        } })
+                        2 -> HShortcuts.addPinShortcut(androidx.appcompat.content.res.AppCompatResources.getDrawable(activity, R.drawable.ic_round_frozen_shortcut)!!, com.aistra.hail.app.HailApi.ACTION_FREEZE_ALL, activity.getString(R.string.action_freeze_all), android.content.Intent(com.aistra.hail.app.HailApi.ACTION_FREEZE_ALL))
+                        3 -> HShortcuts.addPinShortcut(androidx.appcompat.content.res.AppCompatResources.getDrawable(activity, R.drawable.ic_round_unfrozen_shortcut)!!, com.aistra.hail.app.HailApi.ACTION_UNFREEZE_ALL, activity.getString(R.string.action_unfreeze_all), android.content.Intent(com.aistra.hail.app.HailApi.ACTION_UNFREEZE_ALL))
+                        4 -> HShortcuts.addPinShortcut(androidx.appcompat.content.res.AppCompatResources.getDrawable(activity, R.drawable.ic_round_frozen_shortcut)!!, com.aistra.hail.app.HailApi.ACTION_FREEZE_NON_WHITELISTED, activity.getString(R.string.action_freeze_non_whitelisted), android.content.Intent(com.aistra.hail.app.HailApi.ACTION_FREEZE_NON_WHITELISTED))
+                        5 -> HShortcuts.addPinShortcut(androidx.appcompat.content.res.AppCompatResources.getDrawable(activity, R.drawable.ic_outline_lock_shortcut)!!, com.aistra.hail.app.HailApi.ACTION_LOCK, activity.getString(R.string.action_lock), android.content.Intent(com.aistra.hail.app.HailApi.ACTION_LOCK))
+                        6 -> HShortcuts.addPinShortcut(androidx.appcompat.content.res.AppCompatResources.getDrawable(activity, R.drawable.ic_outline_lock_shortcut)!!, com.aistra.hail.app.HailApi.ACTION_LOCK_FREEZE, activity.getString(R.string.action_lock_freeze), android.content.Intent(com.aistra.hail.app.HailApi.ACTION_LOCK_FREEZE))
+                    }
+                } })
+            },
+            "长按桌面图标快捷方式（${dynEntries.getOrElse(dynVals.indexOf(HailData.dynamicShortcutAction)) { "无" }}）" to {
+                ActionSheet.showList(activity, activity.getString(R.string.dynamic_shortcut_action), dynEntries.mapIndexed { idx, name -> name to { androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity).edit().putString(HailData.DYNAMIC_SHORTCUT_ACTION, dynVals[idx]).apply(); HShortcuts.removeAllDynamicShortcuts(); HShortcuts.addDynamicShortcutAction(dynVals[idx]); dialog.dismiss(); HUI.showToast("已设为：$name") } })
+            },
+            "清除动态快捷方式" to { HShortcuts.removeAllDynamicShortcuts(); HUI.showToast("已清除动态快捷方式") }
+        )
+        sysItems.forEachIndexed { idx, (title, act) ->
+            sysCard.addView(TextView(activity).apply {
+                text = "$title  ›"; textSize = 13.5f; setTextColor(onSurfaceVar)
+                setPadding(4.dp(), 10.dp(), 4.dp(), if (idx == sysItems.lastIndex) 2.dp() else 10.dp())
+                setOnClickListener { act() }
+            })
+        }
+        contentCol.addView(sysCard)
         root.addView(ScrollView(activity).apply { addView(contentCol) })
         dialog.setContentView(root)
         dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED

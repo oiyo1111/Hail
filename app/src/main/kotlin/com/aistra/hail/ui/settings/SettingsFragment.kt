@@ -107,11 +107,6 @@ class SettingsFragment : MainFragment(), MenuProvider {
             }
             horizontalDivider()
 
-            preferenceCategory(key = "cat_integration", title = { Text(text = "系统集成与快捷方式") })
-            listPreference(key = HailData.TILE_ACTION, defaultValue = HailData.tileAction, values = HailData.TILE_ACTION_VALUES, entriesId = R.array.tile_action_entries, titleId = R.string.tile_action, icon = Icons.Outlined.Settings)
-            preference(key = "add_pin_shortcut", title = { Text(text = stringResource(R.string.action_add_pin_shortcut)) }, icon = { Icon(imageVector = Icons.AutoMirrored.Outlined.Send, contentDescription = null) }, onClick = ::addPinShortcut)
-            listPreference(key = HailData.DYNAMIC_SHORTCUT_ACTION, defaultValue = HailData.ACTION_NONE, onValueChange = { _, action -> HShortcuts.removeAllDynamicShortcuts(); HShortcuts.addDynamicShortcutAction(action); true }, values = HailData.DYNAMIC_SHORTCUT_ACTIONS, entriesId = R.array.dynamic_shortcut_entries, titleId = R.string.dynamic_shortcut_action, icon = Icons.Outlined.Share)
-            preference(key = "clear_dynamic_shortcuts", title = { Text(text = stringResource(R.string.action_clear_dynamic_shortcuts)) }, icon = { Icon(imageVector = Icons.Outlined.Delete, contentDescription = null) }, onClick = ::resetDynamicShortcuts)
             preference(key = "about_entry", title = { Text(text = stringResource(R.string.title_about)) }, summary = { Text(text = "查看版本信息与项目说明") }, icon = { Icon(imageVector = Icons.Outlined.Info, contentDescription = null) }, onClick = { androidx.navigation.fragment.NavHostFragment.findNavController(this@SettingsFragment).navigate(R.id.nav_about) })
         }
     }
@@ -420,9 +415,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
 
     override fun onMenuItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            R.id.action_terminal -> showTerminalDialog()
             R.id.action_remove_owner -> (requireActivity() as MainActivity).ownerRemoveDialog()
-            R.id.action_about -> androidx.navigation.fragment.NavHostFragment.findNavController(this).navigate(R.id.nav_about)
             R.id.action_help -> com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
                 .setTitle("冰镇 (IceSeal) 功能速查与使用指导")
                 .setMessage("• 底部悬浮 Dock 五键操作\n  - 四宫格：打开「应用探查」抽屉；长按快速切换分组\n  - 搜索：全局应用名 / 包名 / 拼音 / 九宫格秒搜\n  - 中心大雪花：一键冻结未白名单应用（带撤销）；长按冻结当前分组\n  - 多选：进入批量勾选模式（支持批量分组 / 冻结 / 反选）\n  - 滑块：打开「更多操作」控制台（工作模式、统计、导入导出、设置）\n\n• 智能临时启用与零驻留防误触\n  - 长按应用图标：可设「熄屏自动冻回」或「15 / 30 分钟后自动冻回」\n  - 临时中应用带 ⏳ 角标，再次长按可 +15 分钟续期或立即冻回\n  - 熄屏瞬间自动捕获关联唤醒的受管应用一并冻回\n\n• 分组与整理工作台\n  - 多选模式下按住图标拖动，可直接拖拽归入顶部对应分组标签\n  - 「更多操作 → 分组整理」支持新建/排序/改名分组及创建桌面悬浮快捷方式")
@@ -439,11 +432,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
 
     override fun onPrepareMenu(menu: Menu) {
         super.onPrepareMenu(menu)
-        if (HailData.workingMode.startsWith(HailData.SU) || HailData.workingMode.startsWith(
-                HailData.SHIZUKU
-            )
-        ) menu.findItem(R.id.action_terminal).isVisible = true
-        else if (HPolicy.isDeviceOwnerActive) menu.findItem(R.id.action_remove_owner).isVisible = true
+        if (HPolicy.isDeviceOwnerActive) menu.findItem(R.id.action_remove_owner).isVisible = true
     }
 
     private fun showTerminalDialog() {

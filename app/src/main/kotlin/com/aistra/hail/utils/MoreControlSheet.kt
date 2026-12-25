@@ -85,6 +85,33 @@ object MoreControlSheet {
         })
         modeCard.addView(modeInfo)
         modeCard.addView(TextView(activity).apply { text = "高级功能 ›"; textSize = 13f; setTextColor(primary) })
+        val canTerm = HailData.workingMode.startsWith(HailData.SU) || HailData.workingMode.startsWith(HailData.SHIZUKU)
+        if (canTerm) {
+            modeCard.addView(TextView(activity).apply {
+                text = ">_ 终端"; textSize = 12.5f; setTypeface(null, Typeface.BOLD); setTextColor(primary)
+                background = GradientDrawable().apply { setColor(bgSurface); cornerRadius = 10.dp().toFloat() }
+                setPadding(10.dp(), 6.dp(), 10.dp(), 6.dp())
+                layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginStart = 8.dp() }
+                setOnClickListener {
+                    dialog.dismiss()
+                    val input = android.widget.EditText(activity).apply { hint = activity.getString(R.string.command); setSingleLine() }
+                    val box = LinearLayout(activity).apply { setPadding(20.dp(), 8.dp(), 20.dp(), 0); addView(input) }
+                    com.google.android.material.dialog.MaterialAlertDialogBuilder(activity).setTitle(R.string.action_terminal).setView(box)
+                        .setPositiveButton(android.R.string.ok) { _, _ ->
+                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                                val res = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AppManager.execute(input.text.toString()) }
+                                if (res.first != 0 || !res.second.isNullOrBlank()) {
+                                    val msg = res.second ?: ""
+                                    com.google.android.material.dialog.MaterialAlertDialogBuilder(activity).apply {
+                                        if (res.first != 0) setTitle(activity.getString(R.string.operation_failed, res.first.toString()))
+                                        if (msg.isNotBlank()) { setMessage(msg); setNeutralButton(android.R.string.copy) { _, _ -> HUI.copyText(msg) } }
+                                    }.setPositiveButton(android.R.string.ok, null).show()
+                                }
+                            }
+                        }.setNegativeButton(android.R.string.cancel, null).show()
+                }
+            })
+        }
         root.addView(modeCard)
 
         fun activeHome(): HomeFragment? = (activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)?.childFragmentManager?.fragments?.firstOrNull { it is HomeFragment } as? HomeFragment
