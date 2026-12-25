@@ -124,8 +124,9 @@ class PagerAdapter(
                         })
                     }
                 }
-                when {
-                    isSelected -> setTextColor(
+                holder.itemView.findViewById<TextView>(R.id.app_name)?.apply {
+                    when {
+                        isSelected -> setTextColor(
                         MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary)
                     )
 
@@ -135,7 +136,8 @@ class PagerAdapter(
 
                     else -> setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
                 }
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, HailData.homeFontSize)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, HailData.homeFontSize)
+                }
             }
         }
     }
