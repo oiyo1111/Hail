@@ -71,8 +71,27 @@ object MoreControlSheet {
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 18.dp() }
             setOnClickListener {
                 dialog.dismiss()
-                val navHost = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
-                navHost?.navController?.navigate(R.id.nav_settings)
+                val cur = HailData.workingMode
+                val modes = listOf(
+                    "Shizuku - 停用（推荐 / 无线ADB免Root）" to HailData.MODE_SHIZUKU_DISABLE,
+                    "Root - 停用（需超级用户权限）" to HailData.MODE_SU_DISABLE,
+                    "Dhizuku - 隐藏（需激活 Dhizuku）" to HailData.MODE_DHIZUKU_HIDE,
+                    "设备所有者 - 隐藏（需电脑 ADB）" to HailData.MODE_OWNER_HIDE,
+                    "更多完整模式（前往设置）…" to "OPEN_SETTINGS"
+                )
+                val items = modes.map { (title, mVal) ->
+                    val prefix = if (cur == mVal) "✓ " else ""
+                    (prefix + title) to {
+                        if (mVal == "OPEN_SETTINGS") {
+                            val navHost = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
+                            runCatching { navHost?.navController?.navigate(R.id.nav_settings) }
+                        } else {
+                            HailData.setWorkingMode(mVal)
+                            HUI.showToast("已切换工作模式")
+                        }
+                    }
+                }
+                ActionSheet.showList(activity, "切换工作模式", items)
             }
         }
         modeCard.addView(ImageView(activity).apply {

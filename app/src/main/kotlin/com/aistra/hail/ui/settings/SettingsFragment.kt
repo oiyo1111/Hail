@@ -80,51 +80,16 @@ class SettingsFragment : MainFragment(), MenuProvider {
     private fun SettingsScreen() {
         val autoFreezeAfterLock = rememberPreferenceState(HailData.AUTO_FREEZE_AFTER_LOCK, false)
         LazyColumn(modifier = Modifier.fillMaxSize()) {
-            item(key = HailData.WORKING_MODE, contentType = "WorkingModePreference") {
-                val modeState = rememberPreferenceState(HailData.WORKING_MODE, HailData.MODE_DEFAULT)
-                val quickModes = listOf(
-                    "Shizuku - 停用（推荐 / 无线ADB免Root）" to HailData.MODE_SHIZUKU_DISABLE,
-                    "Root - 停用（需超级用户权限）" to HailData.MODE_SU_DISABLE,
-                    "Dhizuku - 隐藏（需激活 Dhizuku）" to HailData.MODE_DHIZUKU_HIDE,
-                    "设备所有者 - 隐藏（需电脑 ADB 激活）" to HailData.MODE_OWNER_HIDE
-                )
-                Preference(
-                    title = { Text(text = stringResource(R.string.working_mode)) },
-                    summary = {
-                        val cur = modeState.value
-                        val label = quickModes.find { it.second == cur }?.first
-                            ?: cur.toEntry(HailData.WORKING_MODE_VALUES, R.array.working_mode_entries)
-                        Text(text = label)
-                    },
-                    icon = { Icon(imageVector = Icons.Outlined.Adb, contentDescription = null) },
-                    onClick = {
-                        val cur = modeState.value
-                        val sheetItems = quickModes.map { (title, mVal) ->
-                            val prefix = if (cur == mVal) "✓ " else ""
-                            (prefix + title) to {
-                                if (onWorkingModeChange(modeState, mVal)) {
-                                    modeState.value = mVal
-                                    HUI.showToast("已切换工作模式")
-                                }
-                            }
-                        }.toMutableList()
-                        sheetItems.add("更多高级模式…" to {
-                            val entries = resources.getStringArray(R.array.working_mode_entries)
-                            val allItems = HailData.WORKING_MODE_VALUES.mapIndexed { idx, mVal ->
-                                val prefix = if (cur == mVal) "✓ " else ""
-                                (prefix + entries[idx]) to {
-                                    if (onWorkingModeChange(modeState, mVal)) {
-                                        modeState.value = mVal
-                                        HUI.showToast("已切换工作模式")
-                                    }
-                                }
-                            }
-                            com.aistra.hail.utils.ActionSheet.showList(requireActivity(), getString(R.string.working_mode), allItems)
-                        })
-                        com.aistra.hail.utils.ActionSheet.showList(requireActivity(), getString(R.string.working_mode), sheetItems)
-                    }
-                )
-            }
+            listPreference(
+                key = HailData.WORKING_MODE,
+                defaultValue = HailData.MODE_DEFAULT,
+                onValueChange = ::onWorkingModeChange,
+                values = HailData.WORKING_MODE_VALUES,
+                entriesId = R.array.working_mode_entries,
+                titleId = R.string.working_mode,
+                icon = Icons.Outlined.Adb,
+                type = ListPreferenceType.ALERT_DIALOG
+            )
             switchPreference(
                 key = HailData.BIOMETRIC_LOGIN,
                 defaultValue = false,

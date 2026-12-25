@@ -298,7 +298,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         val lp = android.widget.FrameLayout.LayoutParams(
             android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
             android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-            android.view.Gravity.BOTTOM or android.view.Gravity.START
+            android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
         ).apply {
             setMargins((16 * dp).toInt(), 0, (16 * dp).toInt(), (20 * dp).toInt())
         }
@@ -316,6 +316,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             val bar = ensureMultiSelectBar()
             val showBar = multiselect && selectedList.isNotEmpty()
             bar.isVisible = showBar
+            activity.findViewById<android.view.View>(R.id.floating_dock)?.isVisible = !showBar
         }
     }
 
