@@ -97,18 +97,29 @@ object MoreControlSheet {
                 setOnClickListener {
                     dialog.dismiss()
                     val input = android.widget.EditText(activity).apply { hint = activity.getString(R.string.command); setSingleLine() }
-                    val box = LinearLayout(activity).apply { setPadding(20.dp(), 8.dp(), 20.dp(), 0); addView(input) }
+                    val presets = listOf("编译优化" to "cmd package bg-dexopt-job", "清理缓存" to "pm trim-caches 999G", "已禁列表" to "pm list packages -d", "电池状态" to "dumpsys battery", "进程内存" to "dumpsys meminfo")
+                    val chipRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 0, 0, 8.dp()) }
+                    presets.forEach { (label, cmd) ->
+                        chipRow.addView(TextView(activity).apply {
+                            text = label; textSize = 12f; setTextColor(primary)
+                            background = GradientDrawable().apply { setColor(bgCard); cornerRadius = 12.dp().toFloat() }
+                            setPadding(10.dp(), 5.dp(), 10.dp(), 5.dp())
+                            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = 6.dp() }
+                            setOnClickListener { input.setText(cmd); input.setSelection(cmd.length) }
+                        })
+                    }
+                    val scrollChips = android.widget.HorizontalScrollView(activity).apply { isHorizontalScrollBarEnabled = false; addView(chipRow) }
+                    val box = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(20.dp(), 10.dp(), 20.dp(), 0); addView(scrollChips); addView(input) }
                     com.google.android.material.dialog.MaterialAlertDialogBuilder(activity).setTitle(R.string.action_terminal).setView(box)
                         .setPositiveButton(android.R.string.ok) { _, _ ->
-                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
-                                val res = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AppManager.execute(input.text.toString()) }
-                                if (res.first != 0 || !res.second.isNullOrBlank()) {
-                                    val msg = res.second ?: ""
-                                    com.google.android.material.dialog.MaterialAlertDialogBuilder(activity).apply {
-                                        if (res.first != 0) setTitle(activity.getString(R.string.operation_failed, res.first.toString()))
-                                        if (msg.isNotBlank()) { setMessage(msg); setNeutralButton(android.R.string.copy) { _, _ -> HUI.copyText(msg) } }
-                                    }.setPositiveButton(android.R.string.ok, null).show()
-                                }
+                            val cmdStr = input.text.toString().trim()
+                            if (cmdStr.isNotEmpty()) kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+                                val res = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AppManager.execute(cmdStr) }
+                                val msg = res.second?.trim().orEmpty().ifEmpty { if (res.first == 0) "执行成功 (Exit 0)" else "" }
+                                com.google.android.material.dialog.MaterialAlertDialogBuilder(activity).apply {
+                                    setTitle(if (res.first == 0) "执行完成" else activity.getString(R.string.operation_failed, res.first.toString()))
+                                    if (msg.isNotBlank()) { setMessage(msg); setNeutralButton(android.R.string.copy) { _, _ -> HUI.copyText(msg) } }
+                                }.setPositiveButton(android.R.string.ok, null).show()
                             }
                         }.setNegativeButton(android.R.string.cancel, null).show()
                 }
