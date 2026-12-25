@@ -766,7 +766,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         val isGlobalPool = false
         menu.findItem(R.id.action_freeze_current)?.isVisible = !isGlobalPool
         menu.findItem(R.id.action_freeze_all)?.isVisible = !isGlobalPool
-        menu.findItem(R.id.action_freeze_non_whitelisted)?.isVisible = !isGlobalPool
     }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
