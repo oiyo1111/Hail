@@ -292,7 +292,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             }
         }
         val btnClose = com.google.android.material.button.MaterialButton(
-            ctx, null, com.google.android.material.R.attr.borderlessButtonStyle
+            ctx, null, androidx.appcompat.R.attr.borderlessButtonStyle
         ).apply {
             text = "✕"
             minWidth = 0
