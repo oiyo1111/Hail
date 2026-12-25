@@ -791,6 +791,15 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         menu.findItem(R.id.action_multiselect).updateIcon()
     }
 
+    fun toggleMultiSelectFromDock() {
+        if (multiselect) deselect()
+        else if (pagerAdapter.currentList.isNotEmpty()) {
+            multiselect = true
+            pagerAdapter.currentList.firstOrNull()?.let { selectedList.add(it); pagerAdapter.notifyItemChanged(0) }
+            updateBarTitle()
+        }
+    }
+
     fun resetViewToTop() {
         if (_binding != null) { binding.recyclerView.smoothScrollToPosition(0); updateCurrentList(); updateBarTitle() }
     }

@@ -1,0 +1,187 @@
+package com.aistra.hail.utils
+
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.view.setPadding
+import androidx.navigation.fragment.NavHostFragment
+import com.aistra.hail.R
+import com.aistra.hail.app.AppManager
+import com.aistra.hail.app.BackupManager
+import com.aistra.hail.app.HailData
+import com.aistra.hail.ui.home.HomeFragment
+import com.aistra.hail.ui.home.PagerFragment
+import com.aistra.hail.ui.main.MainActivity
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.color.MaterialColors
+import com.rosan.dhizuku.api.Dhizuku
+import rikka.shizuku.Shizuku
+
+object MoreControlSheet {
+    fun show(activity: MainActivity) {
+        val dialog = BottomSheetDialog(activity)
+        val dp = activity.resources.displayMetrics.density
+        fun Int.dp() = (this * dp + 0.5f).toInt()
+        val bgSurface = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorSurfaceContainerLow, Color.WHITE)
+        val bgCard = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorSurfaceContainer, 0xFFF2F3F5.toInt())
+        val onSurface = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+        val onSurfaceVar = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY)
+        val primary = MaterialColors.getColor(activity, androidx.appcompat.R.attr.colorPrimary, 0xFF1976D2.toInt())
+        fun cardBg(rDp: Int = 18) = GradientDrawable().apply { setColor(bgCard); cornerRadius = rDp.dp().toFloat() }
+        val root = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(20.dp(), 12.dp(), 20.dp(), 24.dp())
+            background = GradientDrawable().apply {
+                setColor(bgSurface)
+                val r = 26.dp().toFloat()
+                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+            }
+        }
+        root.addView(View(activity).apply {
+            background = GradientDrawable().apply { setColor(onSurfaceVar); alpha = 80; cornerRadius = 2.dp().toFloat() }
+            layoutParams = LinearLayout.LayoutParams(36.dp(), 4.dp()).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = 14.dp() }
+        })
+        val header = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 16.dp() }
+        }
+        header.addView(TextView(activity).apply {
+            text = "更多操作"; textSize = 20f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        })
+        header.addView(TextView(activity).apply {
+            text = "✕"; textSize = 18f; gravity = Gravity.CENTER; setTextColor(onSurfaceVar)
+            layoutParams = LinearLayout.LayoutParams(36.dp(), 36.dp())
+            setOnClickListener { dialog.dismiss() }
+        })
+        root.addView(header)
+        val (modeTitle, isConnected) = resolveWorkingModeStatus()
+        val modeCard = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = cardBg(18); setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp())
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 18.dp() }
+            setOnClickListener {
+                dialog.dismiss()
+                val navHost = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
+                navHost?.navController?.navigate(R.id.nav_settings)
+            }
+        }
+        modeCard.addView(ImageView(activity).apply {
+            setImageResource(R.drawable.ic_outline_shield); imageTintList = ColorStateList.valueOf(onSurface)
+            layoutParams = LinearLayout.LayoutParams(24.dp(), 24.dp()).apply { marginEnd = 14.dp() }
+        })
+        val modeInfo = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        modeInfo.addView(TextView(activity).apply { text = modeTitle; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface) })
+        modeInfo.addView(TextView(activity).apply {
+            text = if (isConnected) "● 已连接" else "● 未激活 / 点击配置"
+            textSize = 12f; setTextColor(if (isConnected) 0xFF10B981.toInt() else onSurfaceVar); setPadding(0, 2.dp(), 0, 0)
+        })
+        modeCard.addView(modeInfo)
+        modeCard.addView(TextView(activity).apply { text = "高级功能 ›"; textSize = 13f; setTextColor(primary) })
+        root.addView(modeCard)
+
+        val countRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12.dp() }
+        }
+        countRow.addView(TextView(activity).apply { text = "全部受管应用"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+        countRow.addView(TextView(activity).apply { text = "${HailData.checkedList.size} 个应用"; textSize = 13f; setTextColor(onSurfaceVar) })
+        root.addView(countRow)
+
+        fun activeHome(): HomeFragment? {
+            val navHost = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
+            return navHost?.childFragmentManager?.fragments?.firstOrNull { it is HomeFragment } as? HomeFragment
+        }
+        fun activePager(): PagerFragment? = activeHome()?.childFragmentManager?.fragments?.firstOrNull { it.isVisible } as? PagerFragment
+
+        val actionRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14.dp() }
+        }
+        fun bigActionBtn(label: String, iconRes: Int, marginEndDp: Int, onClick: () -> Unit): LinearLayout = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; background = cardBg(18); setPadding(12.dp(), 18.dp(), 12.dp(), 18.dp())
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = marginEndDp.dp() }
+            addView(ImageView(activity).apply { setImageResource(iconRes); imageTintList = ColorStateList.valueOf(onSurface); layoutParams = LinearLayout.LayoutParams(22.dp(), 22.dp()).apply { marginEnd = 8.dp() } })
+            addView(TextView(activity).apply { text = label; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface) })
+            setOnClickListener { dialog.dismiss(); onClick() }
+        }
+        actionRow.addView(bigActionBtn("全部冻结", R.drawable.ic_round_frozen, 6) {
+            activePager()?.triggerFreezeAction(false) ?: AppManager.setListFrozen(true, *HailData.checkedList.filterNot { it.whitelisted || AppManager.isAppFrozen(it.packageName) }.toTypedArray())?.let { HUI.showToast(R.string.msg_freeze, it) }
+        })
+        actionRow.addView(bigActionBtn("全部解冻", R.drawable.ic_round_unfrozen, 0) {
+            AppManager.setListFrozen(false, *HailData.checkedList.filter { AppManager.isAppFrozen(it.packageName) }.toTypedArray())?.let { HUI.showToast(R.string.msg_unfreeze, count = it) }
+        })
+        root.addView(actionRow)
+        val triCard = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; background = cardBg(18); setPadding(8.dp(), 16.dp(), 8.dp(), 16.dp())
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14.dp() }
+        }
+        fun triCell(label: String, iconRes: Int, onClick: () -> Unit): LinearLayout = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            addView(ImageView(activity).apply { setImageResource(iconRes); imageTintList = ColorStateList.valueOf(onSurface); layoutParams = LinearLayout.LayoutParams(24.dp(), 24.dp()).apply { bottomMargin = 6.dp() } })
+            addView(TextView(activity).apply { text = label; textSize = 13f; setTextColor(onSurface) })
+            setOnClickListener { dialog.dismiss(); onClick() }
+        }
+        triCard.addView(triCell("整理冰柜", R.drawable.ic_dock_grid) { activeHome()?.showQuickTabSwitcher() })
+        triCard.addView(triCell("导入", R.drawable.ic_outline_download) {
+            BackupManager.importFromDownloads(activity).fold(
+                onSuccess = { cnt -> HUI.showToast("已恢复 $cnt 个应用及分组") },
+                onFailure = { e -> HUI.showToast("导入失败: ${e.message}") }
+            )
+        })
+        triCard.addView(triCell("导出", R.drawable.ic_outline_upload) {
+            BackupManager.exportToDownloads(activity).fold(
+                onSuccess = { path -> HUI.showToast("已导出至 $path") },
+                onFailure = { e -> HUI.showToast("导出失败: ${e.message}") }
+            )
+        })
+        root.addView(triCard)
+
+        val settingsCard = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = cardBg(18); setPadding(16.dp(), 16.dp(), 16.dp(), 16.dp())
+            addView(ImageView(activity).apply { setImageResource(R.drawable.ic_dock_sliders); imageTintList = ColorStateList.valueOf(onSurface); layoutParams = LinearLayout.LayoutParams(22.dp(), 22.dp()).apply { marginEnd = 12.dp() } })
+            addView(TextView(activity).apply { text = "设置"; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+            addView(TextView(activity).apply { text = "›"; textSize = 18f; setTextColor(onSurfaceVar) })
+            setOnClickListener {
+                dialog.dismiss()
+                val navHost = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
+                navHost?.navController?.navigate(R.id.nav_settings)
+            }
+        }
+        root.addView(settingsCard)
+
+        dialog.setContentView(root)
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dialog.behavior.skipCollapsed = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            dialog.window?.attributes?.blurBehindRadius = 24
+        }
+        dialog.show()
+    }
+
+    private fun resolveWorkingModeStatus(): Pair<String, Boolean> {
+        val m = HailData.workingMode
+        return when {
+            m.startsWith(HailData.SHIZUKU) -> {
+                val ok = runCatching { !Shizuku.isPreV11() && Shizuku.pingBinder() }.getOrDefault(false)
+                val sub = when (m) { HailData.MODE_SHIZUKU_HIDE -> "隐藏"; HailData.MODE_SHIZUKU_SUSPEND -> "暂停"; else -> "停用" }
+                "Shizuku · $sub" to ok
+            }
+            m.startsWith(HailData.SU) -> "Root · 超级用户" to HShell.checkSU
+            m.startsWith(HailData.DHIZUKU) -> "Dhizuku · 设备管理" to runCatching { Dhizuku.isPermissionGranted() }.getOrDefault(false)
+            m.startsWith(HailData.OWNER) -> "设备所有者" to HPolicy.isDeviceOwnerActive
+            else -> "未配置工作模式" to false
+        }
+    }
+}

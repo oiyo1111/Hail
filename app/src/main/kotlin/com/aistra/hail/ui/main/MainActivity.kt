@@ -1,7 +1,9 @@
 package com.aistra.hail.ui.main
 
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.Menu
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
@@ -16,13 +18,14 @@ import androidx.navigation.NavDestination
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.AppBarConfiguration
 import androidx.navigation.ui.setupActionBarWithNavController
-import androidx.navigation.ui.setupWithNavController
 import com.aistra.hail.R
+import com.aistra.hail.app.AppManager
 import com.aistra.hail.app.HailData
 import com.aistra.hail.databinding.ActivityMainBinding
 import com.aistra.hail.extensions.*
-import com.aistra.hail.utils.HPolicy
-import com.aistra.hail.utils.HUI
+import com.aistra.hail.ui.home.HomeFragment
+import com.aistra.hail.ui.home.PagerFragment
+import com.aistra.hail.utils.*
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
@@ -30,6 +33,7 @@ import com.google.android.material.floatingactionbutton.ExtendedFloatingActionBu
 class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedListener {
     lateinit var fab: ExtendedFloatingActionButton
     lateinit var appbar: AppBarLayout
+    private var floatingDockView: View? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,7 +52,6 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
                     HUI.showToast(errString)
                     finishAndRemoveTask()
                 }
-
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     super.onAuthenticationSucceeded(result)
                     binding.root.isVisible = true
@@ -65,6 +68,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         setSupportActionBar(appBarMain.toolbar)
         fab = appBarMain.fab
         appbar = appBarMain.appBarLayout
+        floatingDockView = floatingDock
 
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         val navController = navHostFragment.navController
@@ -73,44 +77,53 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
             R.id.nav_home, R.id.nav_apps, R.id.nav_settings, R.id.nav_about
         ).build()
         setupActionBarWithNavController(navController, appBarConfiguration)
-        bottomNav?.setupWithNavController(navController)
-        fun homeFrag() = navHostFragment.childFragmentManager.fragments.firstOrNull { it is com.aistra.hail.ui.home.HomeFragment } as? com.aistra.hail.ui.home.HomeFragment
-        fun pagerFrag() = homeFrag()?.childFragmentManager?.fragments?.firstOrNull { it.isVisible } as? com.aistra.hail.ui.home.PagerFragment
-        bottomNav?.setOnItemSelectedListener { item ->
-            if (item.itemId == R.id.nav_freeze) {
-                bottomNav?.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-                pagerFrag()?.triggerFreezeAction(false) ?: com.aistra.hail.app.AppManager.setListFrozen(
-                    true, *HailData.checkedList.filterNot { it.whitelisted || com.aistra.hail.app.AppManager.isAppFrozen(it.packageName) }.toTypedArray()
-                )?.let { HUI.showToast(R.string.msg_freeze, it) }
-                false
-            } else androidx.navigation.ui.NavigationUI.onNavDestinationSelected(item, navController)
+
+        fun homeFrag() = navHostFragment.childFragmentManager.fragments.firstOrNull { it is HomeFragment } as? HomeFragment
+        fun pagerFrag() = homeFrag()?.childFragmentManager?.fragments?.firstOrNull { it.isVisible } as? PagerFragment
+
+        dockApps.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            navController.navigate(R.id.nav_apps)
         }
-        bottomNav?.setOnItemReselectedListener { if (it.itemId == R.id.nav_home) homeFrag()?.scrollToTopAndReset() }
-        bottomNav?.post {
-            bottomNav?.findViewById<android.view.View>(R.id.nav_home)?.setOnLongClickListener { v ->
-                if (navController.currentDestination?.id == R.id.nav_home) { v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); homeFrag()?.showQuickTabSwitcher(); true } else false
-            }
-            bottomNav?.findViewById<android.view.View>(R.id.nav_freeze)?.setOnLongClickListener { v ->
-                v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-                pagerFrag()?.triggerFreezeAction(true) ?: com.aistra.hail.utils.ActionSheet.showList(this@MainActivity, "快捷冻结操作", listOf(
-                    "冻结全部（非白名单）" to { com.aistra.hail.app.AppManager.setListFrozen(true, *HailData.checkedList.filterNot { it.whitelisted || com.aistra.hail.app.AppManager.isAppFrozen(it.packageName) }.toTypedArray())?.let { HUI.showToast(R.string.msg_freeze, it) } },
-                    "解冻全部应用" to { com.aistra.hail.app.AppManager.setListFrozen(false, *HailData.checkedList.filter { com.aistra.hail.app.AppManager.isAppFrozen(it.packageName) }.toTypedArray())?.let { HUI.showToast(R.string.msg_unfreeze, it) } }
-                ))
-                true
-            }
+        dockApps.setOnLongClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            homeFrag()?.showQuickTabSwitcher()
+            true
         }
-        navRail?.setupWithNavController(navController)
+        dockSearch.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            val searchItem = appBarMain.toolbar.menu?.findItem(R.id.action_search)
+            if (searchItem?.isActionViewExpanded == true) searchItem.collapseActionView()
+            else searchItem?.expandActionView()
+        }
+        dockFreeze.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            pagerFrag()?.triggerFreezeAction(false) ?: AppManager.setListFrozen(
+                true, *HailData.checkedList.filterNot { a -> a.whitelisted || AppManager.isAppFrozen(a.packageName) }.toTypedArray()
+            )?.let { cnt -> HUI.showToast(R.string.msg_freeze, cnt) }
+        }
+        dockFreeze.setOnLongClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            pagerFrag()?.triggerFreezeAction(true)
+            true
+        }
+        dockSelect.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            pagerFrag()?.toggleMultiSelectFromDock()
+        }
+        dockMore.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            MoreControlSheet.show(this@MainActivity)
+        }
+
         if (HailData.workingMode == HailData.MODE_DEFAULT && supportFragmentManager.findFragmentByTag("onboarding") == null) {
             OnboardingDialogFragment().show(supportFragmentManager, "onboarding")
         }
 
         val isRtl = isRtl
         val isLandscape = isLandscape
-        appBarMain.appBarLayout.applyDefaultInsetter {
-            paddingRelative(isRtl, start = !isLandscape, end = true, top = true)
-        }
-        bottomNav?.applyDefaultInsetter { paddingRelative(isRtl, start = true, end = true, bottom = true) }
-        navRail?.applyDefaultInsetter { paddingRelative(isRtl, start = true, top = true, bottom = true) }
+        appBarMain.appBarLayout.applyDefaultInsetter { paddingRelative(isRtl, start = !isLandscape, end = true, top = true) }
+        floatingDock.applyDefaultInsetter { marginRelative(isRtl, bottom = true) }
         fab.applyDefaultInsetter { marginRelative(isRtl, end = true, bottom = isLandscape) }
     }
 
@@ -121,22 +134,12 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
 
     fun ownerRemoveDialog() {
         MaterialAlertDialogBuilder(this).setTitle(R.string.title_remove_owner).setMessage(R.string.msg_remove_owner)
-            .setPositiveButton(R.string.action_continue) { _, _ ->
-                HPolicy.setOrganizationName()
-                HPolicy.removeDeviceOwner()
-            }.setNegativeButton(android.R.string.cancel, null).show()
+            .setPositiveButton(R.string.action_continue) { _, _ -> HPolicy.setOrganizationName(); HPolicy.removeDeviceOwner() }
+            .setNegativeButton(android.R.string.cancel, null).show()
     }
 
-    /* override fun onStop() {
-        super.onStop()
-        if (HailData.biometricLogin) finishAndRemoveTask()
-    } */
-
-    override fun onDestinationChanged(
-        controller: NavController, destination: NavDestination, arguments: Bundle?
-    ) {
-        fab.tag = false
-        fab.hide()
-        fab.isVisible = false
+    override fun onDestinationChanged(controller: NavController, destination: NavDestination, arguments: Bundle?) {
+        fab.tag = false; fab.hide(); fab.isVisible = false
+        floatingDockView?.isVisible = destination.id == R.id.nav_home
     }
 }
