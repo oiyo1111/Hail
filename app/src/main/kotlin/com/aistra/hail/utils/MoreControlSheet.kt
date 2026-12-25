@@ -104,7 +104,7 @@ object MoreControlSheet {
             setTextColor(if (tempPkgs.isNotEmpty()) primary else onSurfaceVar)
             if (tempPkgs.isNotEmpty()) setOnClickListener {
                 dialog.dismiss()
-                val items = tempPkgs.map { p -> "${HailData.checkedList.find { it.packageName == p }?.name ?: p}（立即冻回）" to { HWork.cancelWork(p); HailData.removeTempUnfrozenPkg(p); AppManager.setAppFrozen(p, true); activePager()?.updateCurrentList(); HUI.showToast("已冻回") } } + ("全部立即冻回 (${tempPkgs.size} 个)" to { tempPkgs.forEach { p -> HWork.cancelWork(p); HailData.removeTempUnfrozenPkg(p); AppManager.setAppFrozen(p, true) }; activePager()?.updateCurrentList(); HUI.showToast("已全部冻回") })
+                val items = tempPkgs.map { p -> "${HailData.checkedList.find { it.packageName == p }?.name ?: p}（立即冻回）" to { com.aistra.hail.work.HWork.cancelWork(p); HailData.removeTempUnfrozenPkg(p); AppManager.setAppFrozen(p, true); activePager()?.updateCurrentList(); HUI.showToast("已冻回") } } + ("全部立即冻回 (${tempPkgs.size} 个)" to { tempPkgs.forEach { p -> com.aistra.hail.work.HWork.cancelWork(p); HailData.removeTempUnfrozenPkg(p); AppManager.setAppFrozen(p, true) }; activePager()?.updateCurrentList(); HUI.showToast("已全部冻回") })
                 ActionSheet.showList(activity, "临时运行中应用", items)
             }
         })
