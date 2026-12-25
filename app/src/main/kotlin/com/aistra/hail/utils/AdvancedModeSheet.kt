@@ -10,7 +10,6 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.navigation.fragment.NavHostFragment
 import com.aistra.hail.R
 import com.aistra.hail.app.HailData
 import com.aistra.hail.ui.main.MainActivity
@@ -75,14 +74,22 @@ object AdvancedModeSheet {
         header.addView(TextView(activity).apply { text = "✕"; textSize = 18f; gravity = Gravity.CENTER; setTextColor(onSurfaceVar); layoutParams = LinearLayout.LayoutParams(36.dp(), 36.dp()); setOnClickListener { dialog.dismiss() } })
         sheetRoot.addView(header)
         sheetRoot.addView(TextView(activity).apply { text = "自动化"; textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(primary); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8.dp() } })
+        val autoText = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
+        val autoTitle = TextView(activity).apply { text = "锁屏后自动冻结"; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface) }
+        val autoSub = TextView(activity).apply { text = if (HailData.autoFreezeAfterLock) "已开启 · 锁屏后自动冻结受管应用" else "已关闭 · 点击原位开启"; textSize = 12f; setTextColor(if (HailData.autoFreezeAfterLock) primary else onSurfaceVar); setPadding(0, 2.dp(), 0, 0) }
+        val autoBadge = TextView(activity).apply { text = if (HailData.autoFreezeAfterLock) "已开启" else "已关闭"; textSize = 12.5f; setTypeface(null, Typeface.BOLD); setTextColor(if (HailData.autoFreezeAfterLock) primary else onSurfaceVar) }
+        autoText.addView(autoTitle); autoText.addView(autoSub)
         val autoCard = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; background = GradientDrawable().apply { setColor(bgCard); cornerRadius = 18.dp().toFloat() }; setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp()); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 18.dp() }
-            setOnClickListener { dialog.dismiss(); val nh = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment; runCatching { nh?.navController?.navigate(R.id.nav_settings) } }
+            setOnClickListener {
+                val next = !HailData.autoFreezeAfterLock
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity).edit().putBoolean(HailData.AUTO_FREEZE_AFTER_LOCK, next).apply()
+                com.aistra.hail.HailApp.app.setAutoFreezeService(next)
+                autoSub.text = if (next) "已开启 · 锁屏后自动冻结受管应用" else "已关闭 · 点击原位开启"
+                autoSub.setTextColor(if (next) primary else onSurfaceVar); autoBadge.text = if (next) "已开启" else "已关闭"; autoBadge.setTextColor(if (next) primary else onSurfaceVar)
+            }
         }
-        val autoText = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
-        autoText.addView(TextView(activity).apply { text = "自动冻结设置"; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface) })
-        autoText.addView(TextView(activity).apply { text = if (HailData.autoFreezeAfterLock) "已开启熄屏自动冻结 · 点击调整" else "未开启熄屏自动冻结 · 点击设置"; textSize = 12f; setTextColor(onSurfaceVar); setPadding(0, 2.dp(), 0, 0) })
-        autoCard.addView(autoText); autoCard.addView(TextView(activity).apply { text = "›"; textSize = 18f; setTextColor(onSurfaceVar) })
+        autoCard.addView(autoText); autoCard.addView(autoBadge)
         sheetRoot.addView(autoCard)
         sheetRoot.addView(TextView(activity).apply { text = "工作模式"; textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(primary); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8.dp() } })
         val accordionBox = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }

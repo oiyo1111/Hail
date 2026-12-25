@@ -460,9 +460,9 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     private fun onMultiSelect() {
         val tid = tag?.second ?: HailData.TAG_DEFAULT
         val d = resources.displayMetrics.density; val dp = { v: Int -> (v * d).toInt() }
-        val cardBg = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorSurfaceContainerHigh, android.graphics.Color.DKGRAY)
-        val onSurf = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.WHITE)
-        val pri = MaterialColors.getColor(activity, androidx.appcompat.R.attr.colorPrimary)
+        val cardBg = MaterialColors.getColor(requireView(), com.google.android.material.R.attr.colorSurfaceContainerHigh, android.graphics.Color.DKGRAY)
+        val onSurf = MaterialColors.getColor(requireView(), com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.WHITE)
+        val pri = MaterialColors.getColor(requireView(), androidx.appcompat.R.attr.colorPrimary)
         com.aistra.hail.utils.ActionSheet.create(activity, getString(R.string.msg_selected, selectedList.size.toString())) { root, dialog ->
             fun pill(txt: String, col: Int, w: Float, mEnd: Int, act: () -> Unit) = android.widget.TextView(activity).apply {
                 text = txt; textSize = 14f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(col); gravity = android.view.Gravity.CENTER

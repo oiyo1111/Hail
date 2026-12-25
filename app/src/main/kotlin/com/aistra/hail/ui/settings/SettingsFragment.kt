@@ -80,6 +80,17 @@ class SettingsFragment : MainFragment(), MenuProvider {
     private fun SettingsScreen() {
         val autoFreezeAfterLock = rememberPreferenceState(HailData.AUTO_FREEZE_AFTER_LOCK, false)
         LazyColumn(modifier = Modifier.fillMaxSize()) {
+            preferenceCategory(key = "cat_freeze", title = { Text(text = "智能冻结策略") })
+            switchPreference(rememberState = { androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(HailData.defaultTempUnfreezeOnLaunch) } }, onValueChange = { state, value -> HailData.defaultTempUnfreezeOnLaunch = value; state.value = value; true }, titleId = R.string.temp_enable_on_launch, icon = Icons.Outlined.Refresh)
+            switchPreference(rememberState = { autoFreezeAfterLock }, onValueChange = { _, value -> app.setAutoFreezeService(value); true }, titleId = R.string.auto_freeze_after_lock, icon = Icons.Outlined.Lock)
+            if (autoFreezeAfterLock.value) {
+                sliderPreference(key = HailData.AUTO_FREEZE_DELAY, defaultValue = 0f, title = { Text(text = stringResource(R.string.auto_freeze_delay)) }, valueRange = 0f..30f, valueSteps = 29, icon = { Icon(imageVector = Icons.Outlined.DateRange, contentDescription = null) }, valueText = { Text(text = "%.0f".format(it)) })
+                switchPreference(key = HailData.SKIP_WHILE_CHARGING, defaultValue = false, titleId = R.string.skip_while_charging, icon = Icons.Outlined.CheckCircle)
+                switchPreference(key = HailData.SKIP_FOREGROUND_APP, defaultValue = false, onValueChange = { _, value -> if (value && !HSystem.checkOpUsageStats(requireContext())) { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); false } else true }, titleId = R.string.skip_foreground_app, icon = Icons.Outlined.AccountCircle)
+                switchPreference(key = HailData.SKIP_NOTIFYING_APP, defaultValue = false, onValueChange = { _, value -> val isGranted = NotificationManagerCompat.getEnabledListenerPackages(requireContext()).contains(requireContext().packageName); if (value && !isGranted) { app.setAutoFreezeServiceEnabled(true); startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); false } else true }, titleId = R.string.skip_notifying_app, icon = Icons.Outlined.Notifications)
+            }
+            horizontalDivider()
+
             preferenceCategory(key = "cat_security", title = { Text(text = "安全与模式") })
             listPreference(key = HailData.WORKING_MODE, defaultValue = HailData.MODE_DEFAULT, onValueChange = ::onWorkingModeChange, values = HailData.WORKING_MODE_VALUES, entriesId = R.array.working_mode_entries, titleId = R.string.working_mode, icon = Icons.Outlined.Build, type = ListPreferenceType.ALERT_DIALOG)
             switchPreference(key = HailData.BIOMETRIC_LOGIN, defaultValue = false, onValueChange = { _, value -> if (value) resetDynamicShortcuts(); true }, titleId = R.string.action_biometric, icon = Icons.Outlined.Lock)
@@ -94,17 +105,6 @@ class SettingsFragment : MainFragment(), MenuProvider {
             sliderPreference(key = HailData.HOME_FONT_SIZE, defaultValue = 14f, title = { Text(text = stringResource(R.string.home_font_size)) }, valueRange = 11f..16f, valueSteps = 4, icon = { Icon(imageVector = Icons.Outlined.Edit, contentDescription = null) }, valueText = { Text(text = "%.0f".format(it)) })
             switchPreference(key = HailData.FUZZY_SEARCH, defaultValue = false, titleId = R.string.fuzzy_search, icon = Icons.Outlined.Search)
             switchPreference(key = HailData.NINE_KEY_SEARCH, defaultValue = false, titleId = R.string.nine_key, icon = Icons.Outlined.Call)
-            horizontalDivider()
-
-            preferenceCategory(key = "cat_freeze", title = { Text(text = "智能冻结策略") })
-            switchPreference(rememberState = { androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(HailData.defaultTempUnfreezeOnLaunch) } }, onValueChange = { state, value -> HailData.defaultTempUnfreezeOnLaunch = value; state.value = value; true }, titleId = R.string.temp_enable_on_launch, icon = Icons.Outlined.Refresh)
-            switchPreference(rememberState = { autoFreezeAfterLock }, onValueChange = { _, value -> app.setAutoFreezeService(value); true }, titleId = R.string.auto_freeze_after_lock, icon = Icons.Outlined.Lock)
-            if (autoFreezeAfterLock.value) {
-                sliderPreference(key = HailData.AUTO_FREEZE_DELAY, defaultValue = 0f, title = { Text(text = stringResource(R.string.auto_freeze_delay)) }, valueRange = 0f..30f, valueSteps = 29, icon = { Icon(imageVector = Icons.Outlined.DateRange, contentDescription = null) }, valueText = { Text(text = "%.0f".format(it)) })
-                switchPreference(key = HailData.SKIP_WHILE_CHARGING, defaultValue = false, titleId = R.string.skip_while_charging, icon = Icons.Outlined.CheckCircle)
-                switchPreference(key = HailData.SKIP_FOREGROUND_APP, defaultValue = false, onValueChange = { _, value -> if (value && !HSystem.checkOpUsageStats(requireContext())) { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); false } else true }, titleId = R.string.skip_foreground_app, icon = Icons.Outlined.AccountCircle)
-                switchPreference(key = HailData.SKIP_NOTIFYING_APP, defaultValue = false, onValueChange = { _, value -> val isGranted = NotificationManagerCompat.getEnabledListenerPackages(requireContext()).contains(requireContext().packageName); if (value && !isGranted) { app.setAutoFreezeServiceEnabled(true); startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); false } else true }, titleId = R.string.skip_notifying_app, icon = Icons.Outlined.Notifications)
-            }
             horizontalDivider()
 
             preference(key = "about_entry", title = { Text(text = stringResource(R.string.title_about)) }, summary = { Text(text = "查看版本信息与项目说明") }, icon = { Icon(imageVector = Icons.Outlined.Info, contentDescription = null) }, onClick = { androidx.navigation.fragment.NavHostFragment.findNavController(this@SettingsFragment).navigate(R.id.nav_about) })
