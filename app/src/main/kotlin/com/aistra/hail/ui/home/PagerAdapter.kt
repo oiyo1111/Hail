@@ -27,7 +27,7 @@ class PagerAdapter(
     var onToggleCollapse: (() -> Unit)? = null
     var showLowFreqBannerPkg: String? = null
     var lowFreqCollapsed: Boolean = false
-    var isMultiSelectMode: Boolean = false
+    companion object { var isMultiSelectMode: Boolean = false }
 
     init {
         setHasStableIds(true)
@@ -93,31 +93,35 @@ class PagerAdapter(
                 alpha = if (info.state == AppInfo.State.FROZEN && info !in selectedList) 0.62f else 1.0f
                 val isSelected = info in selectedList
                 val inMulti = isMultiSelectMode || selectedList.isNotEmpty()
-                this@run.overlay.clear()
                 holder.itemView.findViewById<ImageView>(R.id.app_icon)?.apply {
-                    scaleX = if (isSelected) 0.90f else 1.0f; scaleY = if (isSelected) 0.90f else 1.0f
-                    overlay.clear()
-                    if (inMulti) {
+                    scaleX = if (isSelected) 0.90f else 1.0f
+                    scaleY = if (isSelected) 0.90f else 1.0f
+                }
+                holder.itemView.findViewById<ImageView>(R.id.app_check)?.apply {
+                    if (!inMulti) {
+                        visibility = View.GONE
+                        setImageDrawable(null)
+                    } else {
+                        visibility = View.VISIBLE
                         val d = resources.displayMetrics.density
                         val pri = MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary)
                         val sur = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, android.graphics.Color.WHITE)
                         val out = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutline, android.graphics.Color.LTGRAY)
-                        val sz = ((if (HailData.compactIcon) 15 else 18) * d).toInt()
-                        val badge = object : android.graphics.drawable.Drawable() {
-                            private val bg = android.graphics.Paint(1).apply { color = if (isSelected) pri else android.graphics.Color.argb(115, 28, 28, 30) }
+                        val sz = ((if (HailData.compactIcon) 16 else 19) * d).toInt()
+                        layoutParams = layoutParams.apply { width = sz; height = sz }
+                        setImageDrawable(object : android.graphics.drawable.Drawable() {
+                            private val bg = android.graphics.Paint(1).apply { color = if (isSelected) pri else android.graphics.Color.argb(120, 28, 28, 30) }
                             private val rg = android.graphics.Paint(1).apply { color = if (isSelected) sur else out; style = android.graphics.Paint.Style.STROKE; strokeWidth = 1.6f * d }
                             private val ck = android.graphics.Paint(1).apply { color = android.graphics.Color.WHITE; style = android.graphics.Paint.Style.STROKE; strokeWidth = 2.0f * d; strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND }
                             override fun draw(c: android.graphics.Canvas) {
-                                val cx = bounds.exactCenterX(); val cy = bounds.exactCenterY(); val r = bounds.width() / 2f
+                                val cx = bounds.exactCenterX(); val cy = bounds.exactCenterY(); val r = bounds.width() / 2f - 0.5f * d
                                 c.drawCircle(cx, cy, r, bg); c.drawCircle(cx, cy, r - rg.strokeWidth / 2f, rg)
                                 if (isSelected) c.drawPath(android.graphics.Path().apply { moveTo(cx - r * 0.42f, cy + r * 0.02f); lineTo(cx - r * 0.10f, cy + r * 0.34f); lineTo(cx + r * 0.44f, cy - r * 0.28f) }, ck)
                             }
                             override fun setAlpha(a: Int) {}
                             override fun setColorFilter(cf: android.graphics.ColorFilter?) {}
                             @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
-                        }
-                        val setB = { val w = if (width > 0) width else ((if (HailData.compactIcon) 36 else 48) * d).toInt(); badge.setBounds((w - sz).coerceAtLeast(0), 0, w, sz.coerceAtMost(w)); overlay.clear(); overlay.add(badge) }
-                        if (width > 0) setB() else post { setB() }
+                        })
                     }
                 }
                 when {
