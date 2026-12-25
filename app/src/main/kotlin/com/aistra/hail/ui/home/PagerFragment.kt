@@ -713,13 +713,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         if (saveApps) updateCurrentList()
     }
 
-    private fun MenuItem.updateIcon() = icon?.setTint(
-        MaterialColors.getColor(
-            activity.findViewById(R.id.toolbar),
-            if (multiselect) androidx.appcompat.R.attr.colorPrimary else com.google.android.material.R.attr.colorOnSurface
-        )
-    )
-
     override fun onMenuItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
 
@@ -762,16 +755,21 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
     override fun onPrepareMenu(menu: Menu) {
         super.onPrepareMenu(menu)
-        val tid = tag?.second ?: HailData.TAG_DEFAULT
-        val isGlobalPool = false
-        menu.findItem(R.id.action_freeze_current)?.isVisible = !isGlobalPool
+        menu.findItem(R.id.action_freeze_current)?.isVisible = true
     }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_home, menu)
         menu.add(0, 9991, 0, "显隐低频")
         val tid = tag?.second ?: HailData.TAG_DEFAULT
-        val searchView = menu.findItem(R.id.action_search).actionView as SearchView
+        val searchItem = menu.findItem(R.id.action_search).apply {
+            isVisible = false
+            setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
+                override fun onMenuItemActionExpand(item: MenuItem) = true
+                override fun onMenuItemActionCollapse(item: MenuItem): Boolean { item.isVisible = false; return true }
+            })
+        }
+        val searchView = searchItem.actionView as SearchView
         if (HailData.nineKeySearch) {
             val editText = searchView.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)
             editText.inputType = InputType.TYPE_CLASS_PHONE

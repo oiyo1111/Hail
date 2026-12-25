@@ -92,9 +92,20 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         }
         dockSearch.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            val searchItem = appBarMain.toolbar.menu?.findItem(R.id.action_search)
-            if (searchItem?.isActionViewExpanded == true) searchItem.collapseActionView()
-            else searchItem?.expandActionView()
+            val searchItem = appBarMain.toolbar.menu?.findItem(R.id.action_search) ?: return@setOnClickListener
+            if (searchItem.isActionViewExpanded) searchItem.collapseActionView()
+            else {
+                searchItem.isVisible = true
+                searchItem.expandActionView()
+                (searchItem.actionView as? androidx.appcompat.widget.SearchView)?.let { sv ->
+                    sv.isIconified = false
+                    sv.requestFocus()
+                    sv.postDelayed({
+                        val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+                        imm?.showSoftInput(sv.findFocus() ?: sv, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                    }, 80L)
+                }
+            }
         }
         dockFreeze.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)

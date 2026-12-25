@@ -36,10 +36,6 @@ class HomeFragment : MainFragment() {
         }; syncTabs()
         binding.pager.adapter = HomeAdapter(this)
         binding.pager.offscreenPageLimit = 2
-        requireActivity().findViewById<View>(R.id.toolbar)?.setOnLongClickListener { v ->
-            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-            true
-        }
         binding.btnManageTags.setOnClickListener {
             val hiddenEntries = HailData.getHiddenTagEntries()
             if (hiddenEntries.isEmpty()) {
@@ -226,10 +222,6 @@ class HomeFragment : MainFragment() {
             .show()
     }
 
-    fun scrollToTopAndReset() {
-        if (multiselect) { multiselect = false; selectedList.clear() }
-        (childFragmentManager.fragments.firstOrNull { it.isVisible } as? PagerFragment)?.resetViewToTop()
-    }
     fun showQuickTabSwitcher() {
         val acts = tags.mapIndexed { i, p ->
             val c = HailData.checkedList.count { (p.second == HailData.TAG_DEFAULT || p.second in it.tagIdList) && !com.aistra.hail.app.AppManager.isAppFrozen(it.packageName) }
@@ -238,7 +230,6 @@ class HomeFragment : MainFragment() {
         if (acts.isNotEmpty()) com.aistra.hail.utils.ActionSheet.showList(requireContext(), "切换分组", acts)
     }
     override fun onDestroyView() {
-        activity?.findViewById<View>(R.id.toolbar)?.setOnLongClickListener(null)
         multiselect = false
         selectedList.clear()
         super.onDestroyView()
