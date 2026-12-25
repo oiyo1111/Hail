@@ -25,6 +25,9 @@
                 app:tabIndicator="@drawable/bg_tab_pill"
                 app:tabIndicatorGravity="stretch"
                 app:tabIndicatorFullWidth="true"
+                app:tabIndicatorColor="@android:color/transparent"
+                app:tabTextColor="?attr/colorOnSurfaceVariant"
+                app:tabSelectedTextColor="?attr/colorOnSurface"
                 app:tabRippleColor="@android:color/transparent" />
 
             <ImageButton
