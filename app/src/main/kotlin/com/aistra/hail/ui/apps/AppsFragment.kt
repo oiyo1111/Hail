@@ -305,14 +305,14 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
         val list = appsAdapter.currentList
         if (list.isEmpty()) return
         val sysCount = list.count { (it.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0 }
-        val executeBatch = {
+        val executeBatchWithTag = { targetTagId: Int ->
             var changed = false
             list.forEach { info ->
                 val pkg = info.packageName
                 val isChecked = HailData.isChecked(pkg)
                 val targetState = if (invert) !isChecked else true
                 if (targetState && !isChecked) {
-                    HailData.addCheckedApp(pkg, HailData.TAG_DEFAULT)
+                    HailData.addCheckedApp(pkg, targetTagId)
                     changed = true
                 } else if (!targetState && isChecked) {
                     HailData.removeCheckedApp(pkg, false)
@@ -344,15 +344,26 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
                 }.show()
             }
         }
+        val runBatch = {
+            val customTags = HailData.tags.filter { it.second > 0 }
+            if (!invert && customTags.isNotEmpty()) {
+                val items = HailData.tags.filter { it.second >= 0 }.map { (tName, tId) ->
+                    "归入「$tName」" to { executeBatchWithTag(tId) }
+                }
+                com.aistra.hail.utils.ActionSheet.showList(requireActivity(), "全选并加入分组 (${list.size})", items)
+            } else {
+                executeBatchWithTag(HailData.TAG_DEFAULT)
+            }
+        }
         if (sysCount > 0) {
             com.google.android.material.dialog.MaterialAlertDialogBuilder(requireActivity())
                 .setTitle("批量操作提示")
                 .setMessage("当前列表中包含 $sysCount 个系统应用，批量勾选并冻结系统核心组件可能导致系统异常，确认继续吗？")
-                .setPositiveButton(android.R.string.ok) { _, _ -> executeBatch() }
+                .setPositiveButton(android.R.string.ok) { _, _ -> runBatch() }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
         } else {
-            executeBatch()
+            runBatch()
         }
     }
 }

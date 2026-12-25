@@ -224,6 +224,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 }
             }.sortedWith(
                 compareByDescending<AppInfo> { it.pinned }
+                    .thenBy { AppManager.isAppFrozen(it.packageName) }
                     .thenByDescending { FrecencyManager.getScore(it.packageName) }
                     .thenComparing(NameComparator)
             )
@@ -700,24 +701,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 } else deselect()
             }
 
-            9991 -> { collapseLowFreq = !collapseLowFreq; updateCurrentList() }
-            R.id.action_freeze_current -> setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted })
-
-            R.id.action_unfreeze_current -> setListFrozen(false, pagerAdapter.currentList)
-            R.id.action_freeze_all -> setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted })
-            R.id.action_unfreeze_all -> setListFrozen(false)
-
-            R.id.action_import_clipboard -> importFromClipboard()
-            R.id.action_import_frozen -> viewLifecycleOwner.lifecycleScope.launch {
-                val size = importFrozenApp()
-                if (size > 0) {
-                    HailData.saveApps()
-                    updateCurrentList()
-                }
-                HUI.showToast(getString(R.string.msg_imported, size.toString()))
-            }
-
-            R.id.action_export_current -> exportToClipboard(pagerAdapter.currentList)
             9994 -> {
                 com.aistra.hail.app.BackupManager.exportToDownloads(activity).fold(
                     onSuccess = { p -> HUI.showToast("已导出至 $p") },
@@ -814,7 +797,19 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     fun triggerFreezeAction(longPress: Boolean) {
         if (multiselect && selectedList.isNotEmpty() && !longPress) { setListFrozen(true, selectedList.toList(), false); deselect(); return }
         val tid = tag?.second ?: HailData.TAG_DEFAULT
-        if (!longPress) { setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted }); return }
+        if (!longPress) {
+            val targets = HailData.checkedList.filter { !it.whitelisted && !AppManager.isAppFrozen(it.packageName) }
+            if (targets.isEmpty()) { HUI.showToast(getString(R.string.msg_freeze, "0")); return }
+            setListFrozen(true, targets)
+            val frozenNow = targets.filter { AppManager.isAppFrozen(it.packageName) }
+            if (frozenNow.isNotEmpty() && _binding != null) {
+                Snackbar.make(binding.root, getString(R.string.msg_freeze, frozenNow.size.toString()), Snackbar.LENGTH_LONG)
+                    .apply { activity.bottomNav?.let { anchorView = it } }
+                    .setAction(R.string.action_undo) { setListFrozen(false, frozenNow) }
+                    .show()
+            }
+            return
+        }
         if (tid != HailData.TAG_DEFAULT) {
             val t = HailData.checkedList.filter { tid in it.tagIdList && !it.whitelisted }
             if (t.isEmpty()) HUI.showToast("当前分组无可冻结应用") else setListFrozen(true, t)

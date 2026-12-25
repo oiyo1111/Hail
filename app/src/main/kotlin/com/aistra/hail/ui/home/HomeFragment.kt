@@ -9,7 +9,6 @@ import com.aistra.hail.R
 import com.aistra.hail.app.AppInfo
 import com.aistra.hail.app.HailData
 import com.aistra.hail.app.HailData.tags
-import com.aistra.hail.app.ThemeCustomizer
 import com.aistra.hail.databinding.DialogInputBinding
 import com.aistra.hail.databinding.FragmentHomeBinding
 import com.aistra.hail.extensions.applyDefaultInsetter
@@ -39,7 +38,6 @@ class HomeFragment : MainFragment() {
         binding.pager.offscreenPageLimit = 2
         requireActivity().findViewById<View>(R.id.toolbar)?.setOnLongClickListener { v ->
             v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-            ThemeCustomizer.showThemeDialog(requireActivity())
             true
         }
         binding.btnManageTags.setOnClickListener {
