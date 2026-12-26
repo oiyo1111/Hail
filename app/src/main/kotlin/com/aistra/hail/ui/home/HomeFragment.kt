@@ -122,13 +122,9 @@ class HomeFragment : MainFragment() {
                                 if (t.second !in info.tagIdList) info.tagIdList.add(t.second)
                             }
                             HailData.saveApps()
-                            multiselect = false; selectedList.clear(); childFragmentManager.fragments.filterIsInstance<PagerFragment>().forEach { it.updateCurrentList() }
+                            multiselect = false; selectedList.clear(); PagerAdapter.isMultiSelectMode = false; childFragmentManager.fragments.filterIsInstance<PagerFragment>().forEach { it.updateCurrentList(); it.updateBarTitle() }
                             binding.pager.adapter?.notifyDataSetChanged()
-                            com.google.android.material.snackbar.Snackbar.make(
-                                binding.pager,
-                                "已将 ${pkgs.size} 个应用移至: ${t.first}",
-                                com.google.android.material.snackbar.Snackbar.LENGTH_LONG
-                            ).setAction("撤销") {
+                            com.google.android.material.snackbar.Snackbar.make(binding.pager, "已将 ${pkgs.size} 个应用移至: ${t.first}", com.google.android.material.snackbar.Snackbar.LENGTH_LONG).apply { activity?.findViewById<View>(R.id.floating_dock)?.let { anchorView = it }; view.translationY = -14f * resources.displayMetrics.density }.setAction("撤销") {
                                 snapshots.forEach { (pkg, wasNew, oldTags) ->
                                     if (wasNew) {
                                         HailData.removeCheckedApp(pkg, false)
@@ -174,7 +170,7 @@ class HomeFragment : MainFragment() {
                     val backup = allInGroup.map { it.packageName to it.tagIdList.toList() }
                     allInGroup.forEach { it.tagIdList.clear(); it.tagIdList.add(HailData.TAG_DEFAULT) }
                     HailData.saveApps(); binding.pager.adapter?.notifyDataSetChanged()
-                    com.google.android.material.snackbar.Snackbar.make(binding.pager, "已将 ${allInGroup.size} 个应用归入默认", com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
+                    com.google.android.material.snackbar.Snackbar.make(binding.pager, "已将 ${allInGroup.size} 个应用归入默认", com.google.android.material.snackbar.Snackbar.LENGTH_LONG).apply { activity?.findViewById<View>(R.id.floating_dock)?.let { anchorView = it }; view.translationY = -14f * resources.displayMetrics.density }
                         .setAction(R.string.action_undo) {
                             backup.forEach { (pkg, oldIds) -> HailData.checkedList.find { it.packageName == pkg }?.let { it.tagIdList.clear(); it.tagIdList.addAll(oldIds) } }
                             HailData.saveApps(); binding.pager.adapter?.notifyDataSetChanged()
