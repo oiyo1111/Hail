@@ -35,7 +35,10 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     lateinit var appbar: AppBarLayout
     private var floatingDockView: View? = null
     private var isDockScrollHidden = false
+    private var isSearchActive = false
+    fun onHomePageChanged() { (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)?.childFragmentManager?.fragments?.filterIsInstance<HomeFragment>()?.firstOrNull()?.childFragmentManager?.fragments?.firstOrNull { it.isVisible }?.let { (it as? PagerFragment)?.updateCurrentList() } }
     fun setDockScrollHidden(hidden: Boolean) {
+        if (isSearchActive) return
         val dock = floatingDockView ?: return
         if (dock.visibility != View.VISIBLE || isDockScrollHidden == hidden) return
         isDockScrollHidden = hidden
@@ -104,7 +107,8 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         var searchCapsule: View? = null
         val searchBackCb = object : androidx.activity.OnBackPressedCallback(false) {
             override fun handleOnBackPressed() {
-                searchCapsule?.let { cap -> (cap.tag as? android.widget.EditText)?.let { ed -> ed.setText(""); PagerFragment.globalSearchQuery = ""; PagerFragment.filterUnfrozenOnly = false; pagerFrag()?.updateCurrentList(); (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.hideSoftInputFromWindow(ed.windowToken, 0) }; cap.animate().alpha(0f).scaleX(0.95f).scaleY(0.95f).setDuration(140L).withEndAction { cap.visibility = View.GONE; if (navController.currentDestination?.id == R.id.nav_home) { isDockScrollHidden = false; floatingDock.alpha = 0f; floatingDock.translationY = 0f; floatingDock.visibility = View.VISIBLE; floatingDock.animate().alpha(1f).setDuration(180L).start() } }.start() }
+                isSearchActive = false
+                searchCapsule?.let { cap -> (cap.tag as? android.widget.EditText)?.let { ed -> ed.setText(""); PagerFragment.globalSearchQuery = ""; PagerFragment.filterUnfrozenOnly = false; pagerFrag()?.updateCurrentList(); (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.hideSoftInputFromWindow(ed.windowToken, 0) }; cap.animate().alpha(0f).scaleX(0.95f).scaleY(0.95f).setDuration(140L).withEndAction { cap.visibility = View.GONE; if (navController.currentDestination?.id == R.id.nav_home) { isDockScrollHidden = false; floatingDock.alpha = 1f; floatingDock.translationY = 0f; floatingDock.visibility = View.VISIBLE } }.start() }
                 isEnabled = false
             }
         }
@@ -156,11 +160,19 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
                 box.addView(chips); box.addView(row); addView(box)
                 val baseLp = floatingDock.layoutParams as? android.view.ViewGroup.MarginLayoutParams
                 val lp = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(0, -2).apply { startToStart = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID; endToEnd = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID; bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID; setMargins((20 * dp).toInt(), 0, (20 * dp).toInt(), baseLp?.bottomMargin ?: (20 * dp).toInt()) }
-                androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets -> (v.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin = maxOf(insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom, insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).bottom) + (12 * dp).toInt(); v.requestLayout(); insets }
+                elevation = 8f * dp
+                androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
+                    val imeBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
+                    val sysBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).bottom
+                    val dockOffset = if (imeBottom == 0 && floatingDock.visibility == View.VISIBLE) (floatingDock.height.takeIf { it > 0 } ?: (62 * dp).toInt()) + (10 * dp).toInt() else 0
+                    (v.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin = maxOf(imeBottom, sysBottom) + dockOffset + (12 * dp).toInt()
+                    v.requestLayout(); insets
+                }
                 parent.addView(this, lp); tag = input
             }.also { searchCapsule = it }
+            isSearchActive = true
             (cap as? com.google.android.material.card.MaterialCardView)?.setCardBackgroundColor(com.aistra.hail.app.ThemeCustomizer.getElevatedSurfaceColor(this@MainActivity))
-            floatingDock.visibility = View.GONE; cap.alpha = 0f; cap.scaleX = 0.94f; cap.scaleY = 0.94f; cap.translationY = 16f * dp; cap.visibility = View.VISIBLE; cap.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(220L).setInterpolator(androidx.interpolator.view.animation.FastOutSlowInInterpolator()).start(); searchBackCb.isEnabled = true
+            floatingDock.visibility = View.GONE; cap.alpha = 0f; cap.scaleX = 0.94f; cap.scaleY = 0.94f; cap.translationY = 16f * dp; cap.visibility = View.VISIBLE; androidx.core.view.ViewCompat.requestApplyInsets(cap); cap.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(220L).setInterpolator(androidx.interpolator.view.animation.FastOutSlowInInterpolator()).start(); searchBackCb.isEnabled = true
             (cap.tag as? android.widget.EditText)?.let { ed -> ed.inputType = if (HailData.nineKeySearch) android.text.InputType.TYPE_CLASS_NUMBER else android.text.InputType.TYPE_CLASS_TEXT; ed.requestFocus(); ed.postDelayed({ (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.showSoftInput(ed, 0) }, 60L) }
         }
         dockFreeze.setOnClickListener {

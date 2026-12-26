@@ -187,7 +187,10 @@ class HomeFragment : MainFragment() {
         com.aistra.hail.app.ThemeCustomizer.syncChromeForActivity(requireActivity())
         binding.pager.registerOnPageChangeCallback(object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
-                activity?.let { com.aistra.hail.app.ThemeCustomizer.syncChromeForActivity(it) }
+                activity?.let {
+                    com.aistra.hail.app.ThemeCustomizer.syncChromeForActivity(it)
+                    (it as? com.aistra.hail.ui.main.MainActivity)?.onHomePageChanged()
+                }
             }
         })
         if (!HailData.gestureHintShown && HailData.checkedList.isNotEmpty()) {
