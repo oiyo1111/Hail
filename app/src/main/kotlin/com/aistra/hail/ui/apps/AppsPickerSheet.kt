@@ -156,7 +156,7 @@ object AppsPickerSheet {
                     val box = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(22.dp(), 8.dp(), 22.dp(), 0); addView(cb) }
                     com.google.android.material.dialog.MaterialAlertDialogBuilder(activity)
                         .setTitle("系统应用冻结安全提醒")
-                        .setMessage("系统应用包含 Android 核心服务与硬件驱动。误冻结关键系统组件可能导致界面卡死、功能异常甚至无法开机！\n\n建议仅冻结您完全确认安全的预装应用。")
+                        .setMessage("系统组件涉及核心服务与硬件驱动，误冻可能导致卡死或无法开机。建议仅操作确认安全的预装应用。")
                         .setView(box)
                         .setNegativeButton("取消", null)
                         .setPositiveButton("继续查看") { _, _ ->

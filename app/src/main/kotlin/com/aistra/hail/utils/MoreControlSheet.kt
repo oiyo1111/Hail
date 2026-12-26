@@ -264,7 +264,7 @@ object MoreControlSheet {
                 }
             }
             staleRow.addView(TextView(activity).apply { text = "久未使用清理"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
-            staleRow.addView(TextView(activity).apply { text = "${staleApps.size} 个积灰 ›"; textSize = 13f; setTextColor(primary) })
+            staleRow.addView(TextView(activity).apply { text = "${staleApps.size} 个久未启用 ›"; textSize = 13f; setTextColor(primary) })
             controlGroup.addView(staleRow)
         }
         root.addView(controlGroup)

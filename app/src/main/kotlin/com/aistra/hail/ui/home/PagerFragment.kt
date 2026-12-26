@@ -404,7 +404,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 val tr = android.widget.LinearLayout(activity)
                 tr.addView(pill("+15分钟", pri, cardBg, 1f, 6) { val n = (rem + 15).toLong(); HailData.addTempUnfrozenPkg(pkg, n); HWork.setDeferredFrozen(pkg, true, n); updateCurrentList(); HUI.showToast("已续期至 ${n} 分钟后冻回") })
                 tr.addView(pill("立即冻回", errCol, cardBg, 1f, 6) { HWork.cancelWork(pkg); HailData.removeTempUnfrozenPkg(pkg); setListFrozen(true, listOf(info)) })
-                tr.addView(pill("保持常驻", onSurf, cardBg, 1f, 0) { HWork.cancelWork(pkg); HailData.removeTempUnfrozenPkg(pkg); updateCurrentList(); HUI.showToast("已取消临时状态") })
+                tr.addView(pill("转为常驻", onSurf, cardBg, 1f, 0) { HWork.cancelWork(pkg); HailData.removeTempUnfrozenPkg(pkg); updateCurrentList(); HUI.showToast("已转为常驻") })
                 tb.addView(tr); root.addView(tb)
             }
             val r1 = android.widget.LinearLayout(activity).apply { layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) } }
@@ -414,7 +414,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             val tc = android.widget.LinearLayout(activity).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(dp(12), dp(6), dp(12), dp(6)); background = android.graphics.drawable.GradientDrawable().apply { setColor(cardBg); cornerRadius = dp(16).toFloat() }; layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) } }
             val th = android.widget.LinearLayout(activity).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
             val sp = android.widget.LinearLayout(activity).apply { orientation = android.widget.LinearLayout.VERTICAL; visibility = View.GONE; setPadding(0, dp(4), 0, dp(8)) }
-            th.addView(android.widget.TextView(activity).apply { text = "临时启用（熄屏自动冻回）"; textSize = 14f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(onSurf); setPadding(dp(4), dp(10), dp(4), dp(10)); layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f); setOnClickListener { dialog.dismiss(); HailData.addTempUnfrozenPkg(pkg); app.setAutoFreezeService(); launchApp(pkg) } })
+            th.addView(android.widget.TextView(activity).apply { text = "临时启用 · 熄屏冻回"; textSize = 14f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(onSurf); setPadding(dp(4), dp(10), dp(4), dp(10)); layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f); setOnClickListener { dialog.dismiss(); HailData.addTempUnfrozenPkg(pkg); app.setAutoFreezeService(); launchApp(pkg) } })
             th.addView(android.widget.TextView(activity).apply { text = "定时冻回 ▾"; textSize = 12f; setTextColor(pri); setPadding(dp(10), dp(6), dp(10), dp(6)); background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(pri, 26)) }; setOnClickListener { val ex = sp.visibility != View.VISIBLE; sp.visibility = if (ex) View.VISIBLE else View.GONE; text = if (ex) "定时冻回 ▴" else "定时冻回 ▾" } })
             tc.addView(th)
             val cr = android.widget.LinearLayout(activity); fun runT(m: Long) { HailData.addTempUnfrozenPkg(pkg, m); HWork.setDeferredFrozen(pkg, true, m); launchApp(pkg) }
@@ -788,7 +788,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             val t = HailData.checkedList.filter { tid in it.tagIdList && !it.whitelisted }
             if (t.isEmpty()) HUI.showToast("当前分组无可冻结应用") else setListFrozen(true, t)
         } else com.aistra.hail.utils.ActionSheet.showList(requireContext(), "快捷冻结操作", listOf(
-            "冻结全部（非白名单）" to { setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted }) },
+            "冻结全部常规应用" to { setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted }) },
             "解冻全部应用" to { setListFrozen(false, HailData.checkedList) },
             "冻结当前可见列表" to { setListFrozen(true, pagerAdapter.currentList.filterNot { it.whitelisted }) }
         ))

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">冰镇</string>
-    <string name="app_slogan">实现冻结自由！</string>
+    <string name="app_slogan">轻盈冻藏，收放自如</string>
     <string name="title_home">首页</string>
     <string name="title_apps">应用</string>
     <string name="title_settings">设置</string>
@@ -28,11 +28,11 @@
     <string name="action_tag_add">添加标签</string>
     <string name="action_tag_remove">移除标签</string>
     <string name="action_tag_set">标签分组</string>
-    <string name="action_add_pin_shortcut">添加到主屏幕</string>
-    <string name="action_export_clipboard">导出到剪切板</string>
-    <string name="action_import_clipboard">从剪切板导入</string>
-    <string name="action_remove_home">从首页中移除</string>
-    <string name="action_unfreeze_remove_home">解冻并从首页中移除</string>
+    <string name="action_add_pin_shortcut">创建桌面图标</string>
+    <string name="action_export_clipboard">复制包名</string>
+    <string name="action_import_clipboard">从剪贴板导入</string>
+    <string name="action_remove_home">移出首页</string>
+    <string name="action_unfreeze_remove_home">解冻并移出</string>
     <string name="action_deselect">取消选择</string>
     <string name="action_undo">撤销</string>
     <string name="action_help">帮助</string>
@@ -49,7 +49,7 @@
     <string name="title_set_owner">设置设备所有者</string>
     <string name="msg_set_owner">通过 adb 发出命令：\n%s</string>
     <string name="title_remove_owner">移除设备所有者</string>
-    <string name="msg_remove_owner">将移除雹的设备所有者，移除后便无法冻结与解冻应用。
+    <string name="msg_remove_owner">移除冰镇的设备所有者权限后，将无法继续冻结或解冻应用。
 \n已冻结的应用在移除设备所有者后仍会保持冻结状态，请确保您已将重要的应用解冻。</string>
     <string name="tap_to_select">点按多选</string>
     <string name="filter_by">筛选</string>
@@ -70,7 +70,7 @@
     <string name="permission_denied">没有权限</string>
     <string name="app_not_installed">应用未安装</string>
     <string name="activity_not_found">无可启动活动</string>
-    <string name="shizuku_missing">Shizuku 失踪了（</string>
+    <string name="shizuku_missing">未检测到 Shizuku 服务</string>
     <string name="operation_failed">操作失败：%s</string>
     <string name="msg_selected">已选择：%s</string>
     <string name="msg_exported">已导出：%s</string>
@@ -87,7 +87,7 @@
     </plurals>
     <string name="action_clear_dynamic_shortcuts">清除动态快捷方式</string>
     <string name="tile_action">快捷设置行为</string>
-    <string name="temp_enable_on_launch">临时启用（熄屏自动冻回）</string>
+    <string name="temp_enable_on_launch">临时启用 · 熄屏冻回</string>
     <string name="auto_freeze">自动冻结</string>
     <string name="auto_freeze_notification_title">自动冻结服务正在运行</string>
     <string name="auto_freeze_after_lock">锁屏后</string>
@@ -100,9 +100,9 @@
     <string name="msg_biometric">使用您的生物识别凭证登录</string>
     <string name="action_pin">置顶</string>
     <string name="action_unpin">取消置顶</string>
-    <string name="action_whitelist">添加到白名单</string>
-    <string name="action_remove_whitelist">从白名单中移除</string>
-    <string name="nothing_here">什么都没有哦</string>
+    <string name="action_whitelist">加入白名单</string>
+    <string name="action_remove_whitelist">移出白名单</string>
+    <string name="nothing_here">暂无应用</string>
     <string name="action_import_frozen">导入已冻结应用</string>
     <string name="action_import_app">导入应用</string>
     <string name="synthesize_adaptive_icons">自适应图标</string>
@@ -113,7 +113,7 @@
     <string name="mode_owner_suspend">设备所有者 - 暂停</string>
     <string name="mode_su_suspend">Root - 暂停</string>
     <string name="mode_shizuku_suspend">Shizuku - 暂停</string>
-    <string name="action_freeze_non_whitelisted">冻结非白名单</string>
+    <string name="action_freeze_non_whitelisted">冻结常规应用</string>
     <string name="title_shortcuts">快捷方式</string>
     <string name="msg_guide">在冻结应用前，请先在设置中选择一个工作模式。</string>
     <string name="dynamic_shortcut_action">动态快捷方式行为</string>
@@ -135,7 +135,7 @@
     <string name="action_skip">跳过</string>
     <string name="xposed_description">允许作用域内的应用启动被暂停的应用</string>
     <string name="shizuku_hide_adb">Shizuku 正以 adb 权限运行。如需隐藏应用，请通过 root 重新启动 Shizuku。</string>
-    <string name="freeze_system_app">冻结或卸载系统应用可能导致设备无法启动。请确保您已知晓操作后果，并提前备份数据或使用支持文件管理的恢复模式。</string>
+    <string name="freeze_system_app">冻结或卸载系统组件可能导致系统异常或无法开机，请确认风险后再继续。</string>
     <string name="action_continue">继续</string>
     <string name="command">命令</string>
     <string name="tag">标签</string>
