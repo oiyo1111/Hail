@@ -442,16 +442,9 @@ class SettingsFragment : MainFragment(), MenuProvider {
         val onS = com.google.android.material.color.MaterialColors.getColor(act, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.WHITE)
         val pri = com.google.android.material.color.MaterialColors.getColor(act, androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN)
         val guides = listOf(
-            "1. 底部悬浮 Dock 五键操作" to "• 应用库（左一）：打开「应用探查」抽屉；长按快速切换分组
-• 全局搜索（左二）：支持跨标签实时过滤，胶囊内可直接切换「模糊 / T9」
-• 中心雪花键：一键冻结未白名单应用（带撤销）；长按冻结当前分组
-• 多选模式（右二）：批量勾选冻结/分组；多选时按住图标可直接拖入顶部标签
-• 控制中心（右一）：查看冻结统计、分组整理、导入导出备份与批量管理",
-            "2. 智能临时启用与熄屏冻回" to "• 长按任意应用图标可设「熄屏自动冻回」或「15 / 30 分钟后自动冻回」
-• 临时启用中的应用带有 ⏳ 角标，再次长按可 +15 分钟续期或立即冻回
-• 熄屏瞬间自动捕获关联唤醒的受管应用一并冻回，彻底杜绝后台偷跑",
-            "3. 个性化视觉与背景色定制" to "• 设置 → 背景色：支持动态取色、AMOLED 纯黑、预设高级色及自定义 RGB 调色
-• 全局弹窗、底部抽屉与搜索胶囊均自动融合当前主题底色，视觉统一清爽"
+            "1. 底部悬浮 Dock 五键操作" to "• 应用库（左一）：打开「应用探查」抽屉；长按快速切换分组\n• 全局搜索（左二）：支持跨标签实时过滤，胶囊内可直接切换「模糊 / T9」\n• 中心雪花键：一键冻结未白名单应用（带撤销）；长按冻结当前分组\n• 多选模式（右二）：批量勾选冻结/分组；多选时按住图标可直接拖入顶部标签\n• 控制中心（右一）：查看冻结统计、分组整理、导入导出备份与批量管理",
+            "2. 智能临时启用与熄屏冻回" to "• 长按任意应用图标可设「熄屏自动冻回」或「15 / 30 分钟后自动冻回」\n• 临时启用中的应用带有 ⏳ 角标，再次长按可 +15 分钟续期或立即冻回\n• 熄屏瞬间自动捕获关联唤醒的受管应用一并冻回，彻底杜绝后台偷跑",
+            "3. 个性化外观与本地壁纸定制" to "• 设置 → 外观与壁纸：支持动态取色、7 种精选预设色及自定义 RGB 调色\n• 支持导入本地背景壁纸与 0%~85% 遮罩浓度调节，自动匹配文字深浅与柔光衬底"
         )
         com.aistra.hail.utils.ActionSheet.create(act, "功能速查与使用指导") { root, dialog ->
             guides.forEach { (title, body) ->

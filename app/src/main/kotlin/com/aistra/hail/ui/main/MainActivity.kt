@@ -132,7 +132,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
                     override fun afterTextChanged(s: android.text.Editable?) {
                         input.postDelayed({
                             val q = PagerFragment.globalSearchQuery
-                            val n = pagerFrag()?.adapter?.currentList?.size ?: 0
+                            val n = pagerFrag()?.getFilteredCount() ?: 0
                             badge.visibility = if (q.isNotEmpty()) View.VISIBLE else View.GONE
                             badge.text = "${n}项"
                         }, 120L)
