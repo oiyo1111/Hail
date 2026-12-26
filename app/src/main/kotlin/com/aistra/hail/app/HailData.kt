@@ -341,6 +341,84 @@ object HailData {
         get() = sp.getBoolean("default_temp_unfreeze_launch", false)
         set(value) = sp.edit { putBoolean("default_temp_unfreeze_launch", value) }
 
+    var gestureHintShown: Boolean
+        get() = sp.getBoolean("gesture_hint_shown", false)
+        set(value) = sp.edit { putBoolean("gesture_hint_shown", value) }
+
+    fun exportBackupJson(): String {
+        fun dumpPrefs(prefs: android.content.SharedPreferences): JSONObject = JSONObject().apply {
+            prefs.all.forEach { (k, v) ->
+                val item = JSONObject()
+                when (v) {
+                    is Boolean -> item.put("t", "B").put("v", v)
+                    is Int -> item.put("t", "I").put("v", v)
+                    is Long -> item.put("t", "L").put("v", v)
+                    is Float -> item.put("t", "F").put("v", v.toDouble())
+                    is String -> item.put("t", "S").put("v", v)
+                    is Set<*> -> item.put("t", "SS").put("v", JSONArray(v.filterIsInstance<String>()))
+                }
+                if (item.has("t")) put(k, item)
+            }
+        }
+        return JSONObject().apply {
+            put("version", 1)
+            put("apps", runCatching { JSONArray(HFiles.read(appsPath)) }.getOrElse { JSONArray() })
+            put("tags", runCatching { JSONArray(HFiles.read(tagsPath)) }.getOrElse { JSONArray() })
+            put("prefs", dumpPrefs(sp))
+            put("theme_prefs", dumpPrefs(app.getSharedPreferences("hail_theme_prefs", android.content.Context.MODE_PRIVATE)))
+        }.toString(2)
+    }
+
+    fun importBackupJson(raw: String): Boolean = runCatching {
+        val root = JSONObject(raw)
+        if (!root.has("apps") && !root.has("prefs")) return false
+        fun restorePrefs(prefs: android.content.SharedPreferences, obj: JSONObject?) {
+            obj ?: return
+            prefs.edit {
+                clear()
+                obj.keys().forEach { k ->
+                    val item = obj.optJSONObject(k) ?: return@forEach
+                    when (item.optString("t")) {
+                        "B" -> putBoolean(k, item.optBoolean("v"))
+                        "I" -> putInt(k, item.optInt("v"))
+                        "L" -> putLong(k, item.optLong("v"))
+                        "F" -> putFloat(k, item.optDouble("v").toFloat())
+                        "S" -> putString(k, item.optString("v"))
+                        "SS" -> item.optJSONArray("v")?.let { arr ->
+                            putStringSet(k, (0 until arr.length()).map { arr.getString(it) }.toSet())
+                        }
+                    }
+                }
+            }
+        }
+        if (!HFiles.exists(dir)) HFiles.createDirectories(dir)
+        root.optJSONArray("apps")?.let { arr ->
+            HFiles.write(appsPath, arr.toString())
+            checkedList.clear()
+            for (i in 0 until arr.length()) {
+                with(arr.getJSONObject(i)) {
+                    checkedList.add(AppInfo(
+                        packageName = getString(KEY_PACKAGE),
+                        pinned = optBoolean(KEY_PINNED),
+                        whitelisted = optBoolean(KEY_WHITELISTED),
+                        tagIdList = optJSONArray(KEY_TAGS)?.let { MutableList(it.length()) { idx -> it.getInt(idx) } } ?: mutableListOf(optInt(KEY_TAG))
+                    ))
+                }
+            }
+        }
+        root.optJSONArray("tags")?.let { arr ->
+            HFiles.write(tagsPath, arr.toString())
+            tags.clear()
+            for (i in 0 until arr.length()) {
+                with(arr.getJSONObject(i)) { tags.add(getString(KEY_TAG) to getInt(KEY_ID)) }
+            }
+            ensureBuiltInTags()
+        }
+        restorePrefs(sp, root.optJSONObject("prefs"))
+        restorePrefs(app.getSharedPreferences("hail_theme_prefs", android.content.Context.MODE_PRIVATE), root.optJSONObject("theme_prefs"))
+        true
+    }.getOrDefault(false)
+
     fun clearTempUnfrozenPkgs() {
         if (getTempUnfrozenPkgs().isNotEmpty()) sp.edit { remove("temp_unfrozen_pkgs") }
     }

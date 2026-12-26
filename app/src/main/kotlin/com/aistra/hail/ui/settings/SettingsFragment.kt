@@ -61,6 +61,23 @@ import rikka.shizuku.Shizuku
 class SettingsFragment : MainFragment(), MenuProvider {
     private val requestPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
     private val pickWallpaperLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri -> uri ?: return@registerForActivityResult; lifecycleScope.launch(Dispatchers.IO) { val ok = com.aistra.hail.app.ThemeCustomizer.saveWallpaperFromUri(requireContext(), uri); withContext(Dispatchers.Main) { if (ok) requireActivity().recreate() else HUI.showToast("壁纸加载失败") } } }
+    private val exportBackupLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri ?: return@registerForActivityResult
+        lifecycleScope.launch(Dispatchers.IO) {
+            val ok = runCatching { requireContext().contentResolver.openOutputStream(uri)?.use { it.write(HailData.exportBackupJson().toByteArray(Charsets.UTF_8)) } != null }.getOrDefault(false)
+            withContext(Dispatchers.Main) { HUI.showToast(if (ok) "配置已导出" else "导出失败") }
+        }
+    }
+    private val importBackupLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@registerForActivityResult
+        lifecycleScope.launch(Dispatchers.IO) {
+            val raw = runCatching { requireContext().contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } }.getOrNull()
+            val ok = raw != null && HailData.importBackupJson(raw)
+            withContext(Dispatchers.Main) {
+                if (ok) { HUI.showToast("配置已恢复"); requireActivity().recreate() } else HUI.showToast("无效的配置文件")
+            }
+        }
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val menuHost = requireActivity() as MenuHost
@@ -106,6 +123,15 @@ class SettingsFragment : MainFragment(), MenuProvider {
             horizontalDivider()
 
             preferenceCategory(key = "cat_other", title = { Text(text = "其他") })
+            preference(key = "backup_restore", title = { Text(text = "备份与恢复配置") }, summary = { Text(text = "导出或导入应用分组、冻结策略与外观配色") }, icon = { Icon(imageVector = Icons.Outlined.Share, contentDescription = null) }, onClick = {
+                ActionSheet.showList(requireContext(), "备份与恢复配置", listOf(
+                    "📤 导出配置到 JSON 文件" to {
+                        val stamp = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())
+                        exportBackupLauncher.launch("Hail_Backup_$stamp.json")
+                    },
+                    "📥 从 JSON 文件恢复配置" to { importBackupLauncher.launch(arrayOf("application/json", "*/*")) }
+                ))
+            })
             preference(key = "about_entry", title = { Text(text = stringResource(R.string.title_about)) }, summary = { Text(text = "版本 ${HailData.VERSION}") }, icon = { Icon(imageVector = Icons.Outlined.Info, contentDescription = null) }, onClick = { androidx.navigation.fragment.NavHostFragment.findNavController(this@SettingsFragment).navigate(R.id.nav_about) })
         }
     }

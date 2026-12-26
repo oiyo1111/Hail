@@ -184,6 +184,56 @@ class HomeFragment : MainFragment() {
             }
         }.attach()
         binding.tabs.applyDefaultInsetter { paddingRelative(isRtl, start = !activity.isLandscape, end = true) }
+        if (!HailData.gestureHintShown && HailData.checkedList.isNotEmpty()) {
+            val ctx = requireContext()
+            val d = resources.displayMetrics.density
+            val surf = com.aistra.hail.app.ThemeCustomizer.getElevatedSurfaceColor(ctx)
+            val onSurf = com.google.android.material.color.MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.WHITE)
+            val pri = com.google.android.material.color.MaterialColors.getColor(ctx, androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN)
+            val tipCard = android.widget.LinearLayout(ctx).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
+                elevation = 2f * d
+                alpha = 0f
+                translationY = 12f * d
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(surf)
+                    cornerRadius = 20 * d
+                    setStroke((1 * d).toInt().coerceAtLeast(1), androidx.core.graphics.ColorUtils.setAlphaComponent(onSurf, 38))
+                }
+                addView(android.widget.TextView(ctx).apply {
+                    text = "💡 长按雪花冻结全组 · 按住图标拖入顶部标签归组"
+                    textSize = 12.5f
+                    setTextColor(onSurf)
+                    layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                })
+                addView(android.widget.TextView(ctx).apply {
+                    text = "知道了"
+                    textSize = 12.5f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    setTextColor(pri)
+                    setPadding((10 * d).toInt(), (4 * d).toInt(), (2 * d).toInt(), (4 * d).toInt())
+                })
+            }
+            val lp = android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.WRAP_CONTENT).apply {
+                gravity = android.view.Gravity.BOTTOM
+                setMargins((16 * d).toInt(), 0, (16 * d).toInt(), (88 * d).toInt())
+            }
+            binding.root.addView(tipCard, lp)
+            fun dismissTip() {
+                if (tipCard.parent == null) return
+                HailData.gestureHintShown = true
+                tipCard.animate().alpha(0f).translationY(10f * d).setDuration(200L).withEndAction { (tipCard.parent as? ViewGroup)?.removeView(tipCard) }.start()
+            }
+            tipCard.setOnClickListener { dismissTip() }
+            tipCard.postDelayed({
+                if (_binding != null && tipCard.parent != null) {
+                    tipCard.animate().alpha(1f).translationY(0f).setDuration(260L).setInterpolator(androidx.interpolator.view.animation.FastOutSlowInInterpolator()).start()
+                    tipCard.postDelayed({ dismissTip() }, 7000L)
+                }
+            }, 700L)
+        }
         return binding.root
     }
 
