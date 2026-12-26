@@ -25,6 +25,8 @@ android {
         applicationId = "com.aistra.hail"
         minSdk = 23
         targetSdk = 36
+        resourceConfigurations += listOf("zh-rCN", "zh-rTW", "en")
+        resourceConfigurations += listOf("zh-rCN", "zh-rTW", "en")
         versionCode = 35
         versionName = "1.11.0"
     }
@@ -55,7 +57,6 @@ android {
     androidResources {
         generateLocaleConfig = true
         // Do not compress the dex files, so the apk can be imported as a privileged app
-        noCompress += "dex"
     }
     buildFeatures {
         viewBinding = true
