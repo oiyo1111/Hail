@@ -72,7 +72,7 @@ class AboutFragment : MainFragment() {
                     ), horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Image(
-                        painter = painterResource(R.drawable.ic_launcher_foreground),
+                        painter = painterResource(R.drawable.ic_about_avatar),
                         contentDescription = null,
                         modifier = Modifier.size(72.dp).clip(CircleShape),
                         contentScale = ContentScale.Crop
