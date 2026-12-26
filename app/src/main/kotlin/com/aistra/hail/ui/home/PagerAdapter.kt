@@ -91,7 +91,7 @@ class PagerAdapter(
                     if (info.packageName == showLowFreqBannerPkg && lowFreqCollapsed) append("📂 展开低频 (${info.name})") else append(info.name)
                 }
                 isEnabled = true
-                alpha = if (info.state == AppInfo.State.FROZEN && info !in selectedList) 0.62f else 1.0f; if (com.aistra.hail.app.ThemeCustomizer.hasCustomWallpaper(context)) setShadowLayer(3f, 0f, 1f, 0x66000000) else setShadowLayer(0f, 0f, 0f, 0)
+                alpha = if (info.state == AppInfo.State.FROZEN && info !in selectedList) 0.62f else 1.0f; if (com.aistra.hail.app.ThemeCustomizer.isWallpaperActive(context)) setShadowLayer(3f, 0f, 1f, 0x66000000) else setShadowLayer(0f, 0f, 0f, 0)
                 val isSelected = info in selectedList
                 val inMulti = isMultiSelectMode || selectedList.isNotEmpty()
                 holder.itemView.findViewById<ImageView>(R.id.app_icon)?.apply {
