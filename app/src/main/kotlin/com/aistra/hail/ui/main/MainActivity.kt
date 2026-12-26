@@ -120,7 +120,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         val searchBackCb = object : androidx.activity.OnBackPressedCallback(false) {
             override fun handleOnBackPressed() {
                 isSearchActive = false
-                searchCapsule?.let { cap -> (cap.tag as? android.widget.EditText)?.let { ed -> ed.setText(""); PagerFragment.globalSearchQuery = ""; PagerFragment.filterUnfrozenOnly = false; pagerFrag()?.updateCurrentList(); (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.hideSoftInputFromWindow(ed.windowToken, 0) }; cap.animate().alpha(0f).scaleX(0.95f).scaleY(0.95f).setDuration(140L).withEndAction { cap.visibility = View.GONE; if (navController.currentDestination?.id == R.id.nav_home) { isDockScrollHidden = false; floatingDock.alpha = 1f; floatingDock.translationY = 0f; floatingDock.visibility = View.VISIBLE } }.start() }
+                searchCapsule?.let { cap -> (cap.tag as? android.widget.EditText)?.let { ed -> ed.setText(""); PagerFragment.globalSearchQuery = ""; PagerFragment.filterUnfrozenOnly = false; pagerFrag()?.updateCurrentList(); (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.hideSoftInputFromWindow(ed.windowToken, 0) }; cap.animate().alpha(0f).scaleX(0.95f).scaleY(0.95f).setDuration(140L).withEndAction { cap.visibility = View.GONE; if (navController.currentDestination?.id == R.id.nav_home) { setDockScrollHidden(false); floatingDock.visibility = View.VISIBLE; listOf(dockApps, dockSearch, dockFreeze, dockSelect, dockMore).forEach { it.isEnabled = true } } }.start() }
                 isEnabled = false
             }
         }
