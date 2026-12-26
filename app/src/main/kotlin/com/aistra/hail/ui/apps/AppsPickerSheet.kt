@@ -135,18 +135,14 @@ object AppsPickerSheet {
             tabUser.background = userBg; tabUser.setTextColor(if (!showSystem) onSelected else onSurfaceVar)
             tabSys.background = sysBg; tabSys.setTextColor(if (showSystem) onSelected else onSurfaceVar)
             statusBtn.text = when (statusFilter) { 1 -> "已冻结 ▾"; 2 -> "未冻结 ▾"; else -> "全部状态 ▾" }
-            val pm = activity.packageManager
             val q = queryText.trim().lowercase()
-            val filtered = allApps.filter { info ->
-                if (info.packageName == activity.packageName) return@filter false
-                val isSys = (info.flags and ApplicationInfo.FLAG_SYSTEM) != 0
-                if (showSystem != isSys) return@filter false
-                val frozen = AppManager.isAppFrozen(info.packageName)
-                if (statusFilter == 1 && !frozen) return@filter false
-                if (statusFilter == 2 && frozen) return@filter false
-                q.isEmpty() || info.packageName.lowercase().contains(q) || info.loadLabel(pm).toString().lowercase().contains(q)
-            }
-            titleView.text = "应用 (${filtered.size})"
+            val filtered = entries.filter {
+                (showSystem == it.isSys) &&
+                (statusFilter != 1 || it.frozen) &&
+                (statusFilter != 2 || !it.frozen) &&
+                (q.isEmpty() || it.pLow.contains(q) || it.lLow.contains(q))
+            }.map { it.info }
+            titleView.text = if (entries.isEmpty()) "应用" else "应用 (${filtered.size})"
             adapter.submitList(filtered)
         }
 
