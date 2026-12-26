@@ -122,6 +122,8 @@
     <string name="action_freeze_tag">标签冻结</string>
     <string name="action_unfreeze_tag">标签解冻</string>
     <string name="icon_pack">图标包</string>
+    <string name="icon_settings">图标设置</string>
+    <string name="icon_display_effects">显示效果</string>
     <string name="action_select_all">全选</string>
     <string name="action_terminal">终端</string>
     <string name="mode_dhizuku_hide">Dhizuku - 隐藏</string>

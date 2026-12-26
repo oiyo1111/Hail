@@ -130,6 +130,8 @@
     <string name="action_freeze_tag">Freeze tag</string>
     <string name="action_unfreeze_tag">Unfreeze tag</string>
     <string name="icon_pack">Icon pack</string>
+    <string name="icon_settings">Icon settings</string>
+    <string name="icon_display_effects">Display effects</string>
     <string name="action_select_all">Select all</string>
     <string name="action_terminal">Terminal</string>
     <string name="mode_dhizuku_hide">Dhizuku - Hide</string>
