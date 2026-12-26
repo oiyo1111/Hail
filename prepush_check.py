@@ -19,6 +19,13 @@ for f in kts:
     txt = "".join(lines)
     if txt.count("{") != txt.count("}") or txt.count("(") != txt.count(")"):
         errs.append(f"Brace Err: {os.path.basename(f)}")
+    clean_txt = re.sub(r'\$\{[^{}]*\}', '', re.sub(r'/\*[\s\S]*?\*/', '', re.sub(r'"""[\s\S]*?"""', '""', txt)))
+    for idx, raw_l in enumerate(clean_txt.splitlines(), 1):
+        code_part = re.sub(r"\\.", "", raw_l).replace("\x27\x22\x27", "")
+        code_part = re.sub(r'`[^`]*`', '', re.sub(r'"[^"]*"', '', code_part))
+        code_part = re.sub(r'//.*$', '', code_part)
+        if '"' in code_part:
+            errs.append(f"Unclosed String Literal: {os.path.basename(f)}:{idx}")
     body = "".join(l for l in lines if not l.startswith(("import ", "package ")))
     for i, l in enumerate(lines, 1):
         m = re.match(r"^import\s+([\w.]+)\.([A-Za-z0-9_]+)\s*$", l.strip())
@@ -43,4 +50,17 @@ for x in xmls:
 if dead_res:
     print("Dead XMLs:", dead_res)
 assert not errs, f"Final Check Failed: {errs}"
+priv_map, pub_names = {}, set()
+for f in kts:
+    t = open(f, encoding="utf-8").read()
+    for m in re.finditer(r"^\s*private\s+(?:val|var|fun)\s+([A-Za-z0-9_]+)", t, re.M):
+        priv_map.setdefault(m.group(1), set()).add(os.path.basename(f))
+    for m in re.finditer(r"^\s*(?:public\s+|internal\s+|override\s+)?(?:val|var|fun)\s+([A-Za-z0-9_]+)", t, re.M):
+        pub_names.add(m.group(1))
+for f in kts:
+    fn_b, t = os.path.basename(f), "\n".join(l for l in open(f, encoding="utf-8") if not l.startswith(("import ", "package ")))
+    for name, owners in priv_map.items():
+        if name not in pub_names and name not in ("get", "put", "tabs", "admin", "flags") and fn_b not in owners and re.search(rf"\.{re.escape(name)}\b", t):
+            warns.append(f"Private Access Risk: {fn_b} calls .{name} (private in {','.join(owners)})")
+if warns: print("Extra Warnings:", warns)
 print("FULL AUDIT PASSED (0 Errors, 0 Dead XMLs)!")
