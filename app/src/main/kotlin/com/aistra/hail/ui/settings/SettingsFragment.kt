@@ -164,12 +164,12 @@ class SettingsFragment : MainFragment(), MenuProvider {
             preferenceCategory(key = "cat_other", title = { Text(text = "其他") })
             preference(key = "backup_restore", title = { Text(text = "备份与恢复配置") }, summary = { Text(text = "导出或导入应用分组、冻结策略与外观配色") }, icon = { Icon(imageVector = Icons.Outlined.Share, contentDescription = null) }, onClick = {
                 ActionSheet.showIconList(requireContext(), "备份与恢复配置", listOf(
-                    Triple(R.drawable.ic_dock_export, "导出配置到 JSON 文件") {
+                    Triple(R.drawable.ic_dock_export, "导出配置到 JSON 文件", {
                         val stamp = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())
                         exportBackupLauncher.launch("Hail_Backup_$stamp.json")
-                    },
-                    Triple(R.drawable.ic_dock_organize, "从 JSON 文件恢复配置") { importBackupLauncher.launch(arrayOf("application/json", "*/*")) },
-                    Triple(R.drawable.ic_round_unfrozen, "从最近自动快照恢复") {
+                    }),
+                    Triple(R.drawable.ic_dock_organize, "从 JSON 文件恢复配置", { importBackupLauncher.launch(arrayOf("application/json", "*/*")) }),
+                    Triple(R.drawable.ic_round_unfrozen, "从最近自动快照恢复", {
                         if (!HailData.hasAutoSnapshot()) {
                             HUI.showToast("暂无本地自动快照")
                         } else if (HailData.restoreAutoSnapshot()) {
@@ -178,11 +178,11 @@ class SettingsFragment : MainFragment(), MenuProvider {
                         } else {
                             HUI.showToast("自动快照读取失败")
                         }
-                    },
-                    Triple(R.drawable.ic_outline_remove_owner, "清理已卸载残留应用") {
+                    }),
+                    Triple(R.drawable.ic_outline_remove_owner, "清理已卸载残留应用", {
                         val cnt = HailData.pruneUninstalledApps()
                         HUI.showToast(if (cnt > 0) "已清理 $cnt 个无效残留项" else "列表很干净，无残留应用")
-                    }
+                    })
                 ))
             })
             preference(key = "about_entry", title = { Text(text = stringResource(R.string.title_about)) }, summary = { Text(text = "版本 ${HailData.VERSION}") }, icon = { Icon(imageVector = Icons.Outlined.Info, contentDescription = null) }, onClick = { androidx.navigation.fragment.NavHostFragment.findNavController(this@SettingsFragment).navigate(R.id.nav_about) })
