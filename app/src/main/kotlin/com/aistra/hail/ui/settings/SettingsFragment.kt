@@ -129,7 +129,11 @@ class SettingsFragment : MainFragment(), MenuProvider {
                         val stamp = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(java.util.Date())
                         exportBackupLauncher.launch("Hail_Backup_$stamp.json")
                     },
-                    "📥 从 JSON 文件恢复配置" to { importBackupLauncher.launch(arrayOf("application/json", "*/*")) }
+                    "📥 从 JSON 文件恢复配置" to { importBackupLauncher.launch(arrayOf("application/json", "*/*")) },
+                    "🧹 清理已卸载残留应用" to {
+                        val cnt = HailData.pruneUninstalledApps()
+                        HUI.showToast(if (cnt > 0) "已清理 $cnt 个无效残留项" else "列表很干净，无残留应用")
+                    }
                 ))
             })
             preference(key = "about_entry", title = { Text(text = stringResource(R.string.title_about)) }, summary = { Text(text = "版本 ${HailData.VERSION}") }, icon = { Icon(imageVector = Icons.Outlined.Info, contentDescription = null) }, onClick = { androidx.navigation.fragment.NavHostFragment.findNavController(this@SettingsFragment).navigate(R.id.nav_about) })

@@ -415,9 +415,21 @@ object HailData {
             ensureBuiltInTags()
         }
         restorePrefs(sp, root.optJSONObject("prefs"))
-        restorePrefs(app.getSharedPreferences("hail_theme_prefs", android.content.Context.MODE_PRIVATE), root.optJSONObject("theme_prefs"))
+        val themePrefs = app.getSharedPreferences("hail_theme_prefs", android.content.Context.MODE_PRIVATE)
+        restorePrefs(themePrefs, root.optJSONObject("theme_prefs"))
+        if (themePrefs.getInt("bg_mode", 0) == 3 && !ThemeCustomizer.wallpaperFile(app).exists()) {
+            themePrefs.edit { putInt("bg_mode", 0) }
+        }
         true
     }.getOrDefault(false)
+
+    fun pruneUninstalledApps(): Int {
+        val before = checkedList.size
+        checkedList.removeAll { it.applicationInfo == null }
+        val removed = before - checkedList.size
+        if (removed > 0) saveApps()
+        return removed
+    }
 
     fun clearTempUnfrozenPkgs() {
         if (getTempUnfrozenPkgs().isNotEmpty()) sp.edit { remove("temp_unfrozen_pkgs") }
