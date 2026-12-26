@@ -18,6 +18,12 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.color.MaterialColors
 
 object AdvancedModeSheet {
+
+    fun showModePicker(activity: android.app.Activity, onChanged: ((String) -> Unit)? = null) {
+        val act = activity as? MainActivity ?: return
+        show(act)
+    }
+
     private data class ModeGroup(
         val title: String,
         val subtitle: String,

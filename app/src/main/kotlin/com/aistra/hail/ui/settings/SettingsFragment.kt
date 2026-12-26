@@ -143,7 +143,7 @@ class SettingsFragment : MainFragment(), MenuProvider {
             horizontalDivider()
 
             preferenceCategory(key = "cat_security", title = { Text(text = "安全与模式") })
-            listPreference(key = HailData.WORKING_MODE, defaultValue = HailData.MODE_DEFAULT, onValueChange = ::onWorkingModeChange, values = HailData.WORKING_MODE_VALUES, entriesId = R.array.working_mode_entries, titleId = R.string.working_mode, icon = Icons.Outlined.Build, type = ListPreferenceType.ALERT_DIALOG)
+            preference(key = HailData.WORKING_MODE, title = { Text(text = stringResource(R.string.working_mode)) }, summary = { val idx = HailData.WORKING_MODE_VALUES.indexOf(HailData.workingMode); val arr = androidx.compose.ui.res.stringArrayResource(R.array.working_mode_entries); Text(text = arr.getOrElse(idx) { arr[0] }) }, icon = { Icon(imageVector = Icons.Outlined.Build, contentDescription = null) }, onClick = { com.aistra.hail.utils.AdvancedModeSheet.showModePicker(requireActivity()) })
             switchPreference(key = HailData.BIOMETRIC_LOGIN, defaultValue = false, onValueChange = { _, value -> if (value) resetDynamicShortcuts(); true }, titleId = R.string.action_biometric, icon = Icons.Outlined.Lock)
             horizontalDivider()
 
