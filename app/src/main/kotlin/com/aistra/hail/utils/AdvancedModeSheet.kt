@@ -42,13 +42,13 @@ object AdvancedModeSheet {
                 "停用 (Disable)" to HailData.MODE_SHIZUKU_DISABLE,
                 "隐藏 (Hide)" to HailData.MODE_SHIZUKU_HIDE,
                 "暂停 (Suspend)" to HailData.MODE_SHIZUKU_SUSPEND,
-                "仅浏览 (默认)" to HailData.MODE_DEFAULT
+                "强行停止 (Stop)" to HailData.MODE_SHIZUKU_STOP
             )),
             ModeGroup("Root", "需超级用户权限", HailData.SU, listOf(
                 "停用 (Disable)" to HailData.MODE_SU_DISABLE,
                 "隐藏 (Hide)" to HailData.MODE_SU_HIDE,
                 "暂停 (Suspend)" to HailData.MODE_SU_SUSPEND,
-                "仅浏览 (默认)" to HailData.MODE_DEFAULT
+                "强行停止 (Stop)" to HailData.MODE_SU_STOP
             )),
             ModeGroup("Dhizuku", "需激活 Dhizuku 设备管理", HailData.DHIZUKU, listOf(
                 "隐藏 (Hide)" to HailData.MODE_DHIZUKU_HIDE,
@@ -96,6 +96,14 @@ object AdvancedModeSheet {
         fun rebuildAccordion() {
             accordionBox.removeAllViews()
             val curMode = HailData.workingMode
+            val isDef = curMode == HailData.MODE_DEFAULT
+            accordionBox.addView(TextView(activity).apply {
+                text = if (isDef) "● 仅浏览（默认 · 不冻结）" else "○ 仅浏览（默认 · 不冻结）"; textSize = 14f; setTypeface(null, Typeface.BOLD)
+                setTextColor(if (isDef) primary else onSurface); setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp())
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10.dp() }
+                background = GradientDrawable().apply { setColor(bgCard); cornerRadius = 18.dp().toFloat(); if (isDef) setStroke((1.5f * dp).toInt(), primary) }
+                setOnClickListener { HailData.sp.edit().putString(HailData.WORKING_MODE, HailData.MODE_DEFAULT).apply(); HUI.showToast("已切换至 仅浏览（默认）"); rebuildAccordion() }
+            })
             groups.forEachIndexed { idx, grp ->
                 val isExp = idx == expandedIdx
                 val isActiveGrp = curMode.startsWith(grp.prefix)
@@ -118,7 +126,7 @@ object AdvancedModeSheet {
                     grp.options.chunked(2).forEach { pair ->
                         val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8.dp() } }
                         pair.forEachIndexed { cIdx, (optLabel, optVal) ->
-                            val selected = curMode == optVal && (optVal != HailData.MODE_DEFAULT || !isActiveGrp)
+                            val selected = curMode == optVal
                             row.addView(TextView(activity).apply {
                                 text = (if (selected) "● " else "○ ") + optLabel; textSize = 13f; gravity = Gravity.CENTER_VERTICAL
                                 setTextColor(if (selected) primary else onSurface); setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
