@@ -17,7 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
@@ -74,8 +74,8 @@ class AboutFragment : MainFragment() {
                     Image(
                         painter = painterResource(R.drawable.ic_launcher_foreground),
                         contentDescription = null,
-                        modifier = Modifier.size(72.dp).background(Color.White, CircleShape),
-                        contentScale = ContentScale.None
+                        modifier = Modifier.size(72.dp).clip(CircleShape),
+                        contentScale = ContentScale.Crop
                     )
                     Text(
                         text = stringResource(R.string.app_name), style = MaterialTheme.typography.bodyLarge

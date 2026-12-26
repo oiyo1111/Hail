@@ -17,7 +17,8 @@ class AutoFreezeWorker(context: Context, params: WorkerParameters) : Worker(cont
             || isSkipWhileCharging(applicationContext)
         ) return Result.success() // Not stopping the AutoFreezeService here. The worker will run at some point. Then we'll stop the Service
         val tempPkgs = HailData.getTempUnfrozenPkgs()
-        val checkedList = if (HailData.autoFreezeAfterLock) {
+        val isScheduled = inputData.getBoolean("scheduled", false)
+        val checkedList = if (HailData.autoFreezeAfterLock || isScheduled) {
             HailData.checkedList.filter { !isSkipApp(applicationContext, it) }
         } else {
             HailData.checkedList.filter { it.packageName in tempPkgs && !AppManager.isAppFrozen(it.packageName) }
@@ -35,8 +36,10 @@ class AutoFreezeWorker(context: Context, params: WorkerParameters) : Worker(cont
     private fun isSkipWhileCharging(context: Context): Boolean =
         HailData.skipWhileCharging && HSystem.isCharging(context)
 
-    private fun isSkipApp(context: Context, appInfo: AppInfo): Boolean =
-        AppManager.isAppFrozen(appInfo.packageName) || (HailData.skipForegroundApp && HSystem.isForegroundApp(
+    private fun isSkipApp(context: Context, appInfo: AppInfo): Boolean {
+        val activeNotes = if (AutoFreezeService.isRunning) runCatching { AutoFreezeService.instance.activeNotifications }.getOrNull() else null
+        return AppManager.isAppFrozen(appInfo.packageName) || (HailData.skipForegroundApp && HSystem.isForegroundApp(
             context, appInfo.packageName
-        )) || (HailData.skipNotifyingApp && AutoFreezeService.instance.activeNotifications.any { it.packageName == appInfo.packageName }) || appInfo.whitelisted
+        )) || (HailData.skipNotifyingApp && activeNotes?.any { it.packageName == appInfo.packageName } == true) || appInfo.whitelisted
+    }
 }

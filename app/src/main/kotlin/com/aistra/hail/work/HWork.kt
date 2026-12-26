@@ -37,4 +37,28 @@ object HWork {
             }
         )
     }
+
+    fun updateScheduledFreeze() {
+        val wm = WorkManager.getInstance(app)
+        val workName = "hail_scheduled_daily_freeze"
+        if (!HailData.scheduledFreezeEnabled) {
+            wm.cancelUniqueWork(workName)
+            return
+        }
+        val targetMin = HailData.scheduledFreezeMinutes
+        val now = java.util.Calendar.getInstance()
+        val target = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, targetMin / 60)
+            set(java.util.Calendar.MINUTE, targetMin % 60)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+            if (!after(now)) add(java.util.Calendar.DAY_OF_YEAR, 1)
+        }
+        val delayMs = (target.timeInMillis - now.timeInMillis).coerceAtLeast(1000L)
+        val req = androidx.work.PeriodicWorkRequestBuilder<AutoFreezeWorker>(24, TimeUnit.HOURS)
+            .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
+            .setInputData(workDataOf(HailData.ACTION_LOCK to false, "scheduled" to true))
+            .build()
+        wm.enqueueUniquePeriodicWork(workName, androidx.work.ExistingPeriodicWorkPolicy.UPDATE, req)
+    }
 }

@@ -345,6 +345,14 @@ object HailData {
         get() = sp.getBoolean("gesture_hint_shown", false)
         set(value) = sp.edit { putBoolean("gesture_hint_shown", value) }
 
+    var scheduledFreezeEnabled: Boolean
+        get() = sp.getBoolean("scheduled_freeze_enabled", false)
+        set(value) = sp.edit { putBoolean("scheduled_freeze_enabled", value) }
+
+    var scheduledFreezeMinutes: Int
+        get() = sp.getInt("scheduled_freeze_minutes", 60)
+        set(value) = sp.edit { putInt("scheduled_freeze_minutes", value) }
+
     fun exportBackupJson(): String {
         fun dumpPrefs(prefs: android.content.SharedPreferences): JSONObject = JSONObject().apply {
             prefs.all.forEach { (k, v) ->

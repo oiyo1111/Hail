@@ -97,10 +97,42 @@ class SettingsFragment : MainFragment(), MenuProvider {
     @Composable
     private fun SettingsScreen() {
         val autoFreezeAfterLock = rememberPreferenceState(HailData.AUTO_FREEZE_AFTER_LOCK, false)
+        val schedEnabled = remember { mutableStateOf(HailData.scheduledFreezeEnabled) }
+        val schedMinutes = remember { mutableStateOf(HailData.scheduledFreezeMinutes) }
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             preferenceCategory(key = "cat_freeze", title = { Text(text = "智能冻结策略") })
             switchPreference(rememberState = { androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(HailData.defaultTempUnfreezeOnLaunch) } }, onValueChange = { state, value -> HailData.defaultTempUnfreezeOnLaunch = value; state.value = value; true }, titleId = R.string.temp_enable_on_launch, icon = Icons.Outlined.Refresh)
             switchPreference(rememberState = { autoFreezeAfterLock }, onValueChange = { _, value -> app.setAutoFreezeService(value); true }, titleId = R.string.auto_freeze_after_lock, icon = Icons.Outlined.Lock)
+            switchPreference(
+                rememberState = { schedEnabled },
+                onValueChange = { state, value ->
+                    HailData.scheduledFreezeEnabled = value
+                    state.value = value
+                    com.aistra.hail.work.HWork.updateScheduledFreeze()
+                    true
+                },
+                title = { Text(text = "每日定时冻结") },
+                summary = { Text(text = if (schedEnabled.value) "每天 %02d:%02d 自动清场冻结".format(schedMinutes.value / 60, schedMinutes.value % 60) else "在固定时刻自动执行全量冻结") },
+                icon = { Icon(imageVector = Icons.Outlined.DateRange, contentDescription = null) }
+            )
+            if (schedEnabled.value) {
+                preference(
+                    key = "scheduled_freeze_time",
+                    title = { Text(text = "定时执行时刻") },
+                    summary = { Text(text = "当前设定：%02d:%02d（点击修改）".format(schedMinutes.value / 60, schedMinutes.value % 60)) },
+                    icon = { Icon(imageVector = Icons.Outlined.Notifications, contentDescription = null) },
+                    onClick = {
+                        val curH = schedMinutes.value / 60
+                        val curM = schedMinutes.value % 60
+                        android.app.TimePickerDialog(requireContext(), { _, h, m ->
+                            val total = h * 60 + m
+                            HailData.scheduledFreezeMinutes = total
+                            schedMinutes.value = total
+                            com.aistra.hail.work.HWork.updateScheduledFreeze()
+                        }, curH, curM, true).show()
+                    }
+                )
+            }
             if (autoFreezeAfterLock.value) {
                 sliderPreference(key = HailData.AUTO_FREEZE_DELAY, defaultValue = 0f, title = { Text(text = stringResource(R.string.auto_freeze_delay)) }, valueRange = 0f..30f, valueSteps = 29, icon = { Icon(imageVector = Icons.Outlined.DateRange, contentDescription = null) }, valueText = { Text(text = "%.0f".format(it)) })
                 switchPreference(key = HailData.SKIP_WHILE_CHARGING, defaultValue = false, titleId = R.string.skip_while_charging, icon = Icons.Outlined.CheckCircle)

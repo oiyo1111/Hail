@@ -69,5 +69,6 @@ class AutoFreezeService : NotificationListenerService() {
 
     companion object {
         lateinit var instance: AutoFreezeService private set
+        val isRunning: Boolean get() = ::instance.isInitialized
     }
 }
