@@ -134,7 +134,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                                 handler.removeCallbacks(longPressRunnable)
                                 val holdTime = e.eventTime - e.downTime
                                 // 按住超过 150ms 后移动，或处于多选模式移动 -> 启动拖拽分组
-                                if (!longPressTriggered && (multiselect || holdTime >= 150L)) {
+                                if (!longPressTriggered && holdTime >= 150L) {
                                     val pos = rv.getChildAdapterPosition(v)
                                     val info = pagerAdapter.currentList.getOrNull(pos) ?: return false
                                     val pkgs = if (multiselect && selectedList.isNotEmpty()) {
