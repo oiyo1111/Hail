@@ -198,6 +198,7 @@ object HailData {
             }
             toString()
         })
+        writeAutoSnapshot()
     }
 
         const val TAG_DEFAULT = 0
@@ -294,6 +295,7 @@ object HailData {
             }
             toString()
         })
+        writeAutoSnapshot()
     }
 
     fun changeAppsSort(sort: String) = sp.edit { putString(SORT_BY, sort) }
@@ -352,6 +354,23 @@ object HailData {
     var scheduledFreezeMinutes: Int
         get() = sp.getInt("scheduled_freeze_minutes", 60)
         set(value) = sp.edit { putInt("scheduled_freeze_minutes", value) }
+
+    fun writeAutoSnapshot() {
+        runCatching {
+            val extDir = app.getExternalFilesDir(null) ?: return
+            if (!extDir.exists()) extDir.mkdirs()
+            java.io.File(extDir, "Hail_AutoBackup_Latest.json").writeText(exportBackupJson(), Charsets.UTF_8)
+        }
+    }
+
+    fun restoreAutoSnapshot(): Boolean {
+        val file = java.io.File(app.getExternalFilesDir(null), "Hail_AutoBackup_Latest.json")
+        if (!file.exists()) return false
+        return importBackupJson(file.readText(Charsets.UTF_8))
+    }
+
+    fun hasAutoSnapshot(): Boolean =
+        java.io.File(app.getExternalFilesDir(null), "Hail_AutoBackup_Latest.json").exists()
 
     fun exportBackupJson(): String {
         fun dumpPrefs(prefs: android.content.SharedPreferences): JSONObject = JSONObject().apply {

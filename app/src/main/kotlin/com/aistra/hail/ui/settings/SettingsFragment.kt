@@ -177,6 +177,16 @@ class SettingsFragment : MainFragment(), MenuProvider {
                         exportBackupLauncher.launch("Hail_Backup_$stamp.json")
                     },
                     "📥 从 JSON 文件恢复配置" to { importBackupLauncher.launch(arrayOf("application/json", "*/*")) },
+                    "♻️ 从最近自动快照恢复" to {
+                        if (!HailData.hasAutoSnapshot()) {
+                            HUI.showToast("暂无本地自动快照")
+                        } else if (HailData.restoreAutoSnapshot()) {
+                            HUI.showToast("已从最近自动快照恢复配置")
+                            requireActivity().recreate()
+                        } else {
+                            HUI.showToast("自动快照读取失败")
+                        }
+                    },
                     "🧹 清理已卸载残留应用" to {
                         val cnt = HailData.pruneUninstalledApps()
                         HUI.showToast(if (cnt > 0) "已清理 $cnt 个无效残留项" else "列表很干净，无残留应用")

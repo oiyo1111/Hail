@@ -104,7 +104,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         var searchCapsule: View? = null
         val searchBackCb = object : androidx.activity.OnBackPressedCallback(false) {
             override fun handleOnBackPressed() {
-                searchCapsule?.let { cap -> (cap.tag as? android.widget.EditText)?.let { ed -> ed.setText(""); PagerFragment.globalSearchQuery = ""; pagerFrag()?.updateCurrentList(); (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.hideSoftInputFromWindow(ed.windowToken, 0) }; cap.animate().alpha(0f).scaleX(0.95f).scaleY(0.95f).setDuration(140L).withEndAction { cap.visibility = View.GONE; if (navController.currentDestination?.id == R.id.nav_home) { isDockScrollHidden = false; floatingDock.alpha = 0f; floatingDock.translationY = 0f; floatingDock.visibility = View.VISIBLE; floatingDock.animate().alpha(1f).setDuration(180L).start() } }.start() }
+                searchCapsule?.let { cap -> (cap.tag as? android.widget.EditText)?.let { ed -> ed.setText(""); PagerFragment.globalSearchQuery = ""; PagerFragment.filterUnfrozenOnly = false; pagerFrag()?.updateCurrentList(); (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.hideSoftInputFromWindow(ed.windowToken, 0) }; cap.animate().alpha(0f).scaleX(0.95f).scaleY(0.95f).setDuration(140L).withEndAction { cap.visibility = View.GONE; if (navController.currentDestination?.id == R.id.nav_home) { isDockScrollHidden = false; floatingDock.alpha = 0f; floatingDock.translationY = 0f; floatingDock.visibility = View.VISIBLE; floatingDock.animate().alpha(1f).setDuration(180L).start() } }.start() }
                 isEnabled = false
             }
         }
@@ -132,6 +132,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
                 }
                 chips.addView(chip(getString(R.string.fuzzy_search), { HailData.fuzzySearch }) { HailData.sp.edit().putBoolean(HailData.FUZZY_SEARCH, it).apply() })
                 chips.addView(chip(getString(R.string.nine_key), { HailData.nineKeySearch }) { HailData.sp.edit().putBoolean(HailData.NINE_KEY_SEARCH, it).apply(); input.inputType = if (it) android.text.InputType.TYPE_CLASS_NUMBER else android.text.InputType.TYPE_CLASS_TEXT; input.setSelection(input.text?.length ?: 0) })
+                chips.addView(chip("仅看运行中", { PagerFragment.filterUnfrozenOnly }) { PagerFragment.filterUnfrozenOnly = it })
                 val badge = android.widget.TextView(context).apply {
                     textSize = 11f; setTextColor(primaryC); visibility = View.GONE; setPadding((6 * dp).toInt(), (2 * dp).toInt(), (6 * dp).toInt(), (2 * dp).toInt())
                     background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 10f * dp; setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(primaryC, 28)) }
@@ -143,7 +144,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
                         input.postDelayed({
                             val q = PagerFragment.globalSearchQuery
                             val n = pagerFrag()?.getFilteredCount() ?: 0
-                            badge.visibility = if (q.isNotEmpty()) View.VISIBLE else View.GONE
+                            badge.visibility = if (q.isNotEmpty() || PagerFragment.filterUnfrozenOnly) View.VISIBLE else View.GONE
                             badge.text = "${n}项"
                         }, 120L)
                     }

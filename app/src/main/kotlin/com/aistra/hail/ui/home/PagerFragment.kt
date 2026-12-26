@@ -51,7 +51,7 @@ import org.json.JSONArray
 
 class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAdapter.OnItemLongClickListener,
     MenuProvider {
-    companion object { var globalSearchQuery: String = "" }
+    companion object { var globalSearchQuery: String = ""; var filterUnfrozenOnly: Boolean = false }
     fun getFilteredCount(): Int = pagerAdapter.currentList.size
     fun setSearchQuery(q: String) { globalSearchQuery = q; if (isResumed) updateCurrentList() }
     var collapseLowFreq: Boolean = false
@@ -207,10 +207,12 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
     fun updateCurrentList() {
         val currentQuery = globalSearchQuery
+        val onlyUnfrozen = filterUnfrozenOnly
         loadListJob?.cancel()
         loadListJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val checkedMap = HailData.checkedList.associateBy { it.packageName }
             val sourceList: List<AppInfo> = when {
+                onlyUnfrozen -> HailData.checkedList.filter { !AppManager.isAppFrozen(it.packageName) }
                 currentQuery.isNotEmpty() || (tag?.second ?: HailData.TAG_DEFAULT) in listOf(
                     HailData.TAG_USER, HailData.TAG_SYSTEM
                 ) -> {
@@ -407,6 +409,19 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         val moreActions = mutableListOf<Pair<String, () -> Unit>>(
             "临时打开（15分钟后冻回）" to { HailData.addTempUnfrozenPkg(pkg, 15L); HWork.setDeferredFrozen(pkg, true, 15L); launchApp(pkg) },
             "临时打开（30分钟后冻回）" to { HailData.addTempUnfrozenPkg(pkg, 30L); HWork.setDeferredFrozen(pkg, true, 30L); launchApp(pkg) },
+            "临时打开（60分钟后冻回）" to { HailData.addTempUnfrozenPkg(pkg, 60L); HWork.setDeferredFrozen(pkg, true, 60L); launchApp(pkg) },
+            "自定义临时时长..." to {
+                val b = DialogInputBinding.inflate(layoutInflater)
+                b.inputLayout.hint = "输入分钟数（1~1440）"
+                b.editText.inputType = android.text.InputType.TYPE_CLASS_NUMBER
+                b.editText.setText("45")
+                MaterialAlertDialogBuilder(activity).setTitle("自定义临时打开时长").setView(b.root).setPositiveButton(android.R.string.ok) { _, _ ->
+                    val mins = b.editText.text?.toString()?.toLongOrNull()?.coerceIn(1L, 1440L) ?: return@setPositiveButton
+                    HailData.addTempUnfrozenPkg(pkg, mins)
+                    HWork.setDeferredFrozen(pkg, true, mins)
+                    launchApp(pkg)
+                }.setNegativeButton(android.R.string.cancel, null).show()
+            },
             getString(if (info.whitelisted) R.string.action_remove_whitelist else R.string.action_whitelist) to { info.whitelisted = !info.whitelisted; ensureInCheckedList(info); HailData.saveApps(); updateCurrentList() },
             getString(R.string.action_deferred_task) to {
                 val values = resources.getIntArray(R.array.deferred_task_values)
