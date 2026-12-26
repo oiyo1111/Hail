@@ -382,101 +382,63 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             onMultiSelect()
             return true
         }
-        val pkg = info.packageName
-        val frozen = AppManager.isAppFrozen(pkg)
+        val pkg = info.packageName; val frozen = AppManager.isAppFrozen(pkg)
         val action = getString(if (frozen) R.string.action_unfreeze else R.string.action_freeze)
-        val actions = mutableListOf<Pair<String, () -> Unit>>()
-        if (pkg in HailData.getTempUnfrozenPkgs()) {
-            actions.add("+15 分钟续期" to {
-                val nextMin = (HailData.getTempUnfrozenRemainingMin(pkg) + 15).toLong()
-                HailData.addTempUnfrozenPkg(pkg, nextMin)
-                HWork.setDeferredFrozen(pkg, true, nextMin)
-                updateCurrentList()
-                HUI.showToast("已续期至 ${nextMin} 分钟后冻回")
-            })
-            actions.add("立即冻回" to {
-                HWork.cancelWork(pkg)
-                HailData.removeTempUnfrozenPkg(pkg)
-                setListFrozen(true, listOf(info))
-            })
-            actions.add("取消临时（保持常驻）" to {
-                HWork.cancelWork(pkg)
-                HailData.removeTempUnfrozenPkg(pkg)
-                updateCurrentList()
-                HUI.showToast("已取消临时状态，保持常驻")
-            })
-        }
-        val moreActions = mutableListOf<Pair<String, () -> Unit>>(
-            getString(if (info.whitelisted) R.string.action_remove_whitelist else R.string.action_whitelist) to { info.whitelisted = !info.whitelisted; ensureInCheckedList(info); HailData.saveApps(); updateCurrentList() },
-            getString(R.string.action_deferred_task) to {
-                val values = resources.getIntArray(R.array.deferred_task_values)
-                com.aistra.hail.utils.ActionSheet.showList(activity, getString(R.string.action_deferred_task), values.map { v ->
-                    resources.getQuantityString(R.plurals.deferred_task_entry, v, v) to {
-                        HWork.setDeferredFrozen(pkg, !frozen, v.toLong())
-                        showDockSnackbar(resources.getQuantityString(R.plurals.msg_deferred_task, v, v, action, info.name), Snackbar.LENGTH_INDEFINITE, getString(R.string.action_undo)) { HWork.cancelWork(pkg) }
-                    }
-                })
-            },
-            "创建快捷方式" to { HShortcuts.addPinShortcut(info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg)) },
-            getString(R.string.action_details) to { HUI.startActivity(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, HPackages.packageUri(pkg)) },
-            getString(R.string.action_export_clipboard) to { exportToClipboard(listOf(info)) },
-            getString(R.string.action_remove_home) to { removeCheckedApp(pkg) }
-        )
-        if (frozen) moreActions.add(getString(R.string.action_unfreeze_remove_home) to { setListFrozen(false, listOf(info), false); if (!AppManager.isAppFrozen(pkg)) removeCheckedApp(pkg) })
-        fun showMoreSheet() {
-            val d = resources.displayMetrics.density; val dp = { v: Int -> (v * d).toInt() }
-            val onSurf = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.WHITE)
-            val pri = MaterialColors.getColor(activity, androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN)
-            val rip = androidx.core.graphics.ColorUtils.setAlphaComponent(onSurf, 22)
-            com.aistra.hail.utils.ActionSheet.create(activity, info.name.toString()) { root, dialog ->
-                fun row(t: String, act: () -> Unit) = android.widget.TextView(activity).apply {
-                    text = t; setTextColor(onSurf); textSize = 15f; gravity = android.view.Gravity.CENTER_VERTICAL
-                    minHeight = dp(48); setPadding(dp(14), dp(10), dp(14), dp(10))
-                    val m = android.graphics.drawable.GradientDrawable().apply { setColor(android.graphics.Color.WHITE); cornerRadius = 14 * d }
-                    background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(rip), null, m)
-                    setOnClickListener { act() }
-                }
-                val sub = android.widget.LinearLayout(activity).apply { visibility = View.GONE; setPadding(dp(12), dp(2), dp(12), dp(10)) }
-                fun runTemp(m: Long) { HailData.addTempUnfrozenPkg(pkg, m); HWork.setDeferredFrozen(pkg, true, m); launchApp(pkg) }
-                listOf("15分钟" to 15L, "30分钟" to 30L, "60分钟" to 60L, "自定义" to -1L).forEachIndexed { idx, (txt, m) ->
-                    sub.addView(android.widget.TextView(activity).apply {
-                        text = txt; textSize = 13f; setTextColor(if (m > 0) pri else onSurf); gravity = android.view.Gravity.CENTER
-                        setPadding(dp(6), dp(8), dp(6), dp(8))
-                        layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { if (idx < 3) marginEnd = dp(8) }
-                        background = android.graphics.drawable.GradientDrawable().apply {
-                            cornerRadius = 12 * d
-                            setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(if (m > 0) pri else onSurf, 26))
-                            setStroke(dp(1), androidx.core.graphics.ColorUtils.setAlphaComponent(if (m > 0) pri else onSurf, 52))
-                        }
-                        setOnClickListener {
-                            dialog.dismiss()
-                            if (m > 0) runTemp(m) else {
-                                val b = DialogInputBinding.inflate(layoutInflater)
-                                b.inputLayout.hint = "输入分钟数（1~1440）"; b.editText.inputType = android.text.InputType.TYPE_CLASS_NUMBER; b.editText.setText("45")
-                                MaterialAlertDialogBuilder(activity).setTitle("自定义临时启用时长").setView(b.root).setPositiveButton(android.R.string.ok) { _, _ ->
-                                    b.editText.text?.toString()?.toLongOrNull()?.coerceIn(1L, 1440L)?.let { runTemp(it) }
-                                }.setNegativeButton(android.R.string.cancel, null).show()
-                            }
-                        }
-                    })
-                }
-                lateinit var tg: android.widget.TextView
-                tg = row("临时启用（定时冻回） ▾") { val ex = sub.visibility != View.VISIBLE; sub.visibility = if (ex) View.VISIBLE else View.GONE; tg.text = if (ex) "临时启用（定时冻回） ▴" else "临时启用（定时冻回） ▾" }
-                root.addView(tg); root.addView(sub)
-                moreActions.forEach { (lb, act) -> root.addView(row(lb) { dialog.dismiss(); act() }) }
-            }.show()
-        }
-        actions.addAll(listOf(
-            getString(R.string.action_launch) to { launchApp(pkg) },
-            "临时启用（熄屏自动冻回）" to { HailData.addTempUnfrozenPkg(pkg); app.setAutoFreezeService(); launchApp(pkg) },
-            action to { if (!frozen) HailData.removeTempUnfrozenPkg(pkg); setListFrozen(!frozen, listOf(info)) },
-            getString(if (info.pinned) R.string.action_unpin else R.string.action_pin) to { info.pinned = !info.pinned; ensureInCheckedList(info); HailData.saveApps(); updateCurrentList() },
-            getString(R.string.action_tag_set) to { tagDialog(info) },
-            "更多操作 ▸" to { showMoreSheet() }
-        ))
-        com.aistra.hail.utils.ActionSheet.showList(activity, info.name.toString(), actions)
+        val d = resources.displayMetrics.density; val dp = { v: Int -> (v * d).toInt() }
+        val cardBg = MaterialColors.getColor(requireView(), com.google.android.material.R.attr.colorSurfaceContainerHigh, android.graphics.Color.DKGRAY)
+        val onSurf = MaterialColors.getColor(requireView(), com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.WHITE)
+        val pri = MaterialColors.getColor(requireView(), androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN)
+        val errCol = MaterialColors.getColor(requireView(), androidx.appcompat.R.attr.colorError, android.graphics.Color.RED)
+        val rip = androidx.core.graphics.ColorUtils.setAlphaComponent(onSurf, 24)
+        com.aistra.hail.utils.ActionSheet.create(activity, info.name.toString()) { root, dialog ->
+            fun pill(t: String, c: Int, bg: Int, w: Float, mE: Int, a: () -> Unit) = android.widget.TextView(activity).apply {
+                text = t; textSize = 14f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(c); gravity = android.view.Gravity.CENTER; setPadding(dp(8), dp(12), dp(8), dp(12))
+                val m = android.graphics.drawable.GradientDrawable().apply { setColor(bg); cornerRadius = dp(14).toFloat() }
+                background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(rip), m, m)
+                layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, w).apply { marginEnd = dp(mE) }; setOnClickListener { dialog.dismiss(); a() }
+            }
+            if (pkg in HailData.getTempUnfrozenPkgs()) {
+                val rem = HailData.getTempUnfrozenRemainingMin(pkg)
+                val tb = android.widget.LinearLayout(activity).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(dp(12), dp(10), dp(12), dp(10)); background = android.graphics.drawable.GradientDrawable().apply { setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(pri, 24)); cornerRadius = dp(16).toFloat() }; layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) } }
+                tb.addView(android.widget.TextView(activity).apply { text = if (rem > 0) "⏳ 临时启用中（剩余约 ${rem} 分钟）" else "⏳ 临时启用中（熄屏自动冻回）"; textSize = 12f; setTextColor(pri); setPadding(dp(2), 0, 0, dp(8)) })
+                val tr = android.widget.LinearLayout(activity)
+                tr.addView(pill("+15分钟", pri, cardBg, 1f, 6) { val n = (rem + 15).toLong(); HailData.addTempUnfrozenPkg(pkg, n); HWork.setDeferredFrozen(pkg, true, n); updateCurrentList(); HUI.showToast("已续期至 ${n} 分钟后冻回") })
+                tr.addView(pill("立即冻回", errCol, cardBg, 1f, 6) { HWork.cancelWork(pkg); HailData.removeTempUnfrozenPkg(pkg); setListFrozen(true, listOf(info)) })
+                tr.addView(pill("保持常驻", onSurf, cardBg, 1f, 0) { HWork.cancelWork(pkg); HailData.removeTempUnfrozenPkg(pkg); updateCurrentList(); HUI.showToast("已取消临时状态") })
+                tb.addView(tr); root.addView(tb)
+            }
+            val r1 = android.widget.LinearLayout(activity).apply { layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) } }
+            r1.addView(pill(getString(R.string.action_launch), pri, androidx.core.graphics.ColorUtils.setAlphaComponent(pri, 32), 1.15f, 8) { launchApp(pkg) })
+            r1.addView(pill(action, onSurf, cardBg, 1f, 0) { if (!frozen) HailData.removeTempUnfrozenPkg(pkg); setListFrozen(!frozen, listOf(info)) })
+            root.addView(r1)
+            val tc = android.widget.LinearLayout(activity).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(dp(12), dp(6), dp(12), dp(6)); background = android.graphics.drawable.GradientDrawable().apply { setColor(cardBg); cornerRadius = dp(16).toFloat() }; layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) } }
+            val th = android.widget.LinearLayout(activity).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
+            val sp = android.widget.LinearLayout(activity).apply { orientation = android.widget.LinearLayout.VERTICAL; visibility = View.GONE; setPadding(0, dp(4), 0, dp(8)) }
+            th.addView(android.widget.TextView(activity).apply { text = "临时启用（熄屏自动冻回）"; textSize = 14f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(onSurf); setPadding(dp(4), dp(10), dp(4), dp(10)); layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f); setOnClickListener { dialog.dismiss(); HailData.addTempUnfrozenPkg(pkg); app.setAutoFreezeService(); launchApp(pkg) } })
+            th.addView(android.widget.TextView(activity).apply { text = "定时冻回 ▾"; textSize = 12f; setTextColor(pri); setPadding(dp(10), dp(6), dp(10), dp(6)); background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(pri, 26)) }; setOnClickListener { val ex = sp.visibility != View.VISIBLE; sp.visibility = if (ex) View.VISIBLE else View.GONE; text = if (ex) "定时冻回 ▴" else "定时冻回 ▾" } })
+            tc.addView(th)
+            val cr = android.widget.LinearLayout(activity); fun runT(m: Long) { HailData.addTempUnfrozenPkg(pkg, m); HWork.setDeferredFrozen(pkg, true, m); launchApp(pkg) }
+            listOf("15分钟" to 15L, "30分钟" to 30L, "60分钟" to 60L, "自定义" to -1L).forEachIndexed { i, (tx, m) ->
+                cr.addView(android.widget.TextView(activity).apply { text = tx; textSize = 13f; setTextColor(if (m > 0) pri else onSurf); gravity = android.view.Gravity.CENTER; setPadding(dp(4), dp(8), dp(4), dp(8)); layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { if (i < 3) marginEnd = dp(6) }; background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(if (m > 0) pri else onSurf, 24)) }; setOnClickListener { dialog.dismiss(); if (m > 0) runT(m) else { val b = DialogInputBinding.inflate(layoutInflater); b.inputLayout.hint = "输入分钟数（1~1440）"; b.editText.inputType = android.text.InputType.TYPE_CLASS_NUMBER; b.editText.setText("45"); MaterialAlertDialogBuilder(activity).setTitle("自定义临时启用时长").setView(b.root).setPositiveButton(android.R.string.ok) { _, _ -> b.editText.text?.toString()?.toLongOrNull()?.coerceIn(1L, 1440L)?.let { runT(it) } }.setNegativeButton(android.R.string.cancel, null).show() } } })
+            }
+            sp.addView(cr); sp.addView(android.widget.TextView(activity).apply { text = "⏱ ${getString(R.string.action_deferred_task)} ›"; textSize = 12f; setTextColor(onSurf); alpha = 0.8f; setPadding(dp(4), dp(10), dp(4), dp(2)); setOnClickListener { dialog.dismiss(); val vs = resources.getIntArray(R.array.deferred_task_values); com.aistra.hail.utils.ActionSheet.showList(activity, getString(R.string.action_deferred_task), vs.map { v -> resources.getQuantityString(R.plurals.deferred_task_entry, v, v) to { HWork.setDeferredFrozen(pkg, !frozen, v.toLong()); showDockSnackbar(resources.getQuantityString(R.plurals.msg_deferred_task, v, v, action, info.name), Snackbar.LENGTH_INDEFINITE, getString(R.string.action_undo)) { HWork.cancelWork(pkg) } } }) } })
+            tc.addView(sp); root.addView(tc)
+            val tools = listOf(getString(if (info.pinned) R.string.action_unpin else R.string.action_pin) to { info.pinned = !info.pinned; ensureInCheckedList(info); HailData.saveApps(); updateCurrentList() }, getString(R.string.action_tag_set) to { tagDialog(info) }, getString(if (info.whitelisted) R.string.action_remove_whitelist else R.string.action_whitelist) to { info.whitelisted = !info.whitelisted; ensureInCheckedList(info); HailData.saveApps(); updateCurrentList() }, "创建快捷方式" to { HShortcuts.addPinShortcut(info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg)) }, getString(R.string.action_details) to { HUI.startActivity(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, HPackages.packageUri(pkg)) }, getString(R.string.action_export_clipboard) to { exportToClipboard(listOf(info)) })
+            val gb = android.widget.LinearLayout(activity).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(dp(8), dp(8), dp(8), dp(4)); background = android.graphics.drawable.GradientDrawable().apply { setColor(cardBg); cornerRadius = dp(16).toFloat() }; layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) } }
+            tools.chunked(2).forEach { pair ->
+                val r = android.widget.LinearLayout(activity).apply { layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) } }
+                pair.forEachIndexed { idx, (lb, act) -> r.addView(android.widget.TextView(activity).apply { text = lb; textSize = 13f; setTextColor(onSurf); gravity = android.view.Gravity.CENTER; setPadding(dp(6), dp(11), dp(6), dp(11)); layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { if (idx == 0 && pair.size > 1) marginEnd = dp(6) }; val m = android.graphics.drawable.GradientDrawable().apply { setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(onSurf, 14)); cornerRadius = dp(11).toFloat() }; background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(rip), m, m); setOnClickListener { dialog.dismiss(); act() } }) }
+                gb.addView(r)
+            }
+            root.addView(gb)
+            val rm = android.widget.LinearLayout(activity)
+            rm.addView(pill(getString(R.string.action_remove_home), errCol, androidx.core.graphics.ColorUtils.setAlphaComponent(errCol, 24), 1f, if (frozen) 8 else 0) { removeCheckedApp(pkg) })
+            if (frozen) rm.addView(pill(getString(R.string.action_unfreeze_remove_home), errCol, androidx.core.graphics.ColorUtils.setAlphaComponent(errCol, 24), 1.15f, 0) { setListFrozen(false, listOf(info), false); if (!AppManager.isAppFrozen(pkg)) removeCheckedApp(pkg) })
+            root.addView(rm)
+        }.show()
         return true
     }
+
 
     private fun tagDialog(info: AppInfo) {
         val assignable = HailData.tags.filter { it.second >= 0 }

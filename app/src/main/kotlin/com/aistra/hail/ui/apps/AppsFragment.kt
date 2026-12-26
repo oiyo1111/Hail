@@ -134,36 +134,46 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
         val info = viewHolder.info
         val name = info.loadLabel(activity.packageManager).toString()
         val pkg = info.packageName
-        val actions = mutableListOf<Pair<String, () -> Unit>>(
-            "快速纳管至分组" to {
-                val tagItems = mutableListOf<Pair<String, () -> Unit>>()
-                HailData.tags.forEach { (tName, tId) ->
-                    tagItems.add(tName to {
-                        HailData.addCheckedApp(pkg)
-                        HailData.checkedList.find { it.packageName == pkg }?.let { appInfo ->
-                            appInfo.tagIdList.clear(); appInfo.tagIdList.add(tId); HailData.saveApps()
-                        }
-                        appsAdapter.notifyDataSetChanged()
-                        HUI.showToast("已加入「$tName」")
-                    })
-                }
-                com.aistra.hail.utils.ActionSheet.showList(activity, "加入分组 · $name", tagItems)
-            },
-            "纳管并立即冻结" to {
-                HailData.addCheckedApp(pkg)
-                AppManager.setAppFrozen(pkg, true)
-                appsAdapter.notifyDataSetChanged()
-            },
-            getString(R.string.action_details) to { HUI.startActivity(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, HPackages.packageUri(pkg)) },
-            getString(R.string.action_export_clipboard) to { HUI.copyText(pkg); HUI.showToast(R.string.msg_text_copied, pkg) },
-            getString(R.string.action_extract_apk) to { extractApk(pkg) },
-            getString(R.string.action_uninstall) to { uninstallApp(name, pkg) }
-        )
-        if (HPackages.isAppUninstalled(pkg)) actions.add(getString(R.string.action_reinstall) to {
-            if (AppManager.reinstallApp(pkg)) updateAppList() else HUI.showToast(R.string.operation_failed, name)
-        })
-        com.aistra.hail.utils.ActionSheet.showList(activity, name, actions)
+                val d = resources.displayMetrics.density; val dp = { v: Int -> (v * d).toInt() }
+        val cardBg = com.google.android.material.color.MaterialColors.getColor(requireView(), com.google.android.material.R.attr.colorSurfaceContainerHigh, android.graphics.Color.DKGRAY)
+        val onSurf = com.google.android.material.color.MaterialColors.getColor(requireView(), com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.WHITE)
+        val pri = com.google.android.material.color.MaterialColors.getColor(requireView(), androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN)
+        val errCol = com.google.android.material.color.MaterialColors.getColor(requireView(), androidx.appcompat.R.attr.colorError, android.graphics.Color.RED)
+        val rip = androidx.core.graphics.ColorUtils.setAlphaComponent(onSurf, 24)
+        com.aistra.hail.utils.ActionSheet.create(activity, name.toString()) { root, dialog ->
+            fun pill(t: String, c: Int, bg: Int, w: Float, mE: Int, a: () -> Unit) = android.widget.TextView(activity).apply {
+                text = t; textSize = 14f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(c); gravity = android.view.Gravity.CENTER; setPadding(dp(8), dp(12), dp(8), dp(12))
+                val m = android.graphics.drawable.GradientDrawable().apply { setColor(bg); cornerRadius = dp(14).toFloat() }
+                background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(rip), m, m)
+                layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, w).apply { marginEnd = dp(mE) }; setOnClickListener { dialog.dismiss(); a() }
+            }
+            val r1 = android.widget.LinearLayout(activity).apply { layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) } }
+            r1.addView(pill("纳管并立即冻结", pri, androidx.core.graphics.ColorUtils.setAlphaComponent(pri, 32), 1.15f, 8) { HailData.addCheckedApp(pkg); AppManager.setAppFrozen(pkg, true); appsAdapter.notifyDataSetChanged() })
+            val ts = android.widget.LinearLayout(activity).apply { orientation = android.widget.LinearLayout.VERTICAL; visibility = View.GONE; setPadding(dp(10), dp(4), dp(10), dp(10)) }
+            r1.addView(android.widget.TextView(activity).apply { text = "加入分组 ▾"; textSize = 14f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(onSurf); gravity = android.view.Gravity.CENTER; setPadding(dp(8), dp(12), dp(8), dp(12)); val m = android.graphics.drawable.GradientDrawable().apply { setColor(cardBg); cornerRadius = dp(14).toFloat() }; background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(rip), m, m); layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f); setOnClickListener { val ex = ts.visibility != View.VISIBLE; ts.visibility = if (ex) View.VISIBLE else View.GONE; text = if (ex) "加入分组 ▴" else "加入分组 ▾" } })
+            root.addView(r1)
+            val tc = android.widget.LinearLayout(activity).apply { orientation = android.widget.LinearLayout.VERTICAL; background = android.graphics.drawable.GradientDrawable().apply { setColor(cardBg); cornerRadius = dp(16).toFloat() }; layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) } }
+            HailData.tags.chunked(2).forEach { pair ->
+                val r = android.widget.LinearLayout(activity).apply { layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) } }
+                pair.forEachIndexed { idx, (tName, tId) -> r.addView(android.widget.TextView(activity).apply { text = tName; textSize = 13f; setTextColor(pri); gravity = android.view.Gravity.CENTER; setPadding(dp(6), dp(9), dp(6), dp(9)); layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { if (idx == 0 && pair.size > 1) marginEnd = dp(6) }; background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(pri, 24)) }; setOnClickListener { dialog.dismiss(); HailData.addCheckedApp(pkg); HailData.checkedList.find { it.packageName == pkg }?.let { it.tagIdList.clear(); it.tagIdList.add(tId); HailData.saveApps() }; appsAdapter.notifyDataSetChanged(); HUI.showToast("已加入「$tName」") } }) }
+                ts.addView(r)
+            }
+            tc.addView(ts); root.addView(tc)
+            val tools = listOf(getString(R.string.action_details) to { HUI.startActivity(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, HPackages.packageUri(pkg)) }, getString(R.string.action_export_clipboard) to { HUI.copyText(pkg); HUI.showToast(R.string.msg_text_copied, pkg) }, getString(R.string.action_extract_apk) to { extractApk(pkg) })
+            val gb = android.widget.LinearLayout(activity).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(dp(8), dp(8), dp(8), dp(4)); background = android.graphics.drawable.GradientDrawable().apply { setColor(cardBg); cornerRadius = dp(16).toFloat() }; layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) } }
+            tools.chunked(2).forEach { pair ->
+                val r = android.widget.LinearLayout(activity).apply { layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) } }
+                pair.forEachIndexed { idx, (lb, act) -> r.addView(android.widget.TextView(activity).apply { text = lb; textSize = 13f; setTextColor(onSurf); gravity = android.view.Gravity.CENTER; setPadding(dp(6), dp(11), dp(6), dp(11)); layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { if (idx == 0 && pair.size > 1) marginEnd = dp(6) }; val m = android.graphics.drawable.GradientDrawable().apply { setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(onSurf, 14)); cornerRadius = dp(11).toFloat() }; background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(rip), m, m); setOnClickListener { dialog.dismiss(); act() } }) }
+                gb.addView(r)
+            }
+            root.addView(gb)
+            val rm = android.widget.LinearLayout(activity); val un = HPackages.isAppUninstalled(pkg)
+            rm.addView(pill(getString(R.string.action_uninstall), errCol, androidx.core.graphics.ColorUtils.setAlphaComponent(errCol, 24), 1f, if (un) 8 else 0) { uninstallApp(name, pkg) })
+            if (un) rm.addView(pill(getString(R.string.action_reinstall), pri, androidx.core.graphics.ColorUtils.setAlphaComponent(pri, 24), 1f, 0) { if (AppManager.reinstallApp(pkg)) updateAppList() else HUI.showToast(R.string.operation_failed, name) })
+            root.addView(rm)
+        }.show()
     }
+
 
     private fun extractApk(pkg: String) {
         exportApkPkg = pkg
