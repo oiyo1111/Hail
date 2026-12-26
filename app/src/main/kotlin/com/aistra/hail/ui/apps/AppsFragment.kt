@@ -1,4 +1,5 @@
 package com.aistra.hail.ui.apps
+import android.content.pm.ApplicationInfo
 
 import android.os.Bundle
 import android.provider.Settings
@@ -314,7 +315,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
     private fun handleBatchSelect(invert: Boolean) {
         val list = appsAdapter.currentList
         if (list.isEmpty()) return
-        val sysCount = list.count { (it.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0 }
+        val sysCount = list.count { (it.flags and ApplicationInfo.FLAG_SYSTEM) != 0 }
         val executeBatchWithTag = { targetTagId: Int ->
             var changed = false
             list.forEach { info ->
