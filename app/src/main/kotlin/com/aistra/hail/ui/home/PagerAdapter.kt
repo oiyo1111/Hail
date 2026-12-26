@@ -56,8 +56,9 @@ class PagerAdapter(
             setOnClickListener { onItemClickListener.onItemClick(info) }
             isLongClickable = false
             findViewById<ImageView>(R.id.app_icon).run {
-                val frequent = FrecencyManager.isFrequent(info.packageName, info.pinned)
-                alpha = when { info.packageName == showLowFreqBannerPkg -> 0.85f; !frequent -> 0.65f; else -> 1.0f }
+                val isFrozen = info.state == AppInfo.State.FROZEN
+                val useGray = HailData.grayscaleIcon && isFrozen
+                alpha = when { info.packageName == showLowFreqBannerPkg -> 0.88f; useGray && info !in selectedList -> 0.72f; else -> 1.0f }
                 info.applicationInfo?.let {
                     holder.iconJob?.cancel()
                     holder.iconJob = AppIconCache.loadIconBitmapAsync(
@@ -65,7 +66,7 @@ class PagerAdapter(
                         it,
                         myUserId,
                         this,
-                        !FrecencyManager.isFrequent(info.packageName, info.pinned)
+                        useGray
                     )
                 } ?: run {
                     setImageDrawable(context.packageManager.defaultActivityIcon)
@@ -84,13 +85,13 @@ class PagerAdapter(
                 visibility = View.VISIBLE; setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 11f else 13f); findViewById<ImageView>(R.id.app_icon)?.layoutParams?.apply { val s = ((if (compact) 36 else 48) * resources.displayMetrics.density).toInt(); width = s; height = s }
                 val isTemp = info.state != AppInfo.State.FROZEN && info.packageName in HailData.getTempUnfrozenPkgs()
                 text = buildString {
-                    if (info.state == AppInfo.State.FROZEN) append("\u2744\uFE0F")
+                    if (info.state == AppInfo.State.FROZEN && !HailData.grayscaleIcon) append("\u2744\uFE0F ")
                     if (isTemp) { val rm = HailData.getTempUnfrozenRemainingMin(info.packageName); append(if (rm > 0) "\u23F3${rm}m " else "\u23F3") }
                     if (info.whitelisted) append("\uD83D\uDD12")
                     if (info.packageName == showLowFreqBannerPkg && lowFreqCollapsed) append("📂 展开低频 (${info.name})") else append(info.name)
                 }
                 isEnabled = true
-                alpha = if (info.state == AppInfo.State.FROZEN && info !in selectedList) 0.62f else 1.0f
+                alpha = if (info.state == AppInfo.State.FROZEN && info !in selectedList) 0.62f else 1.0f; if (com.aistra.hail.app.ThemeCustomizer.hasCustomWallpaper(context)) setShadowLayer(3f, 0f, 1f, 0x66000000) else setShadowLayer(0f, 0f, 0f, 0)
                 val isSelected = info in selectedList
                 val inMulti = isMultiSelectMode || selectedList.isNotEmpty()
                 holder.itemView.findViewById<ImageView>(R.id.app_icon)?.apply {

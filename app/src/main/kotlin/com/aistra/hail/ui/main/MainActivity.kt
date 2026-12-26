@@ -39,8 +39,10 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         val dock = floatingDockView ?: return
         if (dock.visibility != View.VISIBLE || isDockScrollHidden == hidden) return
         isDockScrollHidden = hidden
-        val dy = if (hidden) 110f * resources.displayMetrics.density else 0f
-        dock.animate().translationY(dy).alpha(if (hidden) 0f else 1f).setDuration(200L).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        val dy = if (hidden) 28f * resources.displayMetrics.density else 0f
+        val sc = if (hidden) 0.94f else 1f
+        dock.animate().cancel()
+        dock.animate().translationY(dy).scaleX(sc).scaleY(sc).alpha(if (hidden) 0f else 1f).setDuration(220L).setInterpolator(androidx.interpolator.view.animation.FastOutSlowInInterpolator()).start()
     }
     private var dismissSearchAction: (() -> Unit)? = null
 
@@ -115,7 +117,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
             val primaryC = com.google.android.material.color.MaterialColors.getColor(this@MainActivity, androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN)
             val onSurfC = com.google.android.material.color.MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.WHITE)
             val cap = searchCapsule ?: com.google.android.material.card.MaterialCardView(this@MainActivity).apply {
-                id = View.generateViewId(); radius = 24f * dp; cardElevation = 6f * dp; strokeWidth = 0
+                id = View.generateViewId(); radius = 24f * dp; cardElevation = 2f * dp; strokeWidth = (1 * dp).toInt().coerceAtLeast(1); strokeColor = androidx.core.graphics.ColorUtils.setAlphaComponent(onSurfC, 36)
                 val box = android.widget.LinearLayout(context).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding((10 * dp).toInt(), (8 * dp).toInt(), (10 * dp).toInt(), (6 * dp).toInt()) }
                 val chips = android.widget.LinearLayout(context).apply { orientation = android.widget.LinearLayout.HORIZONTAL; setPadding((6 * dp).toInt(), 0, (6 * dp).toInt(), (4 * dp).toInt()) }
                 val input = android.widget.EditText(context).apply {
@@ -157,7 +159,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
                 parent.addView(this, lp); tag = input
             }.also { searchCapsule = it }
             (cap as? com.google.android.material.card.MaterialCardView)?.setCardBackgroundColor(com.aistra.hail.app.ThemeCustomizer.getElevatedSurfaceColor(this@MainActivity))
-            floatingDock.visibility = View.GONE; cap.alpha = 0f; cap.scaleX = 0.94f; cap.scaleY = 0.94f; cap.translationY = 16f * dp; cap.visibility = View.VISIBLE; cap.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(200L).setInterpolator(android.view.animation.DecelerateInterpolator()).start(); searchBackCb.isEnabled = true
+            floatingDock.visibility = View.GONE; cap.alpha = 0f; cap.scaleX = 0.94f; cap.scaleY = 0.94f; cap.translationY = 16f * dp; cap.visibility = View.VISIBLE; cap.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(220L).setInterpolator(androidx.interpolator.view.animation.FastOutSlowInInterpolator()).start(); searchBackCb.isEnabled = true
             (cap.tag as? android.widget.EditText)?.let { ed -> ed.inputType = if (HailData.nineKeySearch) android.text.InputType.TYPE_CLASS_NUMBER else android.text.InputType.TYPE_CLASS_TEXT; ed.requestFocus(); ed.postDelayed({ (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.showSoftInput(ed, 0) }, 60L) }
         }
         dockFreeze.setOnClickListener {

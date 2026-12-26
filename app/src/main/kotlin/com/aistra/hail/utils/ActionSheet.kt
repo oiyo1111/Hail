@@ -5,7 +5,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -28,12 +27,13 @@ object ActionSheet {
             setPadding(dp(20), dp(12), dp(20), dp(24))
             background = GradientDrawable().apply {
                 setColor(surface)
+                setStroke((1 * d).toInt().coerceAtLeast(1), androidx.core.graphics.ColorUtils.setAlphaComponent(outline, 42))
                 cornerRadii = floatArrayOf(24 * d, 24 * d, 24 * d, 24 * d, 0f, 0f, 0f, 0f)
             }
         }
         val handle = View(context).apply {
             layoutParams = LinearLayout.LayoutParams(dp(36), dp(4)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(14) }
-            background = GradientDrawable().apply { setColor(outline); cornerRadius = 2 * d }
+            background = GradientDrawable().apply { setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(outline, 115)); cornerRadius = 2 * d }
         }
         root.addView(handle)
         if (!title.isNullOrEmpty()) {
@@ -58,14 +58,15 @@ object ActionSheet {
         val d = context.resources.displayMetrics.density
         val dp = { v: Int -> (v * d).toInt() }
         val onSurface = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurface, Color.WHITE)
-        val rippleAttr = TypedValue().also { context.theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true) }.resourceId
+        val rippleColor = androidx.core.graphics.ColorUtils.setAlphaComponent(onSurface, 22)
         create(context, title) { root, dialog ->
             items.forEach { (label, action) ->
+                val mask = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = 14 * d }
                 root.addView(TextView(context).apply {
                     text = label; setTextColor(onSurface); textSize = 15f
                     gravity = Gravity.CENTER_VERTICAL
-                    minHeight = dp(48); setPadding(dp(12), dp(10), dp(12), dp(10))
-                    setBackgroundResource(rippleAttr)
+                    minHeight = dp(48); setPadding(dp(14), dp(10), dp(14), dp(10))
+                    background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(rippleColor), null, mask)
                     setOnClickListener { dialog.dismiss(); action() }
                 })
             }
