@@ -65,6 +65,110 @@ object ThemeCustomizer {
         androidx.core.view.WindowInsetsControllerCompat(w, w.decorView).apply { isAppearanceLightStatusBars = isLight; isAppearanceLightNavigationBars = isLight }
     }
 
+    fun syncDockForActivity(activity: Activity) {
+        val dock = activity.findViewById<com.google.android.material.card.MaterialCardView>(com.aistra.hail.R.id.floating_dock) ?: return
+        val prefs = activity.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val mode = prefs.getInt(KEY_BG_MODE, 0)
+        val dp = activity.resources.displayMetrics.density
+        var baseTone: Int? = null
+        var accentTone: Int? = null
+
+        if (mode == 3 && wallpaperFile(activity).exists()) {
+            val bmp = cachedWallpaper?.takeIf { !it.isRecycled } ?: android.graphics.BitmapFactory.decodeFile(wallpaperFile(activity).absolutePath)?.also { cachedWallpaper = it }
+            if (bmp != null) {
+                val sc = android.graphics.Bitmap.createScaledBitmap(bmp, 16, 16, true)
+                var rSum = 0L; var gSum = 0L; var bSum = 0L; var cnt = 0
+                var bestSat = -1f; var bestColor = 0
+                for (y in 11 until 16) {
+                    for (x in 1 until 15) {
+                        val px = sc.getPixel(x, y)
+                        rSum += Color.red(px); gSum += Color.green(px); bSum += Color.blue(px); cnt++
+                        val hsl = FloatArray(3)
+                        androidx.core.graphics.ColorUtils.colorToHSL(px, hsl)
+                        if (hsl[1] > bestSat && hsl[2] in 0.20f..0.82f) { bestSat = hsl[1]; bestColor = px }
+                    }
+                }
+                sc.recycle()
+                if (cnt > 0) {
+                    val avg = Color.rgb((rSum / cnt).toInt(), (gSum / cnt).toInt(), (bSum / cnt).toInt())
+                    val dim = prefs.getInt(KEY_WALLPAPER_DIM, 45).coerceIn(0, 85)
+                    val isLightMask = prefs.getBoolean(KEY_WALLPAPER_LIGHT, false) && dim < 55
+                    val masked = androidx.core.graphics.ColorUtils.blendARGB(avg, if (isLightMask) Color.WHITE else Color.BLACK, dim / 100f)
+                    val isBgLight = androidx.core.graphics.ColorUtils.calculateLuminance(masked) > 0.48
+                    baseTone = androidx.core.graphics.ColorUtils.blendARGB(masked, if (isBgLight) Color.WHITE else Color.parseColor("#182026"), 0.14f)
+                    val rawAccent = if (bestColor != 0 && bestSat > 0.12f) bestColor else avg
+                    val aHsl = FloatArray(3)
+                    androidx.core.graphics.ColorUtils.colorToHSL(rawAccent, aHsl)
+                    aHsl[1] = (aHsl[1] * 1.15f).coerceIn(0.24f, 0.65f)
+                    aHsl[2] = if (isBgLight) 0.42f else 0.64f
+                    accentTone = androidx.core.graphics.ColorUtils.HSLToColor(aHsl)
+                }
+            }
+        } else if (mode == 1 || mode == 2) {
+            val c = if (mode == 1) Color.BLACK else prefs.getInt(KEY_CUSTOM_COLOR, Color.parseColor("#101418"))
+            val isLight = androidx.core.graphics.ColorUtils.calculateLuminance(c) > 0.5
+            baseTone = androidx.core.graphics.ColorUtils.blendARGB(c, if (isLight) Color.BLACK else Color.WHITE, 0.12f)
+        }
+
+        val containerColor: Int
+        val iconColor: Int
+        val strokeCol: Int
+        val btnBgColor: Int
+        val btnIconColor: Int
+
+        if (baseTone != null) {
+            val isDark = androidx.core.graphics.ColorUtils.calculateLuminance(baseTone) < 0.48
+            val alpha = if (mode == 3) 166 else 208
+            containerColor = androidx.core.graphics.ColorUtils.setAlphaComponent(baseTone, alpha)
+            iconColor = if (isDark) Color.parseColor("#F4F7FA") else Color.parseColor("#1A1D21")
+            strokeCol = androidx.core.graphics.ColorUtils.setAlphaComponent(if (isDark) Color.WHITE else Color.BLACK, if (isDark) 64 else 38)
+            val pri = accentTone ?: MaterialColors.getColor(activity, androidx.appcompat.R.attr.colorPrimary, Color.CYAN)
+            btnBgColor = androidx.core.graphics.ColorUtils.setAlphaComponent(pri, if (mode == 3) 96 else 160)
+            btnIconColor = if (isDark) androidx.core.graphics.ColorUtils.blendARGB(pri, Color.WHITE, 0.55f) else androidx.core.graphics.ColorUtils.blendARGB(pri, Color.BLACK, 0.35f)
+        } else {
+            val surf = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.DKGRAY)
+            val onSurf = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurface, Color.WHITE)
+            val outVar = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
+            containerColor = androidx.core.graphics.ColorUtils.setAlphaComponent(surf, 196)
+            iconColor = onSurf
+            strokeCol = androidx.core.graphics.ColorUtils.setAlphaComponent(outVar, 140)
+            btnBgColor = androidx.core.graphics.ColorUtils.setAlphaComponent(MaterialColors.getColor(activity, com.google.android.material.R.attr.colorPrimaryContainer, Color.BLUE), 210)
+            btnIconColor = MaterialColors.getColor(activity, androidx.appcompat.R.attr.colorPrimary, Color.WHITE)
+        }
+
+        dock.setCardBackgroundColor(containerColor)
+        dock.strokeColor = strokeCol
+        dock.strokeWidth = (1.2f * dp).toInt().coerceAtLeast(1)
+        dock.cardElevation = if (mode == 3) 0f else 4f * dp
+        val tintList = android.content.res.ColorStateList.valueOf(iconColor)
+        listOf(com.aistra.hail.R.id.dock_apps, com.aistra.hail.R.id.dock_search, com.aistra.hail.R.id.dock_select, com.aistra.hail.R.id.dock_more).forEach { id ->
+            activity.findViewById<android.widget.ImageButton>(id)?.imageTintList = tintList
+        }
+        activity.findViewById<com.google.android.material.card.MaterialCardView>(com.aistra.hail.R.id.dock_freeze)?.let { btn ->
+            btn.setCardBackgroundColor(btnBgColor)
+            (btn.getChildAt(0) as? android.widget.ImageView)?.imageTintList = android.content.res.ColorStateList.valueOf(btnIconColor)
+        }
+    }
+
+    fun getDockFrostedColor(c: Context): Int {
+        val prefs = c.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        if (prefs.getInt(KEY_BG_MODE, 0) == 3 && wallpaperFile(c).exists()) {
+            val bmp = cachedWallpaper?.takeIf { !it.isRecycled } ?: android.graphics.BitmapFactory.decodeFile(wallpaperFile(c).absolutePath)?.also { cachedWallpaper = it }
+            if (bmp != null) {
+                val sc = android.graphics.Bitmap.createScaledBitmap(bmp, 8, 8, true)
+                var r = 0; var g = 0; var b = 0
+                for (y in 6 until 8) for (x in 1 until 7) { val p = sc.getPixel(x, y); r += Color.red(p); g += Color.green(p); b += Color.blue(p) }
+                sc.recycle()
+                val avg = Color.rgb(r / 12, g / 12, b / 12)
+                val dim = prefs.getInt(KEY_WALLPAPER_DIM, 45).coerceIn(0, 85)
+                val isLight = prefs.getBoolean(KEY_WALLPAPER_LIGHT, false) && dim < 55
+                val masked = androidx.core.graphics.ColorUtils.blendARGB(avg, if (isLight) Color.WHITE else Color.BLACK, dim / 100f)
+                return androidx.core.graphics.ColorUtils.setAlphaComponent(masked, 195)
+            }
+        }
+        return androidx.core.graphics.ColorUtils.setAlphaComponent(getElevatedSurfaceColor(c), 210)
+    }
+
     fun syncChromeForActivity(activity: Activity) {
         val prefs = activity.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         when (prefs.getInt(KEY_BG_MODE, 0)) {
@@ -88,6 +192,7 @@ object ThemeCustomizer {
                 }
             }
         }
+        syncDockForActivity(activity)
     }
 
     fun applyToApplication(app: Application) {
@@ -158,6 +263,7 @@ object ThemeCustomizer {
                     addUpdateListener { anim -> paintChrome(anim.animatedValue as Int) }; start()
                 }
             } else paintChrome(targetColor)
+            syncDockForActivity(activity)
             androidx.core.view.WindowInsetsControllerCompat(w, w.decorView).apply { isAppearanceLightStatusBars = isLight; isAppearanceLightNavigationBars = isLight }
         }
     }

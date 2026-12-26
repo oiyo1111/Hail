@@ -40,12 +40,23 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     fun setDockScrollHidden(hidden: Boolean) {
         if (isSearchActive) return
         val dock = floatingDockView ?: return
-        if (dock.visibility != View.VISIBLE || isDockScrollHidden == hidden) return
+        if (isDockScrollHidden == hidden && (hidden || dock.visibility == View.VISIBLE)) return
         isDockScrollHidden = hidden
-        val dy = if (hidden) 28f * resources.displayMetrics.density else 0f
-        val sc = if (hidden) 0.94f else 1f
+        val ids = intArrayOf(R.id.dock_apps, R.id.dock_search, R.id.dock_freeze, R.id.dock_select, R.id.dock_more)
+        ids.forEach { dock.findViewById<View>(it)?.isEnabled = !hidden }
+        val dy = if (hidden) 96f * resources.displayMetrics.density else 0f
+        val sc = if (hidden) 0.92f else 1f
         dock.animate().cancel()
-        dock.animate().translationY(dy).scaleX(sc).scaleY(sc).alpha(if (hidden) 0f else 1f).setDuration(220L).setInterpolator(androidx.interpolator.view.animation.FastOutSlowInInterpolator()).start()
+        if (!hidden && dock.visibility != View.VISIBLE) {
+            dock.alpha = 0f
+            dock.translationY = 96f * resources.displayMetrics.density
+            dock.visibility = View.VISIBLE
+        }
+        dock.animate().translationY(dy).scaleX(sc).scaleY(sc).alpha(if (hidden) 0f else 1f)
+            .setDuration(220L)
+            .setInterpolator(androidx.interpolator.view.animation.FastOutSlowInInterpolator())
+            .withEndAction { if (hidden && isDockScrollHidden) dock.visibility = View.INVISIBLE }
+            .start()
     }
     private var dismissSearchAction: (() -> Unit)? = null
 
@@ -83,6 +94,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         fab = appBarMain.fab
         appbar = appBarMain.appBarLayout
         floatingDockView = floatingDock
+        com.aistra.hail.app.ThemeCustomizer.syncDockForActivity(this@MainActivity)
 
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         val navController = navHostFragment.navController
@@ -171,7 +183,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
                 parent.addView(this, lp); tag = input
             }.also { searchCapsule = it }
             isSearchActive = true
-            (cap as? com.google.android.material.card.MaterialCardView)?.setCardBackgroundColor(com.aistra.hail.app.ThemeCustomizer.getElevatedSurfaceColor(this@MainActivity))
+            (cap as? com.google.android.material.card.MaterialCardView)?.setCardBackgroundColor(com.aistra.hail.app.ThemeCustomizer.getDockFrostedColor(this@MainActivity))
             floatingDock.visibility = View.GONE; cap.alpha = 0f; cap.scaleX = 0.94f; cap.scaleY = 0.94f; cap.translationY = 16f * dp; cap.visibility = View.VISIBLE; androidx.core.view.ViewCompat.requestApplyInsets(cap); cap.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(220L).setInterpolator(androidx.interpolator.view.animation.FastOutSlowInInterpolator()).start(); searchBackCb.isEnabled = true
             (cap.tag as? android.widget.EditText)?.let { ed -> ed.inputType = if (HailData.nineKeySearch) android.text.InputType.TYPE_CLASS_NUMBER else android.text.InputType.TYPE_CLASS_TEXT; ed.requestFocus(); ed.postDelayed({ (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.showSoftInput(ed, 0) }, 60L) }
         }

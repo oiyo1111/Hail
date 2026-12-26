@@ -407,21 +407,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             })
         }
         val moreActions = mutableListOf<Pair<String, () -> Unit>>(
-            "临时打开（15分钟后冻回）" to { HailData.addTempUnfrozenPkg(pkg, 15L); HWork.setDeferredFrozen(pkg, true, 15L); launchApp(pkg) },
-            "临时打开（30分钟后冻回）" to { HailData.addTempUnfrozenPkg(pkg, 30L); HWork.setDeferredFrozen(pkg, true, 30L); launchApp(pkg) },
-            "临时打开（60分钟后冻回）" to { HailData.addTempUnfrozenPkg(pkg, 60L); HWork.setDeferredFrozen(pkg, true, 60L); launchApp(pkg) },
-            "自定义临时时长..." to {
-                val b = DialogInputBinding.inflate(layoutInflater)
-                b.inputLayout.hint = "输入分钟数（1~1440）"
-                b.editText.inputType = android.text.InputType.TYPE_CLASS_NUMBER
-                b.editText.setText("45")
-                MaterialAlertDialogBuilder(activity).setTitle("自定义临时打开时长").setView(b.root).setPositiveButton(android.R.string.ok) { _, _ ->
-                    val mins = b.editText.text?.toString()?.toLongOrNull()?.coerceIn(1L, 1440L) ?: return@setPositiveButton
-                    HailData.addTempUnfrozenPkg(pkg, mins)
-                    HWork.setDeferredFrozen(pkg, true, mins)
-                    launchApp(pkg)
-                }.setNegativeButton(android.R.string.cancel, null).show()
-            },
             getString(if (info.whitelisted) R.string.action_remove_whitelist else R.string.action_whitelist) to { info.whitelisted = !info.whitelisted; ensureInCheckedList(info); HailData.saveApps(); updateCurrentList() },
             getString(R.string.action_deferred_task) to {
                 val values = resources.getIntArray(R.array.deferred_task_values)
@@ -438,13 +423,56 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             getString(R.string.action_remove_home) to { removeCheckedApp(pkg) }
         )
         if (frozen) moreActions.add(getString(R.string.action_unfreeze_remove_home) to { setListFrozen(false, listOf(info), false); if (!AppManager.isAppFrozen(pkg)) removeCheckedApp(pkg) })
+        fun showMoreSheet() {
+            val d = resources.displayMetrics.density; val dp = { v: Int -> (v * d).toInt() }
+            val onSurf = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.WHITE)
+            val pri = MaterialColors.getColor(activity, androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN)
+            val rip = androidx.core.graphics.ColorUtils.setAlphaComponent(onSurf, 22)
+            com.aistra.hail.utils.ActionSheet.create(activity, info.name.toString()) { root, dialog ->
+                fun row(t: String, act: () -> Unit) = android.widget.TextView(activity).apply {
+                    text = t; setTextColor(onSurf); textSize = 15f; gravity = android.view.Gravity.CENTER_VERTICAL
+                    minHeight = dp(48); setPadding(dp(14), dp(10), dp(14), dp(10))
+                    val m = android.graphics.drawable.GradientDrawable().apply { setColor(android.graphics.Color.WHITE); cornerRadius = 14 * d }
+                    background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(rip), null, m)
+                    setOnClickListener { act() }
+                }
+                val sub = android.widget.LinearLayout(activity).apply { visibility = View.GONE; setPadding(dp(12), dp(2), dp(12), dp(10)) }
+                fun runTemp(m: Long) { HailData.addTempUnfrozenPkg(pkg, m); HWork.setDeferredFrozen(pkg, true, m); launchApp(pkg) }
+                listOf("15分钟" to 15L, "30分钟" to 30L, "60分钟" to 60L, "自定义" to -1L).forEachIndexed { idx, (txt, m) ->
+                    sub.addView(android.widget.TextView(activity).apply {
+                        text = txt; textSize = 13f; setTextColor(if (m > 0) pri else onSurf); gravity = android.view.Gravity.CENTER
+                        setPadding(dp(6), dp(8), dp(6), dp(8))
+                        layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { if (idx < 3) marginEnd = dp(8) }
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            cornerRadius = 12 * d
+                            setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(if (m > 0) pri else onSurf, 26))
+                            setStroke(dp(1), androidx.core.graphics.ColorUtils.setAlphaComponent(if (m > 0) pri else onSurf, 52))
+                        }
+                        setOnClickListener {
+                            dialog.dismiss()
+                            if (m > 0) runTemp(m) else {
+                                val b = DialogInputBinding.inflate(layoutInflater)
+                                b.inputLayout.hint = "输入分钟数（1~1440）"; b.editText.inputType = android.text.InputType.TYPE_CLASS_NUMBER; b.editText.setText("45")
+                                MaterialAlertDialogBuilder(activity).setTitle("自定义临时启用时长").setView(b.root).setPositiveButton(android.R.string.ok) { _, _ ->
+                                    b.editText.text?.toString()?.toLongOrNull()?.coerceIn(1L, 1440L)?.let { runTemp(it) }
+                                }.setNegativeButton(android.R.string.cancel, null).show()
+                            }
+                        }
+                    })
+                }
+                lateinit var tg: android.widget.TextView
+                tg = row("临时启用（定时冻回） ▾") { val ex = sub.visibility != View.VISIBLE; sub.visibility = if (ex) View.VISIBLE else View.GONE; tg.text = if (ex) "临时启用（定时冻回） ▴" else "临时启用（定时冻回） ▾" }
+                root.addView(tg); root.addView(sub)
+                moreActions.forEach { (lb, act) -> root.addView(row(lb) { dialog.dismiss(); act() }) }
+            }.show()
+        }
         actions.addAll(listOf(
             getString(R.string.action_launch) to { launchApp(pkg) },
-            "临时打开（熄屏自动冻回）" to { HailData.addTempUnfrozenPkg(pkg); app.setAutoFreezeService(); launchApp(pkg) },
+            "临时启用（熄屏自动冻回）" to { HailData.addTempUnfrozenPkg(pkg); app.setAutoFreezeService(); launchApp(pkg) },
             action to { if (!frozen) HailData.removeTempUnfrozenPkg(pkg); setListFrozen(!frozen, listOf(info)) },
             getString(if (info.pinned) R.string.action_unpin else R.string.action_pin) to { info.pinned = !info.pinned; ensureInCheckedList(info); HailData.saveApps(); updateCurrentList() },
             getString(R.string.action_tag_set) to { tagDialog(info) },
-            "更多操作 ▸" to { com.aistra.hail.utils.ActionSheet.showList(activity, info.name.toString(), moreActions) }
+            "更多操作 ▸" to { showMoreSheet() }
         ))
         com.aistra.hail.utils.ActionSheet.showList(activity, info.name.toString(), actions)
         return true
