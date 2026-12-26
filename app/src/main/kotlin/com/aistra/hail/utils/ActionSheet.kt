@@ -54,4 +54,34 @@ object ActionSheet {
             }
         }.show()
     }
+
+    fun showIconList(context: Context, title: String? = null, items: List<Triple<Int, String, () -> Unit>>) {
+        val d = context.resources.displayMetrics.density; val dp = { v: Int -> (v * d).toInt() }
+        val cardBg = MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.DKGRAY)
+        val onSurface = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurface, Color.WHITE)
+        val errorCol = MaterialColors.getColor(context, androidx.appcompat.R.attr.colorError, Color.RED)
+        val rip = ColorUtils.setAlphaComponent(onSurface, 22)
+        create(context, title) { root, dialog ->
+            val danger = listOf("移除", "卸载", "清除", "清理", "立即冻回")
+            listOf(false to items.filterNot { (_, l, _) -> danger.any { l.contains(it) } }, true to items.filter { (_, l, _) -> danger.any { l.contains(it) } }).filter { it.second.isNotEmpty() }.forEachIndexed { gIdx, (isD, grp) ->
+                val box = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL; setPadding(dp(6), dp(4), dp(6), dp(4))
+                    background = GradientDrawable().apply { setColor(if (isD) ColorUtils.setAlphaComponent(errorCol, 20) else cardBg); cornerRadius = dp(16).toFloat() }
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { if (gIdx == 0) bottomMargin = dp(10) }
+                }
+                grp.forEach { (iconRes, label, act) ->
+                    val col = if (isD) errorCol else onSurface
+                    val mask = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(12).toFloat() }
+                    val row = LinearLayout(context).apply {
+                        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minHeight = dp(46); setPadding(dp(12), dp(10), dp(12), dp(10))
+                        background = RippleDrawable(ColorStateList.valueOf(rip), null, mask); setOnClickListener { dialog.dismiss(); act() }
+                    }
+                    row.addView(ImageView(context).apply { setImageResource(iconRes); imageTintList = ColorStateList.valueOf(col); layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(12) } })
+                    row.addView(TextView(context).apply { text = label; setTextColor(col); textSize = 14.5f; if (isD) typeface = Typeface.DEFAULT_BOLD })
+                    box.addView(row)
+                }
+                root.addView(box)
+            }
+        }.show()
+    }
 }

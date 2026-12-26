@@ -61,7 +61,7 @@ class AboutFragment : MainFragment() {
             modifier = Modifier.verticalScroll(state = rememberScrollState())
         ) {
             Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_medium)))
-            Card(
+            OutlinedCard(
                 onClick = { HUI.openLink("https://github.com") },
                 modifier = Modifier.height(dimensionResource(R.dimen.header_height))
                     .padding(horizontal = dimensionResource(R.dimen.padding_medium))
