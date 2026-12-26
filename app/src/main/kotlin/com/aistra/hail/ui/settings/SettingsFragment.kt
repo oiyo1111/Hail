@@ -97,24 +97,25 @@ class SettingsFragment : MainFragment(), MenuProvider {
     @Composable
     private fun SettingsScreen() {
         val autoFreezeAfterLock = rememberPreferenceState(HailData.AUTO_FREEZE_AFTER_LOCK, false)
-        val schedEnabled = remember { mutableStateOf(HailData.scheduledFreezeEnabled) }
-        val schedMinutes = remember { mutableStateOf(HailData.scheduledFreezeMinutes) }
+        val schedEnabled = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(HailData.scheduledFreezeEnabled) }
+        val schedMinutes = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(HailData.scheduledFreezeMinutes) }
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             preferenceCategory(key = "cat_freeze", title = { Text(text = "智能冻结策略") })
             switchPreference(rememberState = { androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(HailData.defaultTempUnfreezeOnLaunch) } }, onValueChange = { state, value -> HailData.defaultTempUnfreezeOnLaunch = value; state.value = value; true }, titleId = R.string.temp_enable_on_launch, icon = Icons.Outlined.Refresh)
             switchPreference(rememberState = { autoFreezeAfterLock }, onValueChange = { _, value -> app.setAutoFreezeService(value); true }, titleId = R.string.auto_freeze_after_lock, icon = Icons.Outlined.Lock)
-            switchPreference(
-                rememberState = { schedEnabled },
-                onValueChange = { state, value ->
-                    HailData.scheduledFreezeEnabled = value
-                    state.value = value
-                    com.aistra.hail.work.HWork.updateScheduledFreeze()
-                    true
-                },
-                title = { Text(text = "每日定时冻结") },
-                summary = { Text(text = if (schedEnabled.value) "每天 %02d:%02d 自动清场冻结".format(schedMinutes.value / 60, schedMinutes.value % 60) else "在固定时刻自动执行全量冻结") },
-                icon = { Icon(imageVector = Icons.Outlined.DateRange, contentDescription = null) }
-            )
+            item(key = "scheduled_freeze", contentType = "SwitchPreference") {
+                SwitchPreference(
+                    value = schedEnabled.value,
+                    onValueChange = { value ->
+                        HailData.scheduledFreezeEnabled = value
+                        schedEnabled.value = value
+                        com.aistra.hail.work.HWork.updateScheduledFreeze()
+                    },
+                    title = { Text(text = "每日定时冻结") },
+                    summary = { Text(text = if (schedEnabled.value) "每天 %02d:%02d 自动清场冻结".format(schedMinutes.value / 60, schedMinutes.value % 60) else "在固定时刻自动执行全量冻结") },
+                    icon = { Icon(imageVector = Icons.Outlined.DateRange, contentDescription = null) }
+                )
+            }
             if (schedEnabled.value) {
                 preference(
                     key = "scheduled_freeze_time",
