@@ -184,6 +184,12 @@ class HomeFragment : MainFragment() {
             }
         }.attach()
         binding.tabs.applyDefaultInsetter { paddingRelative(isRtl, start = !activity.isLandscape, end = true) }
+        com.aistra.hail.app.ThemeCustomizer.syncChromeForActivity(requireActivity())
+        binding.pager.registerOnPageChangeCallback(object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                activity?.let { com.aistra.hail.app.ThemeCustomizer.syncChromeForActivity(it) }
+            }
+        })
         if (!HailData.gestureHintShown && HailData.checkedList.isNotEmpty()) {
             val ctx = requireContext()
             val d = resources.displayMetrics.density

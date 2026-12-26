@@ -61,9 +61,33 @@ object ThemeCustomizer {
         }
         w.setBackgroundDrawable(android.graphics.drawable.LayerDrawable(arrayOf(bd, ColorDrawable(mask))))
         w.statusBarColor = Color.TRANSPARENT; w.navigationBarColor = Color.TRANSPARENT
-        activity.findViewById<View>(com.aistra.hail.R.id.app_bar_layout)?.setBackgroundColor(Color.TRANSPARENT)
-        activity.findViewById<View>(com.aistra.hail.R.id.tabs)?.setBackgroundColor(Color.TRANSPARENT)
+        syncChromeForActivity(activity)
         androidx.core.view.WindowInsetsControllerCompat(w, w.decorView).apply { isAppearanceLightStatusBars = isLight; isAppearanceLightNavigationBars = isLight }
+    }
+
+    fun syncChromeForActivity(activity: Activity) {
+        val prefs = activity.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        when (prefs.getInt(KEY_BG_MODE, 0)) {
+            1 -> {
+                activity.findViewById<View>(com.aistra.hail.R.id.app_bar_layout)?.setBackgroundColor(Color.BLACK)
+                activity.findViewById<View>(com.aistra.hail.R.id.tabs)?.setBackgroundColor(Color.BLACK)
+            }
+            2 -> {
+                val c = prefs.getInt(KEY_CUSTOM_COLOR, Color.parseColor("#101418"))
+                activity.findViewById<View>(com.aistra.hail.R.id.app_bar_layout)?.setBackgroundColor(c)
+                activity.findViewById<View>(com.aistra.hail.R.id.tabs)?.setBackgroundColor(c)
+            }
+            3 -> {
+                if (wallpaperFile(activity).exists()) {
+                    activity.findViewById<com.google.android.material.appbar.AppBarLayout>(com.aistra.hail.R.id.app_bar_layout)?.apply {
+                        setBackgroundColor(Color.TRANSPARENT)
+                        statusBarForeground = null
+                        elevation = 0f
+                    }
+                    activity.findViewById<View>(com.aistra.hail.R.id.tabs)?.setBackgroundColor(Color.TRANSPARENT)
+                }
+            }
+        }
     }
 
     fun applyToApplication(app: Application) {
