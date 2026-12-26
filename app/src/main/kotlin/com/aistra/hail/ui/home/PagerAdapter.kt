@@ -81,7 +81,7 @@ class PagerAdapter(
             val p = ((if (compact) 6 else 12) * dp).toInt()
             setPadding(p, p, p, p)
             findViewById<TextView>(R.id.app_name).run {
-                visibility = View.VISIBLE; textSize = if (compact) 10f else 12f; findViewById<ImageView>(R.id.app_icon)?.layoutParams?.apply { val s = ((if (compact) 36 else 48) * resources.displayMetrics.density).toInt(); width = s; height = s }
+                visibility = View.VISIBLE; setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 11f else 13f); findViewById<ImageView>(R.id.app_icon)?.layoutParams?.apply { val s = ((if (compact) 36 else 48) * resources.displayMetrics.density).toInt(); width = s; height = s }
                 val isTemp = info.state != AppInfo.State.FROZEN && info.packageName in HailData.getTempUnfrozenPkgs()
                 text = buildString {
                     if (info.state == AppInfo.State.FROZEN) append("\u2744\uFE0F")
@@ -136,7 +136,6 @@ class PagerAdapter(
 
                     else -> setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
                 }
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, HailData.homeFontSize)
                 }
             }
         }

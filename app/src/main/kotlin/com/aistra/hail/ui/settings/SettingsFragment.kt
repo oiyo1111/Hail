@@ -102,7 +102,6 @@ class SettingsFragment : MainFragment(), MenuProvider {
             switchPreference(key = HailData.GRAYSCALE_ICON, defaultValue = true, titleId = R.string.grayscale_icon, icon = Icons.Outlined.Face)
             switchPreference(key = HailData.COMPACT_ICON, defaultValue = false, titleId = R.string.compact_icon, icon = Icons.Outlined.Menu)
             switchPreference(key = HailData.SYNTHESIZE_ADAPTIVE_ICONS, defaultValue = false, titleId = R.string.synthesize_adaptive_icons, icon = Icons.Outlined.List)
-            sliderPreference(key = HailData.HOME_FONT_SIZE, defaultValue = 14f, title = { Text(text = stringResource(R.string.home_font_size)) }, valueRange = 11f..16f, valueSteps = 4, icon = { Icon(imageVector = Icons.Outlined.Edit, contentDescription = null) }, valueText = { Text(text = "%.0f".format(it)) })
             switchPreference(key = HailData.FUZZY_SEARCH, defaultValue = false, titleId = R.string.fuzzy_search, icon = Icons.Outlined.Search)
             switchPreference(key = HailData.NINE_KEY_SEARCH, defaultValue = false, titleId = R.string.nine_key, icon = Icons.Outlined.Call)
             horizontalDivider()

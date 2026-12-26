@@ -55,6 +55,7 @@ import org.json.JSONArray
 class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAdapter.OnItemLongClickListener,
     MenuProvider {
     private var query: String = String()
+    fun setSearchQuery(q: String) { query = q; updateCurrentList() }
     var collapseLowFreq: Boolean = false
     fun toggleLowFreq(): Boolean { collapseLowFreq = !collapseLowFreq; updateCurrentList(); return collapseLowFreq }
     private var loadListJob: kotlinx.coroutines.Job? = null

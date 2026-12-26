@@ -71,7 +71,6 @@ object MoreControlSheet {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             background = cardBg(18); setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp())
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 18.dp() }
-            setOnClickListener { dialog.dismiss(); AdvancedModeSheet.show(activity) }
         }
         modeCard.addView(ImageView(activity).apply {
             setImageResource(R.drawable.ic_baseline_android); imageTintList = ColorStateList.valueOf(onSurface)
@@ -79,6 +78,11 @@ object MoreControlSheet {
         })
         val modeInfo = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            setOnClickListener {
+                dialog.dismiss()
+                val modes = listOf("Shizuku · 停用" to HailData.MODE_SHIZUKU_DISABLE, "Shizuku · 隐藏" to HailData.MODE_SHIZUKU_HIDE, "Shizuku · 暂停" to HailData.MODE_SHIZUKU_SUSPEND, "Root · 停用" to HailData.MODE_SU_DISABLE, "Root · 隐藏" to HailData.MODE_SU_HIDE, "Root · 暂停" to HailData.MODE_SU_SUSPEND, "Dhizuku · 隐藏" to HailData.MODE_DHIZUKU_HIDE, "设备所有者 · 隐藏" to HailData.MODE_OWNER_HIDE)
+                ActionSheet.showList(activity, "切换工作模式", modes.map { (l, m) -> (if (HailData.workingMode == m) "● $l" else l) to { androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity).edit().putString(HailData.WORKING_MODE, m).apply(); HUI.showToast("已切换至 $l") } })
+            }
         }
         modeInfo.addView(TextView(activity).apply { text = modeTitle; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface) })
         modeInfo.addView(TextView(activity).apply {
@@ -86,7 +90,7 @@ object MoreControlSheet {
             textSize = 12f; setTextColor(if (isConnected) 0xFF10B981.toInt() else onSurfaceVar); setPadding(0, 2.dp(), 0, 0)
         })
         modeCard.addView(modeInfo)
-        modeCard.addView(TextView(activity).apply { text = "高级功能 ›"; textSize = 13f; setTextColor(primary) })
+        modeCard.addView(TextView(activity).apply { text = "高级 ›"; textSize = 13f; setTextColor(primary); setPadding(6.dp(), 6.dp(), 6.dp(), 6.dp()); setOnClickListener { dialog.dismiss(); AdvancedModeSheet.show(activity) } })
         val canTerm = HailData.workingMode.startsWith(HailData.SU) || HailData.workingMode.startsWith(HailData.SHIZUKU)
         if (canTerm) {
             modeCard.addView(TextView(activity).apply {
@@ -167,6 +171,22 @@ object MoreControlSheet {
         })
         controlGroup.addView(actionRow)
 
+        val lockRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(12.dp(), 11.dp(), 12.dp(), 11.dp())
+            background = GradientDrawable().apply { setColor(bgSurface); cornerRadius = 14.dp().toFloat() }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10.dp() }
+        }
+        val lockTxt = TextView(activity).apply { text = if (HailData.autoFreezeAfterLock) "已开启 ›" else "已关闭 ›"; textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(if (HailData.autoFreezeAfterLock) primary else onSurfaceVar) }
+        lockRow.addView(TextView(activity).apply { text = "锁屏后自动冻结"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+        lockRow.addView(lockTxt)
+        lockRow.setOnClickListener {
+            val next = !HailData.autoFreezeAfterLock
+            androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity).edit().putBoolean(HailData.AUTO_FREEZE_AFTER_LOCK, next).apply()
+            com.aistra.hail.HailApp.app.setAutoFreezeService(next)
+            lockTxt.text = if (next) "已开启 ›" else "已关闭 ›"; lockTxt.setTextColor(if (next) primary else onSurfaceVar)
+            HUI.showToast(if (next) "已开启锁屏自动冻结" else "已关闭锁屏自动冻结")
+        }
+        controlGroup.addView(lockRow)
         val snapPkgs = HailData.getFocusSnapshotPkgs()
         val isFocusing = snapPkgs.isNotEmpty()
         val focusRow = LinearLayout(activity).apply {
@@ -210,30 +230,21 @@ object MoreControlSheet {
         lowRow.addView(TextView(activity).apply { text = if (isLowCollapsed) "已折叠 ›" else "显示中 ›"; textSize = 13f; setTextColor(if (isLowCollapsed) primary else onSurfaceVar) })
         controlGroup.addView(lowRow)
         root.addView(controlGroup)
-        val triCard = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL; background = cardBg(18); setPadding(8.dp(), 16.dp(), 8.dp(), 16.dp())
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14.dp() }
-        }
-        fun triCell(label: String, iconRes: Int, onClick: () -> Unit): LinearLayout = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            addView(ImageView(activity).apply { setImageResource(iconRes); imageTintList = ColorStateList.valueOf(onSurface); layoutParams = LinearLayout.LayoutParams(24.dp(), 24.dp()).apply { bottomMargin = 6.dp() } })
-            addView(TextView(activity).apply { text = label; textSize = 13f; gravity = Gravity.CENTER; setTextColor(onSurface) })
+        fun gridCell(label: String, iconRes: Int, endDp: Int, onClick: () -> Unit): LinearLayout = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(14.dp(), 14.dp(), 14.dp(), 14.dp())
+            background = cardBg(16); layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = endDp.dp() }
+            addView(ImageView(activity).apply { setImageResource(iconRes); imageTintList = ColorStateList.valueOf(onSurface); layoutParams = LinearLayout.LayoutParams(20.dp(), 20.dp()).apply { marginEnd = 10.dp() } })
+            addView(TextView(activity).apply { text = label; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface) })
             setOnClickListener { dialog.dismiss(); onClick() }
         }
-        triCard.addView(triCell("分组整理", R.drawable.ic_dock_organize) { OrganizeSheet.show(activity) })
-        triCard.addView(triCell("导入", R.drawable.ic_dock_import) {
-            BackupManager.restoreFromDownloads(activity).fold(
-                onSuccess = { cnt -> HUI.showToast("已恢复 $cnt 个应用及分组") },
-                onFailure = { e -> HUI.showToast("导入失败: ${e.message}") }
-            )
-        })
-        triCard.addView(triCell("导出", R.drawable.ic_dock_export) {
-            BackupManager.exportToDownloads(activity).fold(
-                onSuccess = { path -> HUI.showToast("已导出至 $path") },
-                onFailure = { e -> HUI.showToast("导出失败: ${e.message}") }
-            )
-        })
-        root.addView(triCard)
+        val r1 = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10.dp() } }
+        r1.addView(gridCell("分组整理", R.drawable.ic_dock_organize, 8) { OrganizeSheet.show(activity) })
+        r1.addView(gridCell("快捷方式", R.drawable.ic_dock_check, 0) { OrganizeSheet.showShortcutsSheet(activity) })
+        root.addView(r1)
+        val r2 = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8.dp() } }
+        r2.addView(gridCell("添加应用", R.drawable.ic_dock_grid, 8) { com.aistra.hail.ui.apps.AppsPickerSheet.show(activity) })
+        r2.addView(gridCell("备份恢复", R.drawable.ic_dock_export, 0) { ActionSheet.showList(activity, "数据备份与恢复", listOf("导出配置与分组至下载目录" to { BackupManager.exportToDownloads(activity).fold(onSuccess = { path -> HUI.showToast("已导出至 $path") }, onFailure = { e -> HUI.showToast("导出失败: ${e.message}") }) }, "从下载目录导入恢复" to { BackupManager.restoreFromDownloads(activity).fold(onSuccess = { c -> HUI.showToast("已恢复 $c 个应用及分组") }, onFailure = { e -> HUI.showToast("导入失败: ${e.message}") }) })) })
+        root.addView(r2)
 
         dialog.setContentView(root)
         dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
