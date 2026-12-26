@@ -94,7 +94,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         var searchCapsule: View? = null
         val searchBackCb = object : androidx.activity.OnBackPressedCallback(false) {
             override fun handleOnBackPressed() {
-                searchCapsule?.let { cap -> (cap.tag as? android.widget.EditText)?.let { ed -> ed.setText(""); PagerFragment.globalSearchQuery = ""; homeFrag()?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>()?.forEach { it.updateCurrentList() }; (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.hideSoftInputFromWindow(ed.windowToken, 0) }; cap.visibility = View.GONE; if (navController.currentDestination?.id == R.id.nav_home) floatingDock.visibility = View.VISIBLE }
+                searchCapsule?.let { cap -> (cap.tag as? android.widget.EditText)?.let { ed -> ed.setText(""); PagerFragment.globalSearchQuery = ""; pagerFrag()?.updateCurrentList(); (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.hideSoftInputFromWindow(ed.windowToken, 0) }; cap.visibility = View.GONE; if (navController.currentDestination?.id == R.id.nav_home) floatingDock.visibility = View.VISIBLE }
                 isEnabled = false
             }
         }
@@ -113,18 +113,34 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
                 val input = android.widget.EditText(context).apply {
                     hint = getString(R.string.action_search); background = null; isSingleLine = true; textSize = 15f; setTextColor(onSurfC); setHintTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(onSurfC, 140))
                     layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins((6 * dp).toInt(), 0, (6 * dp).toInt(), 0) }
-                    addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}; override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) { PagerFragment.globalSearchQuery = s?.toString().orEmpty(); homeFrag()?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>()?.forEach { it.updateCurrentList() } }; override fun afterTextChanged(s: android.text.Editable?) {} })
+                    addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}; override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) { PagerFragment.globalSearchQuery = s?.toString().orEmpty(); pagerFrag()?.updateCurrentList() }; override fun afterTextChanged(s: android.text.Editable?) {} })
                 }
                 fun chip(txt: String, get: () -> Boolean, set: (Boolean) -> Unit) = android.widget.TextView(context).apply {
                     textSize = 12f; setPadding((12 * dp).toInt(), (4 * dp).toInt(), (12 * dp).toInt(), (4 * dp).toInt()); layoutParams = android.widget.LinearLayout.LayoutParams(-2, -2).apply { marginEnd = (8 * dp).toInt() }
                     fun draw() { val on = get(); text = if (on) "✓ $txt" else txt; setTextColor(if (on) primaryC else androidx.core.graphics.ColorUtils.setAlphaComponent(onSurfC, 180)); background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 14f * dp; setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(if (on) primaryC else onSurfC, if (on) 36 else 18)); setStroke((1 * dp).toInt(), if (on) primaryC else android.graphics.Color.TRANSPARENT) } }
-                    draw(); setOnClickListener { set(!get()); draw(); homeFrag()?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>()?.forEach { it.updateCurrentList() } }
+                    draw(); setOnClickListener { set(!get()); draw(); pagerFrag()?.updateCurrentList() }
                 }
                 chips.addView(chip(getString(R.string.fuzzy_search), { HailData.fuzzySearch }) { HailData.sp.edit().putBoolean(HailData.FUZZY_SEARCH, it).apply() })
                 chips.addView(chip(getString(R.string.nine_key), { HailData.nineKeySearch }) { HailData.sp.edit().putBoolean(HailData.NINE_KEY_SEARCH, it).apply(); input.inputType = if (it) android.text.InputType.TYPE_CLASS_NUMBER else android.text.InputType.TYPE_CLASS_TEXT; input.setSelection(input.text?.length ?: 0) })
+                val badge = android.widget.TextView(context).apply {
+                    textSize = 11f; setTextColor(primaryC); visibility = View.GONE; setPadding((6 * dp).toInt(), (2 * dp).toInt(), (6 * dp).toInt(), (2 * dp).toInt())
+                    background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 10f * dp; setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(primaryC, 28)) }
+                }
+                input.addTextChangedListener(object : android.text.TextWatcher {
+                    override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+                    override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+                    override fun afterTextChanged(s: android.text.Editable?) {
+                        input.postDelayed({
+                            val q = PagerFragment.globalSearchQuery
+                            val n = pagerFrag()?.adapter?.currentList?.size ?: 0
+                            badge.visibility = if (q.isNotEmpty()) View.VISIBLE else View.GONE
+                            badge.text = "${n}项"
+                        }, 120L)
+                    }
+                })
                 val row = android.widget.LinearLayout(context).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
                 row.addView(android.widget.TextView(context).apply { text = "←"; textSize = 18f; setTextColor(onSurfC); gravity = android.view.Gravity.CENTER; layoutParams = android.widget.LinearLayout.LayoutParams((36 * dp).toInt(), (36 * dp).toInt()); setOnClickListener { searchBackCb.handleOnBackPressed() } })
-                row.addView(input)
+                row.addView(input); row.addView(badge)
                 row.addView(android.widget.TextView(context).apply { text = "✕"; textSize = 15f; setTextColor(onSurfC); gravity = android.view.Gravity.CENTER; layoutParams = android.widget.LinearLayout.LayoutParams((36 * dp).toInt(), (36 * dp).toInt()); setOnClickListener { if (input.text.isNotEmpty()) input.setText("") else searchBackCb.handleOnBackPressed() } })
                 box.addView(chips); box.addView(row); addView(box)
                 val baseLp = floatingDock.layoutParams as? android.view.ViewGroup.MarginLayoutParams
