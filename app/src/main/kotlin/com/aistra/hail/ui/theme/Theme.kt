@@ -86,7 +86,7 @@ private val darkScheme = darkColorScheme(
 fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), dynamicColor: Boolean = true, content: @Composable () -> Unit) {
     val ctx = LocalContext.current
     val base = com.aistra.hail.app.ThemeCustomizer.getCustomBaseColor(ctx)
-    val dark = base?.let { androidx.core.graphics.ColorUtils.calculateLuminance(it) <= 0.5 } ?: darkTheme
+    val dark = if (com.aistra.hail.app.ThemeCustomizer.isWallpaperActive(ctx)) { val p = ctx.getSharedPreferences("hail_theme_prefs", android.content.Context.MODE_PRIVATE); !(p.getBoolean("wallpaper_light", false) && p.getInt("wallpaper_dim", 45) < 55) } else base?.let { androidx.core.graphics.ColorUtils.calculateLuminance(it) <= 0.5 } ?: darkTheme
     val dyn = dynamicColor && com.aistra.hail.app.ThemeCustomizer.isDynamicColorEnabled(ctx)
     val scheme = when { dyn && HTarget.S -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx); dark -> darkScheme; else -> lightScheme }
     val finalScheme = if (base != null) {

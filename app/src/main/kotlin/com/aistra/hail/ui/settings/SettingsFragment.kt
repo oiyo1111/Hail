@@ -60,6 +60,7 @@ import rikka.shizuku.Shizuku
 
 class SettingsFragment : MainFragment(), MenuProvider {
     private val requestPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    private val pickWallpaperLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri -> uri ?: return@registerForActivityResult; lifecycleScope.launch(Dispatchers.IO) { val ok = com.aistra.hail.app.ThemeCustomizer.saveWallpaperFromUri(requireContext(), uri); withContext(Dispatchers.Main) { if (ok) requireActivity().recreate() else HUI.showToast("壁纸加载失败") } } }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val menuHost = requireActivity() as MenuHost
@@ -97,14 +98,15 @@ class SettingsFragment : MainFragment(), MenuProvider {
             horizontalDivider()
 
             preferenceCategory(key = "cat_ui", title = { Text(text = "界面外观") })
-            preference(key = "theme_customizer", title = { Text(text = "外观与背景色") }, summary = { Text(text = com.aistra.hail.app.ThemeCustomizer.getSummary(requireContext())) }, icon = { Icon(imageVector = Icons.Outlined.Edit, contentDescription = null) }, onClick = { com.aistra.hail.app.ThemeCustomizer.showThemeDialog(requireActivity()) })
-            item(key = HailData.ICON_PACK, contentType = "IconPack") { val st = rememberPreferenceState(HailData.ICON_PACK, HailData.ACTION_NONE); Preference(title = { Text(text = stringResource(R.string.icon_pack)) }, summary = { Text(text = iconPackName(st.value)) }, icon = { Icon(imageVector = Icons.Outlined.Edit, contentDescription = null) }, onClick = { showIconPackSheet(st) }) }
+            preference(key = "theme_customizer", title = { Text(text = "外观与壁纸") }, summary = { Text(text = com.aistra.hail.app.ThemeCustomizer.getSummary(requireContext())) }, icon = { Icon(imageVector = Icons.Outlined.Star, contentDescription = null) }, onClick = { com.aistra.hail.app.ThemeCustomizer.showThemeDialog(requireActivity()) { pickWallpaperLauncher.launch("image/*") } })
+            item(key = HailData.ICON_PACK, contentType = "IconPack") { val st = rememberPreferenceState(HailData.ICON_PACK, HailData.ACTION_NONE); Preference(title = { Text(text = stringResource(R.string.icon_pack)) }, summary = { Text(text = iconPackName(st.value)) }, icon = { Icon(imageVector = Icons.Outlined.Apps, contentDescription = null) }, onClick = { showIconPackSheet(st) }) }
             switchPreference(key = HailData.GRAYSCALE_ICON, defaultValue = true, titleId = R.string.grayscale_icon, icon = Icons.Outlined.Face)
-            switchPreference(key = HailData.COMPACT_ICON, defaultValue = false, titleId = R.string.compact_icon, icon = Icons.Outlined.Menu)
-            switchPreference(key = HailData.SYNTHESIZE_ADAPTIVE_ICONS, defaultValue = false, titleId = R.string.synthesize_adaptive_icons, icon = Icons.Outlined.List)
+            switchPreference(key = HailData.COMPACT_ICON, defaultValue = false, titleId = R.string.compact_icon, icon = Icons.Outlined.ZoomInMap)
+            switchPreference(key = HailData.SYNTHESIZE_ADAPTIVE_ICONS, defaultValue = false, titleId = R.string.synthesize_adaptive_icons, icon = Icons.Outlined.GridView)
             horizontalDivider()
 
-            preference(key = "about_entry", title = { Text(text = stringResource(R.string.title_about)) }, icon = { Icon(imageVector = Icons.Outlined.Info, contentDescription = null) }, onClick = { androidx.navigation.fragment.NavHostFragment.findNavController(this@SettingsFragment).navigate(R.id.nav_about) })
+            preferenceCategory(key = "cat_other", title = { Text(text = "其他") })
+            preference(key = "about_entry", title = { Text(text = stringResource(R.string.title_about)) }, summary = { Text(text = "版本 ${HailData.VERSION}") }, icon = { Icon(imageVector = Icons.Outlined.Info, contentDescription = null) }, onClick = { androidx.navigation.fragment.NavHostFragment.findNavController(this@SettingsFragment).navigate(R.id.nav_about) })
         }
     }
 
@@ -429,14 +431,55 @@ class SettingsFragment : MainFragment(), MenuProvider {
     override fun onMenuItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.action_remove_owner -> (requireActivity() as MainActivity).ownerRemoveDialog()
-            R.id.action_help -> com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                .setTitle("冰镇 (IceSeal) 功能速查与使用指导")
-                .setMessage("• 底部悬浮 Dock 五键操作\n  - 四宫格：打开「应用探查」抽屉；长按快速切换分组\n  - 搜索：全局应用名 / 包名 / 拼音 / 九宫格秒搜\n  - 中心大雪花：一键冻结未白名单应用（带撤销）；长按冻结当前分组\n  - 多选：进入批量勾选模式（支持批量分组 / 冻结 / 反选）\n  - 滑块：打开「更多操作」控制台（工作模式、统计、导入导出、设置）\n\n• 智能临时启用与零驻留防误触\n  - 长按应用图标：可设「熄屏自动冻回」或「15 / 30 分钟后自动冻回」\n  - 临时中应用带 ⏳ 角标，再次长按可 +15 分钟续期或立即冻回\n  - 熄屏瞬间自动捕获关联唤醒的受管应用一并冻回\n\n• 分组与整理工作台\n  - 多选模式下按住图标拖动，可直接拖拽归入顶部对应分组标签\n  - 「更多操作 → 分组整理」支持新建/排序/改名分组及创建桌面悬浮快捷方式")
-                .setPositiveButton("我知道了", null)
-                .setNeutralButton("原版文档") { _, _ -> HUI.openLink(HailData.URL_README) }
-                .show()
+            R.id.action_help -> showUsageGuideSheet()
         }
         return false
+    }
+
+    private fun showUsageGuideSheet() {
+        val act = requireActivity(); val d = act.resources.displayMetrics.density
+        val cardBg = com.aistra.hail.app.ThemeCustomizer.getElevatedSurfaceColor(act)
+        val onS = com.google.android.material.color.MaterialColors.getColor(act, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.WHITE)
+        val pri = com.google.android.material.color.MaterialColors.getColor(act, androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN)
+        val guides = listOf(
+            "1. 底部悬浮 Dock 五键操作" to "• 应用库（左一）：打开「应用探查」抽屉；长按快速切换分组
+• 全局搜索（左二）：支持跨标签实时过滤，胶囊内可直接切换「模糊 / T9」
+• 中心雪花键：一键冻结未白名单应用（带撤销）；长按冻结当前分组
+• 多选模式（右二）：批量勾选冻结/分组；多选时按住图标可直接拖入顶部标签
+• 控制中心（右一）：查看冻结统计、分组整理、导入导出备份与批量管理",
+            "2. 智能临时启用与熄屏冻回" to "• 长按任意应用图标可设「熄屏自动冻回」或「15 / 30 分钟后自动冻回」
+• 临时启用中的应用带有 ⏳ 角标，再次长按可 +15 分钟续期或立即冻回
+• 熄屏瞬间自动捕获关联唤醒的受管应用一并冻回，彻底杜绝后台偷跑",
+            "3. 个性化视觉与背景色定制" to "• 设置 → 背景色：支持动态取色、AMOLED 纯黑、预设高级色及自定义 RGB 调色
+• 全局弹窗、底部抽屉与搜索胶囊均自动融合当前主题底色，视觉统一清爽"
+        )
+        com.aistra.hail.utils.ActionSheet.create(act, "功能速查与使用指导") { root, dialog ->
+            guides.forEach { (title, body) ->
+                val card = android.widget.LinearLayout(act).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL
+                    setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
+                    layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (10 * d).toInt() }
+                    background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 14 * d; setColor(cardBg) }
+                }
+                card.addView(android.widget.TextView(act).apply { text = title; textSize = 14f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(pri); setPadding(0, 0, 0, (6 * d).toInt()) })
+                card.addView(android.widget.TextView(act).apply { text = body; textSize = 13f; setLineSpacing(4 * d, 1f); setTextColor(onS) })
+                root.addView(card)
+            }
+            val btnRow = android.widget.LinearLayout(act).apply { orientation = android.widget.LinearLayout.HORIZONTAL; layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = (6 * d).toInt() } }
+            val btnOrig = android.widget.TextView(act).apply {
+                text = "原版文档"; gravity = android.view.Gravity.CENTER; textSize = 14f; setTextColor(pri)
+                layoutParams = android.widget.LinearLayout.LayoutParams(0, (42 * d).toInt(), 1f).apply { marginEnd = (10 * d).toInt() }
+                background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 21 * d; setStroke((1 * d).toInt(), pri) }
+                setOnClickListener { dialog.dismiss(); HUI.openLink(HailData.URL_README) }
+            }
+            val btnOk = android.widget.TextView(act).apply {
+                text = "我知道了"; gravity = android.view.Gravity.CENTER; textSize = 14f; setTextColor(android.graphics.Color.WHITE)
+                layoutParams = android.widget.LinearLayout.LayoutParams(0, (42 * d).toInt(), 1f)
+                background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 21 * d; setColor(pri) }
+                setOnClickListener { dialog.dismiss() }
+            }
+            btnRow.addView(btnOrig); btnRow.addView(btnOk); root.addView(btnRow)
+        }.show()
     }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {

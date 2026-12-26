@@ -23,6 +23,48 @@ object ThemeCustomizer {
     private const val KEY_DYNAMIC = "use_dynamic_color"
     private const val KEY_BG_MODE = "bg_mode"
     private const val KEY_CUSTOM_COLOR = "custom_bg_color"
+    private const val KEY_WALLPAPER_DIM = "wallpaper_dim"
+    private const val KEY_WALLPAPER_LIGHT = "wallpaper_light"
+    private var cachedWallpaper: android.graphics.Bitmap? = null
+    fun wallpaperFile(c: Context) = java.io.File(c.filesDir, "custom_wallpaper.jpg")
+    fun isWallpaperActive(c: Context) = c.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).getInt(KEY_BG_MODE, 0) == 3 && wallpaperFile(c).exists()
+    fun saveWallpaperFromUri(c: Context, uri: android.net.Uri): Boolean = runCatching {
+        val dm = c.resources.displayMetrics
+        val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        c.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) }
+        var sample = 1
+        while (opts.outWidth / sample > dm.widthPixels * 2 || opts.outHeight / sample > dm.heightPixels * 2) sample *= 2
+        val bmp = c.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) } ?: return false
+        wallpaperFile(c).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it) }
+        val sc = android.graphics.Bitmap.createScaledBitmap(bmp, 16, 16, true)
+        var lum = 0.0; for (x in 0 until 16) for (y in 0 until 16) lum += androidx.core.graphics.ColorUtils.calculateLuminance(sc.getPixel(x, y))
+        sc.recycle(); cachedWallpaper = bmp
+        c.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit().putInt(KEY_BG_MODE, 3).putBoolean(KEY_WALLPAPER_LIGHT, (lum / 256.0) > 0.55).apply()
+        true
+    }.getOrDefault(false)
+    private fun setWinWallpaper(activity: Activity) {
+        val f = wallpaperFile(activity); if (!f.exists()) return
+        val bmp = cachedWallpaper?.takeIf { !it.isRecycled } ?: android.graphics.BitmapFactory.decodeFile(f.absolutePath)?.also { cachedWallpaper = it } ?: return
+        val prefs = activity.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val dim = prefs.getInt(KEY_WALLPAPER_DIM, 45).coerceIn(0, 85)
+        val isLight = prefs.getBoolean(KEY_WALLPAPER_LIGHT, false) && dim < 55
+        androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(if (isLight) androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO else androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES)
+        val w = activity.window ?: return
+        val mask = androidx.core.graphics.ColorUtils.setAlphaComponent(if (isLight) Color.WHITE else Color.BLACK, dim * 255 / 100)
+        val bd = object : android.graphics.drawable.BitmapDrawable(activity.resources, bmp) {
+            override fun draw(c: android.graphics.Canvas) {
+                if (bounds.isEmpty) return
+                val sc = maxOf(bounds.width().toFloat() / bmp.width, bounds.height().toFloat() / bmp.height)
+                val m = android.graphics.Matrix().apply { setScale(sc, sc); postTranslate((bounds.width() - bmp.width * sc) / 2f, (bounds.height() - bmp.height * sc) / 2f) }
+                c.drawBitmap(bmp, m, paint)
+            }
+        }
+        w.setBackgroundDrawable(android.graphics.drawable.LayerDrawable(arrayOf(bd, ColorDrawable(mask))))
+        w.statusBarColor = Color.TRANSPARENT; w.navigationBarColor = Color.TRANSPARENT
+        activity.findViewById<View>(com.aistra.hail.R.id.app_bar_layout)?.setBackgroundColor(Color.TRANSPARENT)
+        activity.findViewById<View>(com.aistra.hail.R.id.tabs)?.setBackgroundColor(Color.TRANSPARENT)
+        androidx.core.view.WindowInsetsControllerCompat(w, w.decorView).apply { isAppearanceLightStatusBars = isLight; isAppearanceLightNavigationBars = isLight }
+    }
 
     fun applyToApplication(app: Application) {
         val prefs = app.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
@@ -51,19 +93,24 @@ object ThemeCustomizer {
         val bg = when (prefs.getInt(KEY_BG_MODE, 0)) {
             1 -> "纯黑"
             2 -> when (prefs.getInt(KEY_CUSTOM_COLOR, 0)) {
-                Color.parseColor("#16212E") -> "雾霾蓝"
+                Color.parseColor("#181A1F") -> "玄武深灰"
+                Color.parseColor("#141F1C") -> "松烟墨绿"
+                Color.parseColor("#EDF2F0") -> "青瓷浅灰"
                 Color.parseColor("#F6F3EB") -> "暖米白"
-                else -> "自定义"
+                else -> "自定义纯色"
             }
+            3 -> if (wallpaperFile(context).exists()) "背景壁纸 (遮罩 ${prefs.getInt(KEY_WALLPAPER_DIM, 45)}%)" else "跟随系统"
             else -> "跟随系统"
         }
         return bg + dyn
     }
+
     fun applyBackgroundColor(activity: Activity, animate: Boolean = false) {
         val prefs = activity.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         when (prefs.getInt(KEY_BG_MODE, 0)) {
             1 -> setWinColor(activity, Color.BLACK, animate)
             2 -> setWinColor(activity, prefs.getInt(KEY_CUSTOM_COLOR, Color.parseColor("#101418")), animate)
+            3 -> setWinWallpaper(activity)
             else -> androidx.appcompat.app.AppCompatDelegate.setDefaultNightMode(androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         }
     }
@@ -91,38 +138,54 @@ object ThemeCustomizer {
         }
     }
 
-    fun showThemeDialog(activity: Activity) {
+    fun showThemeDialog(activity: Activity, onPickWallpaper: (() -> Unit)? = null) {
         val prefs = activity.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         val isDynamic = prefs.getBoolean(KEY_DYNAMIC, true); val bgMode = prefs.getInt(KEY_BG_MODE, 0)
         val customColor = prefs.getInt(KEY_CUSTOM_COLOR, Color.parseColor("#16212E"))
         val d = activity.resources.displayMetrics.density
         val primary = MaterialColors.getColor(activity, androidx.appcompat.R.attr.colorPrimary, Color.CYAN)
         val onSurface = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurface, Color.WHITE)
-        val options = listOf(
-            Triple("系统", Color.parseColor("#7E8A97"), bgMode == 0), Triple("纯黑", Color.BLACK, bgMode == 1),
-            Triple("雾蓝", Color.parseColor("#16212E"), bgMode == 2 && customColor == Color.parseColor("#16212E")),
+        val presets = listOf(
+            Triple("系统", Color.parseColor("#7E8A97"), bgMode == 0),
+            Triple("纯黑", Color.BLACK, bgMode == 1),
+            Triple("玄武", Color.parseColor("#181A1F"), bgMode == 2 && customColor == Color.parseColor("#181A1F")),
+            Triple("松烟", Color.parseColor("#141F1C"), bgMode == 2 && customColor == Color.parseColor("#141F1C")),
+            Triple("青瓷", Color.parseColor("#EDF2F0"), bgMode == 2 && customColor == Color.parseColor("#EDF2F0")),
             Triple("暖白", Color.parseColor("#F6F3EB"), bgMode == 2 && customColor == Color.parseColor("#F6F3EB")),
-            Triple("自定", customColor, bgMode == 2 && customColor != Color.parseColor("#16212E") && customColor != Color.parseColor("#F6F3EB"))
+            Triple("自定", customColor, bgMode == 2 && customColor !in listOf(Color.parseColor("#181A1F"), Color.parseColor("#141F1C"), Color.parseColor("#EDF2F0"), Color.parseColor("#F6F3EB")))
         )
-        ActionSheet.create(activity, "界面外观") { root, dialog ->
+        ActionSheet.create(activity, "外观与壁纸") { root, dialog ->
             val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, (6 * d).toInt(), 0, (14 * d).toInt()) }
-            options.forEachIndexed { idx, (label, swatchColor, selected) ->
+            presets.forEachIndexed { idx, (label, swatchColor, selected) ->
                 val item = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
-                val dot = View(activity).apply { layoutParams = LinearLayout.LayoutParams((38 * d).toInt(), (38 * d).toInt()); background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(swatchColor); setStroke(if (selected) (3 * d).toInt() else (1 * d).toInt(), if (selected) primary else Color.parseColor("#44888888")) } }
-                val tv = TextView(activity).apply { text = label; textSize = 12f; setTextColor(if (selected) primary else onSurface); setPadding(0, (6 * d).toInt(), 0, 0) }
+                val dot = View(activity).apply { layoutParams = LinearLayout.LayoutParams((32 * d).toInt(), (32 * d).toInt()); background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(swatchColor); setStroke(if (selected) (2.5f * d).toInt() else (1 * d).toInt(), if (selected) primary else Color.parseColor("#44888888")) } }
+                val tv = TextView(activity).apply { text = label; textSize = 11f; setTextColor(if (selected) primary else onSurface); setPadding(0, (5 * d).toInt(), 0, 0) }
                 item.addView(dot); item.addView(tv)
                 item.setOnClickListener {
                     dialog.dismiss()
                     when (idx) {
                         0 -> { prefs.edit().putInt(KEY_BG_MODE, 0).apply(); activity.recreate() }
                         1 -> { prefs.edit().putInt(KEY_BG_MODE, 1).apply(); applyBackgroundColor(activity, true) }
-                        2 -> { prefs.edit().putInt(KEY_BG_MODE, 2).putInt(KEY_CUSTOM_COLOR, Color.parseColor("#16212E")).apply(); applyBackgroundColor(activity, true) }
-                        3 -> { prefs.edit().putInt(KEY_BG_MODE, 2).putInt(KEY_CUSTOM_COLOR, Color.parseColor("#F6F3EB")).apply(); applyBackgroundColor(activity, true) }
-                        4 -> showRgbPickerDialog(activity)
+                        2, 3, 4, 5 -> { prefs.edit().putInt(KEY_BG_MODE, 2).putInt(KEY_CUSTOM_COLOR, swatchColor).apply(); applyBackgroundColor(activity, true) }
+                        6 -> showRgbPickerDialog(activity)
                     }
                 }; row.addView(item)
             }
             root.addView(row)
+            if (onPickWallpaper != null) {
+                root.addView(TextView(activity).apply {
+                    text = if (isWallpaperActive(activity)) "更换本地背景壁纸" else "选择本地背景壁纸"; gravity = Gravity.CENTER; textSize = 14f; setTextColor(primary)
+                    layoutParams = LinearLayout.LayoutParams(-1, (40 * d).toInt()).apply { bottomMargin = (10 * d).toInt() }
+                    background = GradientDrawable().apply { cornerRadius = 20 * d; setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(primary, 28)); setStroke((1 * d).toInt(), primary) }
+                    setOnClickListener { dialog.dismiss(); onPickWallpaper() }
+                })
+            }
+            if (isWallpaperActive(activity)) {
+                val initDim = prefs.getInt(KEY_WALLPAPER_DIM, 45)
+                val dimTv = TextView(activity).apply { text = "壁纸遮罩浓度: $initDim%"; setTextColor(onSurface); textSize = 13f; setPadding((4 * d).toInt(), (4 * d).toInt(), 0, (2 * d).toInt()) }
+                val dimSb = SeekBar(activity).apply { max = 85; progress = initDim; setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(sb: SeekBar?, p: Int, u: Boolean) { dimTv.text = "壁纸遮罩浓度: $p%"; prefs.edit().putInt(KEY_WALLPAPER_DIM, p).apply(); setWinWallpaper(activity) }; override fun onStartTrackingTouch(sb: SeekBar?) {}; override fun onStopTrackingTouch(sb: SeekBar?) {} }) }
+                root.addView(dimTv); root.addView(dimSb)
+            }
             root.addView(MaterialSwitch(activity).apply { text = "动态取色"; isChecked = isDynamic; setTextColor(onSurface); textSize = 15f; setPadding((6 * d).toInt(), (6 * d).toInt(), (6 * d).toInt(), (4 * d).toInt()); setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean(KEY_DYNAMIC, checked).apply(); dialog.dismiss(); activity.recreate() } })
         }.show()
     }
