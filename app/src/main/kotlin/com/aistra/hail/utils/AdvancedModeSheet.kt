@@ -63,6 +63,15 @@ object AdvancedModeSheet {
             ModeGroup("设备所有者", "需电脑 ADB 激活 Device Owner", HailData.OWNER, listOf(
                 "隐藏 (Hide)" to HailData.MODE_OWNER_HIDE,
                 "暂停 (Suspend)" to HailData.MODE_OWNER_SUSPEND
+            )),
+            ModeGroup("Island 炼妖壶", "通过工作资料隔离冻结", HailData.ISLAND, listOf(
+                "隐藏 (Hide)" to HailData.MODE_ISLAND_HIDE,
+                "暂停 (Suspend)" to HailData.MODE_ISLAND_SUSPEND
+            )),
+            ModeGroup("系统特权 / 越狱", "Priv-App 系统授权或越狱环境", HailData.PRIVAPP, listOf(
+                "特权停用 (PrivApp)" to HailData.MODE_PRIVAPP_DISABLE,
+                "特权强停 (PrivApp)" to HailData.MODE_PRIVAPP_STOP,
+                "越狱停用 (Jailbreak)" to HailData.MODE_JAILBREAK_DISABLE
             ))
         )
         var expandedIdx = groups.indexOfFirst { HailData.workingMode.startsWith(it.prefix) }.coerceAtLeast(0)
@@ -112,7 +121,7 @@ object AdvancedModeSheet {
             })
             groups.forEachIndexed { idx, grp ->
                 val isExp = idx == expandedIdx
-                val isActiveGrp = curMode.startsWith(grp.prefix)
+                val isActiveGrp = curMode.startsWith(grp.prefix) || (grp.prefix == HailData.PRIVAPP && curMode == HailData.MODE_JAILBREAK_DISABLE)
                 val card = LinearLayout(activity).apply {
                     orientation = LinearLayout.VERTICAL; setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp())
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10.dp() }
