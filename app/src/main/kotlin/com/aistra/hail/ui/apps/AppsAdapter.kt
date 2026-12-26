@@ -28,6 +28,8 @@ class AppsAdapter : ListAdapter<ApplicationInfo, AppsAdapter.ViewHolder>(DIFF) {
         }
     }
 
+    data class AppMeta(val label: CharSequence, val frozen: Boolean, val uninstalled: Boolean)
+    var preloadedMeta: Map<String, AppMeta> = emptyMap()
     var alwaysShowSnowflake: Boolean = false
     lateinit var onItemClickListener: OnItemClickListener
     lateinit var onItemCheckedChangeListener: OnItemCheckedChangeListener
@@ -72,7 +74,8 @@ class AppsAdapter : ListAdapter<ApplicationInfo, AppsAdapter.ViewHolder>(DIFF) {
         fun bindInfo(info: ApplicationInfo) {
             updating = true
             this.info = info
-            val frozen = AppManager.isAppFrozen(pkg)
+            val meta = preloadedMeta[pkg]
+            val frozen = meta?.frozen ?: AppManager.isAppFrozen(pkg)
 
             binding.appIcon.apply {
                 iconJob?.cancel()
@@ -81,10 +84,10 @@ class AppsAdapter : ListAdapter<ApplicationInfo, AppsAdapter.ViewHolder>(DIFF) {
                 )
             }
             binding.appName.apply {
-                val name = info.loadLabel(context.packageManager)
+                val name = meta?.label ?: info.loadLabel(context.packageManager)
                 text = if ((alwaysShowSnowflake || !HailData.grayscaleIcon) && frozen) "❄️ $name" else name
                 isEnabled = !HailData.grayscaleIcon || !frozen
-                if (HPackages.isAppUninstalled(pkg)) setTextColor(
+                if (meta?.uninstalled ?: HPackages.isAppUninstalled(pkg)) setTextColor(
                     MaterialColors.getColor(
                         this, androidx.appcompat.R.attr.colorError
                     )

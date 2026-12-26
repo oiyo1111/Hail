@@ -34,6 +34,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 object AppsPickerSheet {
+    private data class Entry(val info: ApplicationInfo, val label: String, val lLow: String, val pLow: String, val isSys: Boolean, val frozen: Boolean, val uninst: Boolean)
+    @Volatile private var cache: List<Entry> = emptyList()
+    private fun loadEntries(a: MainActivity) = HPackages.getInstalledApplications().asSequence().filter { it.packageName != a.packageName }.map { i ->
+        val l = i.loadLabel(a.packageManager).toString()
+        Entry(i, l, l.lowercase(), i.packageName.lowercase(), (i.flags and ApplicationInfo.FLAG_SYSTEM) != 0, AppManager.isAppFrozen(i.packageName), (i.flags and ApplicationInfo.FLAG_INSTALLED) != ApplicationInfo.FLAG_INSTALLED)
+    }.sortedWith { x, y -> NameComparator.compare(x.label, y.label) }.toList()
     fun show(activity: MainActivity) {
         val dialog = BottomSheetDialog(activity)
         val dp = activity.resources.displayMetrics.density
@@ -49,8 +55,8 @@ object AppsPickerSheet {
         var showSystem = false
         var statusFilter = 0 // 0=全部状态, 1=已冻结, 2=未冻结
         var queryText = ""
-        var allApps: List<ApplicationInfo> = emptyList()
-        val adapter = AppsAdapter().apply { alwaysShowSnowflake = true }
+        var entries = cache
+        val adapter = AppsAdapter().apply { alwaysShowSnowflake = true; preloadedMeta = entries.associate { it.info.packageName to AppsAdapter.AppMeta(it.label, it.frozen, it.uninst) } }
 
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -174,7 +180,7 @@ object AppsPickerSheet {
         searchBox.doAfterTextChanged { queryText = it?.toString().orEmpty(); refreshFilterUI() }
 
         val rv = RecyclerView(activity).apply {
-            layoutManager = LinearLayoutManager(activity)
+            layoutManager = LinearLayoutManager(activity); itemAnimator = null; setItemViewCacheSize(16)
             this.adapter = adapter
             layoutParams = LinearLayout.LayoutParams(-1, (activity.resources.displayMetrics.heightPixels * 0.78f).toInt())
         }
@@ -201,12 +207,12 @@ object AppsPickerSheet {
             dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
             dialog.window?.attributes?.blurBehindRadius = 24
         }
+        if (entries.isNotEmpty()) refreshFilterUI()
         dialog.show()
-
         activity.lifecycleScope.launch {
-            allApps = withContext(Dispatchers.IO) {
-                HPackages.getInstalledApplications().sortedWith(NameComparator)
-            }
+            val fresh = withContext(Dispatchers.IO) { loadEntries(activity) }
+            cache = fresh; entries = fresh
+            adapter.preloadedMeta = fresh.associate { it.info.packageName to AppsAdapter.AppMeta(it.label, it.frozen, it.uninst) }
             refreshFilterUI()
         }
     }
