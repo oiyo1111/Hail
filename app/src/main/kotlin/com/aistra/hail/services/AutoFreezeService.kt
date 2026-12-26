@@ -58,7 +58,7 @@ class AutoFreezeService : NotificationListenerService() {
     }
 
     private fun registerScreenReceiver() {
-        registerReceiver(lockReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+        registerReceiver(lockReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_USER_PRESENT) })
     }
 
     override fun onDestroy() {

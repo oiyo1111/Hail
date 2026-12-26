@@ -34,6 +34,14 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     lateinit var fab: ExtendedFloatingActionButton
     lateinit var appbar: AppBarLayout
     private var floatingDockView: View? = null
+    private var isDockScrollHidden = false
+    fun setDockScrollHidden(hidden: Boolean) {
+        val dock = floatingDockView ?: return
+        if (dock.visibility != View.VISIBLE || isDockScrollHidden == hidden) return
+        isDockScrollHidden = hidden
+        val dy = if (hidden) 110f * resources.displayMetrics.density else 0f
+        dock.animate().translationY(dy).alpha(if (hidden) 0f else 1f).setDuration(200L).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+    }
     private var dismissSearchAction: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -94,7 +102,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         var searchCapsule: View? = null
         val searchBackCb = object : androidx.activity.OnBackPressedCallback(false) {
             override fun handleOnBackPressed() {
-                searchCapsule?.let { cap -> (cap.tag as? android.widget.EditText)?.let { ed -> ed.setText(""); PagerFragment.globalSearchQuery = ""; pagerFrag()?.updateCurrentList(); (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.hideSoftInputFromWindow(ed.windowToken, 0) }; cap.visibility = View.GONE; if (navController.currentDestination?.id == R.id.nav_home) floatingDock.visibility = View.VISIBLE }
+                searchCapsule?.let { cap -> (cap.tag as? android.widget.EditText)?.let { ed -> ed.setText(""); PagerFragment.globalSearchQuery = ""; pagerFrag()?.updateCurrentList(); (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.hideSoftInputFromWindow(ed.windowToken, 0) }; cap.animate().alpha(0f).scaleX(0.95f).scaleY(0.95f).setDuration(140L).withEndAction { cap.visibility = View.GONE; if (navController.currentDestination?.id == R.id.nav_home) { isDockScrollHidden = false; floatingDock.alpha = 0f; floatingDock.translationY = 0f; floatingDock.visibility = View.VISIBLE; floatingDock.animate().alpha(1f).setDuration(180L).start() } }.start() }
                 isEnabled = false
             }
         }
@@ -149,7 +157,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
                 parent.addView(this, lp); tag = input
             }.also { searchCapsule = it }
             (cap as? com.google.android.material.card.MaterialCardView)?.setCardBackgroundColor(com.aistra.hail.app.ThemeCustomizer.getElevatedSurfaceColor(this@MainActivity))
-            floatingDock.visibility = View.GONE; cap.visibility = View.VISIBLE; searchBackCb.isEnabled = true
+            floatingDock.visibility = View.GONE; cap.alpha = 0f; cap.scaleX = 0.94f; cap.scaleY = 0.94f; cap.translationY = 16f * dp; cap.visibility = View.VISIBLE; cap.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(200L).setInterpolator(android.view.animation.DecelerateInterpolator()).start(); searchBackCb.isEnabled = true
             (cap.tag as? android.widget.EditText)?.let { ed -> ed.inputType = if (HailData.nineKeySearch) android.text.InputType.TYPE_CLASS_NUMBER else android.text.InputType.TYPE_CLASS_TEXT; ed.requestFocus(); ed.postDelayed({ (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.showSoftInput(ed, 0) }, 60L) }
         }
         dockFreeze.setOnClickListener {

@@ -120,16 +120,30 @@ object MoreControlSheet {
                             if (cmdStr.isNotEmpty()) kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
                                 val res = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AppManager.execute(cmdStr) }
                                 val msg = res.second?.trim().orEmpty().ifEmpty { if (res.first == 0) "执行成功 (Exit 0)" else "" }
-                                com.google.android.material.dialog.MaterialAlertDialogBuilder(activity).apply {
-                                    setTitle(if (res.first == 0) "执行完成" else activity.getString(R.string.operation_failed, res.first.toString()))
-                                    if (msg.isNotBlank()) { setMessage(msg); setNeutralButton(android.R.string.copy) { _, _ -> HUI.copyText(msg) } }
-                                }.setPositiveButton(android.R.string.ok, null).show()
+                                ActionSheet.create(activity, if (res.first == 0) "终端执行完成" else activity.getString(R.string.operation_failed, res.first.toString())) { rBox, dlg ->
+                                    if (msg.isNotBlank()) {
+                                        rBox.addView(TextView(activity).apply { text = msg; textSize = 12.5f; setTextColor(onSurface); typeface = Typeface.MONOSPACE; setPadding(4.dp(), 4.dp(), 4.dp(), 14.dp()) })
+                                        rBox.addView(TextView(activity).apply { text = "复制输出结果"; gravity = Gravity.CENTER; textSize = 14f; setTextColor(primary); layoutParams = LinearLayout.LayoutParams(-1, 40.dp()); background = GradientDrawable().apply { cornerRadius = 20.dp().toFloat(); setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(primary, 28)) }; setOnClickListener { HUI.copyText(msg); dlg.dismiss() } })
+                                    }
+                                }.show()
                             }
                         }.setNegativeButton(android.R.string.cancel, null).show()
                 }
             })
         }
         root.addView(modeCard)
+        val pm = activity.getSystemService(android.os.PowerManager::class.java)
+        if (pm != null && !pm.isIgnoringBatteryOptimizations(activity.packageName)) {
+            root.addView(LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                background = GradientDrawable().apply { setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(primary, 26)); cornerRadius = 14.dp().toFloat(); setStroke(1.dp(), androidx.core.graphics.ColorUtils.setAlphaComponent(primary, 90)) }
+                setPadding(14.dp(), 10.dp(), 14.dp(), 10.dp())
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14.dp() }
+                addView(TextView(activity).apply { text = "⚡ 建议关闭电池优化以保障熄屏/定时冻回"; textSize = 12.5f; setTextColor(primary); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+                addView(TextView(activity).apply { text = "去设置 ›"; textSize = 12.5f; setTypeface(null, Typeface.BOLD); setTextColor(primary) })
+                setOnClickListener { dialog.dismiss(); runCatching { activity.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${activity.packageName}"))) } }
+            })
+        }
 
         fun activeHome(): HomeFragment? = (activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)?.childFragmentManager?.fragments?.firstOrNull { it is HomeFragment } as? HomeFragment
         fun activePager(): PagerFragment? = activeHome()?.childFragmentManager?.fragments?.firstOrNull { it.isVisible } as? PagerFragment
@@ -229,6 +243,30 @@ object MoreControlSheet {
         lowRow.addView(TextView(activity).apply { text = "显隐低频应用"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
         lowRow.addView(TextView(activity).apply { text = if (isLowCollapsed) "已折叠 ›" else "显示中 ›"; textSize = 13f; setTextColor(if (isLowCollapsed) primary else onSurfaceVar) })
         controlGroup.addView(lowRow)
+        val staleApps = HailData.checkedList.filter { !it.whitelisted && com.aistra.hail.app.FrecencyManager.getDaysSinceLastLaunch(it.packageName) >= 30 }
+        if (staleApps.isNotEmpty()) {
+            val staleRow = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(12.dp(), 11.dp(), 12.dp(), 11.dp())
+                background = GradientDrawable().apply { setColor(bgSurface); cornerRadius = 14.dp().toFloat() }
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 10.dp() }
+                setOnClickListener {
+                    dialog.dismiss()
+                    val items = staleApps.map { info ->
+                        val days = com.aistra.hail.app.FrecencyManager.getDaysSinceLastLaunch(info.packageName)
+                        val tag = if (days >= 999) "从未记录" else "${days}天未用"
+                        "${info.name} ($tag) · 移出纳管" to {
+                            HailData.removeCheckedApp(info.packageName)
+                            activePager()?.updateCurrentList()
+                            HUI.showToast("已将 ${info.name} 移出冰镇列表")
+                        }
+                    }
+                    ActionSheet.showList(activity, "久未使用清理 (${staleApps.size} 个)", items)
+                }
+            }
+            staleRow.addView(TextView(activity).apply { text = "久未使用清理"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+            staleRow.addView(TextView(activity).apply { text = "${staleApps.size} 个积灰 ›"; textSize = 13f; setTextColor(primary) })
+            controlGroup.addView(staleRow)
+        }
         root.addView(controlGroup)
         fun gridCell(label: String, iconRes: Int, endDp: Int, onClick: () -> Unit): LinearLayout = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(14.dp(), 14.dp(), 14.dp(), 14.dp())

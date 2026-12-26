@@ -52,6 +52,11 @@ object FrecencyManager {
         return score
     }
 
+    fun getDaysSinceLastLaunch(packageName: String): Int {
+        val last = launchRecords[packageName]?.firstOrNull() ?: return 999
+        return ((System.currentTimeMillis() - last) / DAY_MS).toInt()
+    }
+
     fun isFrequent(packageName: String, isPinned: Boolean = false, threshold: Double = 5.0): Boolean {
         return isPinned || getScore(packageName) >= threshold
     }

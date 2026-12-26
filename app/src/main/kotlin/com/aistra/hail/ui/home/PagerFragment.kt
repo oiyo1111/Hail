@@ -83,6 +83,12 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             onItemLongClickListener = this@PagerFragment
         }
         binding.recyclerView.run {
+            addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                    val act = activity as? com.aistra.hail.ui.main.MainActivity ?: return
+                    if (dy > 18) act.setDockScrollHidden(true) else if (dy < -12) act.setDockScrollHidden(false)
+                }
+            })
             layoutManager = GridLayoutManager(
                 activity, resources.getInteger(
                     if (HailData.compactIcon) R.integer.home_span_compact else R.integer.home_span
