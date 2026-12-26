@@ -83,22 +83,15 @@ private val darkScheme = darkColorScheme(
 )
 
 @Composable
-fun AppTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true, content: @Composable() () -> Unit
-) {
-    val colorScheme = when {
-        dynamicColor && HTarget.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> darkScheme
-        else -> lightScheme
-    }
-
-    MaterialTheme(
-        colorScheme = colorScheme, typography = AppTypography, content = content
-    )
+fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), dynamicColor: Boolean = true, content: @Composable () -> Unit) {
+    val ctx = LocalContext.current
+    val base = com.aistra.hail.app.ThemeCustomizer.getCustomBaseColor(ctx)
+    val dark = base?.let { androidx.core.graphics.ColorUtils.calculateLuminance(it) <= 0.5 } ?: darkTheme
+    val dyn = dynamicColor && com.aistra.hail.app.ThemeCustomizer.isDynamicColorEnabled(ctx)
+    val scheme = when { dyn && HTarget.S -> if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx); dark -> darkScheme; else -> lightScheme }
+    val finalScheme = if (base != null) {
+        val bg = androidx.compose.ui.graphics.Color(base); val sf = androidx.compose.ui.graphics.Color(com.aistra.hail.app.ThemeCustomizer.getSurfaceColor(ctx)); val hi = androidx.compose.ui.graphics.Color(com.aistra.hail.app.ThemeCustomizer.getElevatedSurfaceColor(ctx))
+        scheme.copy(background = bg, surface = bg, surfaceContainerLowest = bg, surfaceContainerLow = sf, surfaceContainer = sf, surfaceContainerHigh = hi, surfaceContainerHighest = hi)
+    } else scheme
+    MaterialTheme(colorScheme = finalScheme, typography = AppTypography, content = content)
 }

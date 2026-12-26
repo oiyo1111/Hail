@@ -96,14 +96,12 @@ class SettingsFragment : MainFragment(), MenuProvider {
             switchPreference(key = HailData.BIOMETRIC_LOGIN, defaultValue = false, onValueChange = { _, value -> if (value) resetDynamicShortcuts(); true }, titleId = R.string.action_biometric, icon = Icons.Outlined.Lock)
             horizontalDivider()
 
-            preferenceCategory(key = "cat_ui", title = { Text(text = "界面与搜索") })
+            preferenceCategory(key = "cat_ui", title = { Text(text = "界面外观") })
             preference(key = "theme_customizer", title = { Text(text = "外观与背景色") }, summary = { Text(text = com.aistra.hail.app.ThemeCustomizer.getSummary(requireContext())) }, icon = { Icon(imageVector = Icons.Outlined.Edit, contentDescription = null) }, onClick = { com.aistra.hail.app.ThemeCustomizer.showThemeDialog(requireActivity()) })
-            listPreference(key = HailData.ICON_PACK, defaultValue = HailData.ACTION_NONE, onValueChange = { _, _ -> AppIconCache.clear(); true }, values = mutableListOf(HailData.ACTION_NONE).apply { addAll(Intent(Intent.ACTION_MAIN).addCategory("com.anddoes.launcher.THEME").let { if (HTarget.T) app.packageManager.queryIntentActivities(it, PackageManager.ResolveInfoFlags.of(0)) else app.packageManager.queryIntentActivities(it, 0) }.map { it.activityInfo.packageName }) }, titleId = R.string.icon_pack, icon = Icons.Outlined.Edit, summary = { iconPackName(it) }, valueToText = ::iconPackName)
+            item(key = HailData.ICON_PACK, contentType = "IconPack") { val st = rememberPreferenceState(HailData.ICON_PACK, HailData.ACTION_NONE); Preference(title = { Text(text = stringResource(R.string.icon_pack)) }, summary = { Text(text = iconPackName(st.value)) }, icon = { Icon(imageVector = Icons.Outlined.Edit, contentDescription = null) }, onClick = { showIconPackSheet(st) }) }
             switchPreference(key = HailData.GRAYSCALE_ICON, defaultValue = true, titleId = R.string.grayscale_icon, icon = Icons.Outlined.Face)
             switchPreference(key = HailData.COMPACT_ICON, defaultValue = false, titleId = R.string.compact_icon, icon = Icons.Outlined.Menu)
             switchPreference(key = HailData.SYNTHESIZE_ADAPTIVE_ICONS, defaultValue = false, titleId = R.string.synthesize_adaptive_icons, icon = Icons.Outlined.List)
-            switchPreference(key = HailData.FUZZY_SEARCH, defaultValue = false, titleId = R.string.fuzzy_search, icon = Icons.Outlined.Search)
-            switchPreference(key = HailData.NINE_KEY_SEARCH, defaultValue = false, titleId = R.string.nine_key, icon = Icons.Outlined.Call)
             horizontalDivider()
 
             preference(key = "about_entry", title = { Text(text = stringResource(R.string.title_about)) }, icon = { Icon(imageVector = Icons.Outlined.Info, contentDescription = null) }, onClick = { androidx.navigation.fragment.NavHostFragment.findNavController(this@SettingsFragment).navigate(R.id.nav_about) })
@@ -192,6 +190,22 @@ class SettingsFragment : MainFragment(), MenuProvider {
     private fun resetDynamicShortcuts() {
         HShortcuts.removeAllDynamicShortcuts()
         HShortcuts.addDynamicShortcutAction(HailData.dynamicShortcutAction)
+    }
+
+    private fun showIconPackSheet(state: MutableState<String>) {
+        val packs = mutableListOf(HailData.ACTION_NONE).apply { addAll(Intent(Intent.ACTION_MAIN).addCategory("com.anddoes.launcher.THEME").let { if (HTarget.T) app.packageManager.queryIntentActivities(it, PackageManager.ResolveInfoFlags.of(0)) else app.packageManager.queryIntentActivities(it, 0) }.map { it.activityInfo.packageName }) }
+        val act = requireActivity(); val d = act.resources.displayMetrics.density; val pri = com.google.android.material.color.MaterialColors.getColor(act, androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN); val onS = com.google.android.material.color.MaterialColors.getColor(act, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.WHITE)
+        com.aistra.hail.utils.ActionSheet.create(act, getString(R.string.icon_pack)) { root, dialog ->
+            packs.forEach { pkg ->
+                val sel = state.value == pkg
+                val row = android.widget.LinearLayout(act).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding((8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt()) }
+                row.addView(android.widget.ImageView(act).apply { layoutParams = android.widget.LinearLayout.LayoutParams((28 * d).toInt(), (28 * d).toInt()).apply { marginEnd = (12 * d).toInt() }; setImageDrawable(if (pkg == HailData.ACTION_NONE) AppCompatResources.getDrawable(act, R.mipmap.ic_launcher) else runCatching { app.packageManager.getApplicationIcon(pkg) }.getOrNull() ?: AppCompatResources.getDrawable(act, R.mipmap.ic_launcher)) })
+                row.addView(android.widget.TextView(act).apply { text = iconPackName(pkg); textSize = 15f; setTextColor(if (sel) pri else onS); layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f) })
+                if (sel) row.addView(android.widget.TextView(act).apply { text = "✓"; textSize = 16f; setTextColor(pri) })
+                row.setOnClickListener { HailData.sp.edit().putString(HailData.ICON_PACK, pkg).apply(); state.value = pkg; AppIconCache.clear(); dialog.dismiss() }
+                root.addView(row)
+            }
+        }.show()
     }
 
     private fun iconPackName(pack: String): String = if (pack == HailData.ACTION_NONE) getString(R.string.action_none)

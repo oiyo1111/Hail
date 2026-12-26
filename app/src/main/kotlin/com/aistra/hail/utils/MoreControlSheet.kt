@@ -33,8 +33,8 @@ object MoreControlSheet {
         val dialog = BottomSheetDialog(activity)
         val dp = activity.resources.displayMetrics.density
         fun Int.dp() = (this * dp + 0.5f).toInt()
-        val bgSurface = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorSurfaceContainerLow, Color.WHITE)
-        val bgCard = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorSurfaceContainer, 0xFFF2F3F5.toInt())
+        val bgSurface = com.aistra.hail.app.ThemeCustomizer.getSurfaceColor(activity)
+        val bgCard = com.aistra.hail.app.ThemeCustomizer.getElevatedSurfaceColor(activity)
         val onSurface = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
         val onSurfaceVar = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY)
         val primary = MaterialColors.getColor(activity, androidx.appcompat.R.attr.colorPrimary, 0xFF1976D2.toInt())

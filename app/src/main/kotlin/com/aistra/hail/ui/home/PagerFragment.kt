@@ -2,10 +2,7 @@ package com.aistra.hail.ui.home
 
 import android.os.Bundle
 import android.provider.Settings
-import android.text.InputType
 import android.view.*
-import android.widget.EditText
-import androidx.appcompat.widget.SearchView
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -54,8 +51,8 @@ import org.json.JSONArray
 
 class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAdapter.OnItemLongClickListener,
     MenuProvider {
-    private var query: String = String()
-    fun setSearchQuery(q: String) { query = q; updateCurrentList() }
+    companion object { var globalSearchQuery: String = "" }
+    fun setSearchQuery(q: String) { globalSearchQuery = q; notifyAllPagers() }
     var collapseLowFreq: Boolean = false
     fun toggleLowFreq(): Boolean { collapseLowFreq = !collapseLowFreq; updateCurrentList(); return collapseLowFreq }
     private var loadListJob: kotlinx.coroutines.Job? = null
@@ -202,7 +199,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
 
     fun updateCurrentList() {
-        val currentQuery = query
+        val currentQuery = globalSearchQuery
         loadListJob?.cancel()
         loadListJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val checkedMap = HailData.checkedList.associateBy { it.packageName }
@@ -740,45 +737,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_home, menu)
-        val tid = tag?.second ?: HailData.TAG_DEFAULT
-        val searchItem = menu.findItem(R.id.action_search).apply {
-            isVisible = false
-            setOnActionExpandListener(object : MenuItem.OnActionExpandListener {
-                override fun onMenuItemActionExpand(item: MenuItem) = true
-                override fun onMenuItemActionCollapse(item: MenuItem): Boolean { item.isVisible = false; return true }
-            })
-        }
-        val searchView = searchItem.actionView as SearchView
-        if (HailData.nineKeySearch) {
-            val editText = searchView.findViewById<EditText>(androidx.appcompat.R.id.search_src_text)
-            editText.inputType = InputType.TYPE_CLASS_PHONE
-        }
-        searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
-            private var inited = false
-            override fun onQueryTextChange(newText: String): Boolean {
-                if (inited) {
-                    query = newText
-                    tabs?.run {
-                        isVisible = query.isEmpty() && tabCount > 1
-                    }
-                    updateCurrentList()
-                } else inited = true
-                return true
-            }
-
-            override fun onQueryTextSubmit(query: String): Boolean {
-                val list = pagerAdapter.currentList
-                if (list.size == 1) {
-                    launchApp(list[0].packageName)
-                    this@PagerFragment.query = String()
-                    menu.findItem(R.id.action_search)?.collapseActionView()
-                    tabs?.isVisible = (tabs?.tabCount ?: 0) > 1
-                    updateCurrentList()
-                    return true
-                }
-                return true
-            }
-        })
     }
 
     private fun notifyAllPagers() {

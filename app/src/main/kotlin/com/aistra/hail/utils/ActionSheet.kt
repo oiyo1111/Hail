@@ -19,7 +19,7 @@ object ActionSheet {
         val d = context.resources.displayMetrics.density
         val dp = { v: Int -> (v * d).toInt() }
         val dialog = BottomSheetDialog(context)
-        val surface = MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainerLow, Color.DKGRAY)
+        val surface = com.aistra.hail.app.ThemeCustomizer.getSurfaceColor(context)
         val onSurface = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurface, Color.WHITE)
         val outline = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
 

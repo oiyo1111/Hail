@@ -34,6 +34,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     lateinit var fab: ExtendedFloatingActionButton
     lateinit var appbar: AppBarLayout
     private var floatingDockView: View? = null
+    private var dismissSearchAction: (() -> Unit)? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -93,60 +94,47 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         var searchCapsule: View? = null
         val searchBackCb = object : androidx.activity.OnBackPressedCallback(false) {
             override fun handleOnBackPressed() {
-                searchCapsule?.let { cap ->
-                    (cap.tag as? android.widget.EditText)?.let { ed ->
-                        ed.setText(""); pagerFrag()?.setSearchQuery("")
-                        (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.hideSoftInputFromWindow(ed.windowToken, 0)
-                    }
-                    cap.visibility = View.GONE; floatingDock.visibility = View.VISIBLE
-                }
+                searchCapsule?.let { cap -> (cap.tag as? android.widget.EditText)?.let { ed -> ed.setText(""); PagerFragment.globalSearchQuery = ""; homeFrag()?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>()?.forEach { it.updateCurrentList() }; (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.hideSoftInputFromWindow(ed.windowToken, 0) }; cap.visibility = View.GONE; if (navController.currentDestination?.id == R.id.nav_home) floatingDock.visibility = View.VISIBLE }
                 isEnabled = false
             }
         }
+        dismissSearchAction = { if (searchBackCb.isEnabled) searchBackCb.handleOnBackPressed() }
         onBackPressedDispatcher.addCallback(this@MainActivity, searchBackCb)
         dockSearch.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             val parent = floatingDock.parent as? androidx.constraintlayout.widget.ConstraintLayout ?: return@setOnClickListener
             val dp = resources.displayMetrics.density
+            val primaryC = com.google.android.material.color.MaterialColors.getColor(this@MainActivity, androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN)
+            val onSurfC = com.google.android.material.color.MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.WHITE)
             val cap = searchCapsule ?: com.google.android.material.card.MaterialCardView(this@MainActivity).apply {
-                id = View.generateViewId(); radius = 28f * dp; cardElevation = 6f * dp; strokeWidth = 0
-                setCardBackgroundColor(com.google.android.material.color.MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerHigh))
-                val row = android.widget.LinearLayout(context).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding((10 * dp).toInt(), (4 * dp).toInt(), (10 * dp).toInt(), (4 * dp).toInt()) }
+                id = View.generateViewId(); radius = 24f * dp; cardElevation = 6f * dp; strokeWidth = 0
+                val box = android.widget.LinearLayout(context).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding((10 * dp).toInt(), (8 * dp).toInt(), (10 * dp).toInt(), (6 * dp).toInt()) }
+                val chips = android.widget.LinearLayout(context).apply { orientation = android.widget.LinearLayout.HORIZONTAL; setPadding((6 * dp).toInt(), 0, (6 * dp).toInt(), (4 * dp).toInt()) }
                 val input = android.widget.EditText(context).apply {
-                    hint = getString(R.string.action_search); background = null; isSingleLine = true; textSize = 15f
+                    hint = getString(R.string.action_search); background = null; isSingleLine = true; textSize = 15f; setTextColor(onSurfC); setHintTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(onSurfC, 140))
                     layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins((6 * dp).toInt(), 0, (6 * dp).toInt(), 0) }
-                    addTextChangedListener(object : android.text.TextWatcher {
-                        override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
-                        override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) { pagerFrag()?.setSearchQuery(s?.toString().orEmpty()) }
-                        override fun afterTextChanged(s: android.text.Editable?) {}
-                    })
+                    addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}; override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) { PagerFragment.globalSearchQuery = s?.toString().orEmpty(); homeFrag()?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>()?.forEach { it.updateCurrentList() } }; override fun afterTextChanged(s: android.text.Editable?) {} })
                 }
-                val btnBack = android.widget.TextView(context).apply {
-                    text = "←"; textSize = 18f; gravity = android.view.Gravity.CENTER; layoutParams = android.widget.LinearLayout.LayoutParams((36 * dp).toInt(), (36 * dp).toInt())
-                    setOnClickListener { searchBackCb.handleOnBackPressed() }
+                fun chip(txt: String, get: () -> Boolean, set: (Boolean) -> Unit) = android.widget.TextView(context).apply {
+                    textSize = 12f; setPadding((12 * dp).toInt(), (4 * dp).toInt(), (12 * dp).toInt(), (4 * dp).toInt()); layoutParams = android.widget.LinearLayout.LayoutParams(-2, -2).apply { marginEnd = (8 * dp).toInt() }
+                    fun draw() { val on = get(); text = if (on) "✓ $txt" else txt; setTextColor(if (on) primaryC else androidx.core.graphics.ColorUtils.setAlphaComponent(onSurfC, 180)); background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 14f * dp; setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(if (on) primaryC else onSurfC, if (on) 36 else 18)); setStroke((1 * dp).toInt(), if (on) primaryC else android.graphics.Color.TRANSPARENT) } }
+                    draw(); setOnClickListener { set(!get()); draw(); homeFrag()?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>()?.forEach { it.updateCurrentList() } }
                 }
-                val btnClear = android.widget.TextView(context).apply {
-                    text = "✕"; textSize = 15f; gravity = android.view.Gravity.CENTER; layoutParams = android.widget.LinearLayout.LayoutParams((36 * dp).toInt(), (36 * dp).toInt())
-                    setOnClickListener { if (input.text.isNotEmpty()) input.setText("") else searchBackCb.handleOnBackPressed() }
-                }
-                row.addView(btnBack); row.addView(input); row.addView(btnClear); addView(row)
+                chips.addView(chip(getString(R.string.fuzzy_search), { HailData.fuzzySearch }) { HailData.sp.edit().putBoolean(HailData.FUZZY_SEARCH, it).apply() })
+                chips.addView(chip(getString(R.string.nine_key), { HailData.nineKeySearch }) { HailData.sp.edit().putBoolean(HailData.NINE_KEY_SEARCH, it).apply(); input.inputType = if (it) android.text.InputType.TYPE_CLASS_NUMBER else android.text.InputType.TYPE_CLASS_TEXT; input.setSelection(input.text?.length ?: 0) })
+                val row = android.widget.LinearLayout(context).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+                row.addView(android.widget.TextView(context).apply { text = "←"; textSize = 18f; setTextColor(onSurfC); gravity = android.view.Gravity.CENTER; layoutParams = android.widget.LinearLayout.LayoutParams((36 * dp).toInt(), (36 * dp).toInt()); setOnClickListener { searchBackCb.handleOnBackPressed() } })
+                row.addView(input)
+                row.addView(android.widget.TextView(context).apply { text = "✕"; textSize = 15f; setTextColor(onSurfC); gravity = android.view.Gravity.CENTER; layoutParams = android.widget.LinearLayout.LayoutParams((36 * dp).toInt(), (36 * dp).toInt()); setOnClickListener { if (input.text.isNotEmpty()) input.setText("") else searchBackCb.handleOnBackPressed() } })
+                box.addView(chips); box.addView(row); addView(box)
                 val baseLp = floatingDock.layoutParams as? android.view.ViewGroup.MarginLayoutParams
-                val lp = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(0, -2).apply {
-                    startToStart = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
-                    endToEnd = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
-                    bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
-                    setMargins((20 * dp).toInt(), 0, (20 * dp).toInt(), baseLp?.bottomMargin ?: (20 * dp).toInt())
-                }
-                androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
-                    val imeBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
-                    val navBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).bottom
-                    (v.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin = maxOf(imeBottom, navBottom) + (12 * dp).toInt()
-                    v.requestLayout(); insets
-                }
+                val lp = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(0, -2).apply { startToStart = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID; endToEnd = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID; bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID; setMargins((20 * dp).toInt(), 0, (20 * dp).toInt(), baseLp?.bottomMargin ?: (20 * dp).toInt()) }
+                androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets -> (v.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin = maxOf(insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom, insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).bottom) + (12 * dp).toInt(); v.requestLayout(); insets }
                 parent.addView(this, lp); tag = input
             }.also { searchCapsule = it }
+            (cap as? com.google.android.material.card.MaterialCardView)?.setCardBackgroundColor(com.aistra.hail.app.ThemeCustomizer.getElevatedSurfaceColor(this@MainActivity))
             floatingDock.visibility = View.GONE; cap.visibility = View.VISIBLE; searchBackCb.isEnabled = true
-            (cap.tag as? android.widget.EditText)?.let { ed -> ed.requestFocus(); ed.postDelayed({ (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.showSoftInput(ed, 0) }, 60L) }
+            (cap.tag as? android.widget.EditText)?.let { ed -> ed.inputType = if (HailData.nineKeySearch) android.text.InputType.TYPE_CLASS_NUMBER else android.text.InputType.TYPE_CLASS_TEXT; ed.requestFocus(); ed.postDelayed({ (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.showSoftInput(ed, 0) }, 60L) }
         }
         dockFreeze.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
@@ -192,6 +180,6 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
 
     override fun onDestinationChanged(controller: NavController, destination: NavDestination, arguments: Bundle?) {
         fab.tag = false; fab.hide(); fab.isVisible = false
-        floatingDockView?.isVisible = destination.id == R.id.nav_home
+        if (destination.id != R.id.nav_home) { dismissSearchAction?.invoke(); floatingDockView?.isVisible = false } else floatingDockView?.isVisible = true
     }
 }

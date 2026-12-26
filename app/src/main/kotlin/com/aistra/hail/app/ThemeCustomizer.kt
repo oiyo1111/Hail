@@ -16,7 +16,6 @@ import android.widget.TextView
 import com.aistra.hail.utils.ActionSheet
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.MaterialColors
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 
 object ThemeCustomizer {
@@ -40,6 +39,11 @@ object ThemeCustomizer {
             override fun onActivityDestroyed(a: Activity) {}
         })
     }
+
+    fun isDynamicColorEnabled(c: Context) = c.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).getBoolean(KEY_DYNAMIC, true)
+    fun getCustomBaseColor(c: Context): Int? = c.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).let { when (it.getInt(KEY_BG_MODE, 0)) { 1 -> Color.BLACK; 2 -> it.getInt(KEY_CUSTOM_COLOR, Color.parseColor("#16212E")); else -> null } }
+    fun getSurfaceColor(c: Context): Int { val b = getCustomBaseColor(c) ?: return MaterialColors.getColor(c, com.google.android.material.R.attr.colorSurfaceContainerLow, Color.DKGRAY); val l = androidx.core.graphics.ColorUtils.calculateLuminance(b) > 0.5; return androidx.core.graphics.ColorUtils.blendARGB(b, if (l) Color.BLACK else Color.WHITE, if (l) 0.05f else 0.08f) }
+    fun getElevatedSurfaceColor(c: Context): Int { val b = getCustomBaseColor(c) ?: return MaterialColors.getColor(c, com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.DKGRAY); val l = androidx.core.graphics.ColorUtils.calculateLuminance(b) > 0.5; return androidx.core.graphics.ColorUtils.blendARGB(b, if (l) Color.BLACK else Color.WHITE, if (l) 0.08f else 0.13f) }
 
     fun getSummary(context: Context): String {
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
@@ -124,17 +128,19 @@ object ThemeCustomizer {
     }
 
     private fun showRgbPickerDialog(activity: Activity) {
-        val prefs = activity.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE); val initColor = prefs.getInt(KEY_CUSTOM_COLOR, Color.parseColor("#12161C"))
+        val prefs = activity.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE); val initColor = prefs.getInt(KEY_CUSTOM_COLOR, Color.parseColor("#16212E"))
+        val onS = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurface, Color.WHITE); val pri = MaterialColors.getColor(activity, androidx.appcompat.R.attr.colorPrimary, Color.CYAN); val d = activity.resources.displayMetrics.density
         var r = Color.red(initColor); var g = Color.green(initColor); var b = Color.blue(initColor)
-        val box = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(60, 40, 60, 20) }
-        val preview = TextView(activity).apply { height = 110; gravity = Gravity.CENTER; text = "预览" }
-        fun refresh() { val c = Color.rgb(r, g, b); preview.setBackgroundColor(c); preview.setTextColor(if ((r * 0.299 + g * 0.587 + b * 0.114) > 150) Color.BLACK else Color.WHITE) }
-        refresh(); box.addView(preview)
-        listOf("红" to r, "绿" to g, "蓝" to b).forEachIndexed { idx, (label, v) ->
-            val tv = TextView(activity).apply { text = "$label: $v"; setPadding(0, 20, 0, 4) }
-            val sb = SeekBar(activity).apply { max = 255; progress = v; setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(s: SeekBar?, p: Int, u: Boolean) { if (idx == 0) r = p else if (idx == 1) g = p else b = p; tv.text = "$label: $p"; refresh() }; override fun onStartTrackingTouch(s: SeekBar?) {}; override fun onStopTrackingTouch(s: SeekBar?) {} }) }
-            box.addView(tv); box.addView(sb)
-        }
-        MaterialAlertDialogBuilder(activity).setTitle("自定义").setView(box).setPositiveButton("应用") { _, _ -> prefs.edit().putInt(KEY_BG_MODE, 2).putInt(KEY_CUSTOM_COLOR, Color.rgb(r, g, b)).apply(); applyBackgroundColor(activity, true) }.setNegativeButton("取消", null).show()
+        ActionSheet.create(activity, "自定义背景色") { root, dialog ->
+            val pv = TextView(activity).apply { height = (46 * d).toInt(); gravity = Gravity.CENTER; text = "预览效果"; background = GradientDrawable().apply { cornerRadius = 12 * d; setColor(initColor) } }
+            fun upd() { val c = Color.rgb(r, g, b); (pv.background as? GradientDrawable)?.setColor(c); pv.setTextColor(if ((r * 0.299 + g * 0.587 + b * 0.114) > 150) Color.BLACK else Color.WHITE) }
+            upd(); root.addView(pv)
+            listOf("红 (R)" to r, "绿 (G)" to g, "蓝 (B)" to b).forEachIndexed { i, (lb, v) ->
+                val tv = TextView(activity).apply { text = "$lb: $v"; setTextColor(onS); textSize = 13f; setPadding(0, (10 * d).toInt(), 0, (2 * d).toInt()) }
+                val sb = SeekBar(activity).apply { max = 255; progress = v; setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(s: SeekBar?, p: Int, u: Boolean) { if (i == 0) r = p else if (i == 1) g = p else b = p; tv.text = "$lb: $p"; upd() }; override fun onStartTrackingTouch(s: SeekBar?) {}; override fun onStopTrackingTouch(s: SeekBar?) {} }) }
+                root.addView(tv); root.addView(sb)
+            }
+            root.addView(TextView(activity).apply { text = "应用配色"; gravity = Gravity.CENTER; textSize = 15f; setTextColor(Color.WHITE); layoutParams = LinearLayout.LayoutParams(-1, (44 * d).toInt()).apply { topMargin = (16 * d).toInt() }; background = GradientDrawable().apply { cornerRadius = 22 * d; setColor(pri) }; setOnClickListener { prefs.edit().putInt(KEY_BG_MODE, 2).putInt(KEY_CUSTOM_COLOR, Color.rgb(r, g, b)).apply(); applyBackgroundColor(activity, true); dialog.dismiss() } })
+        }.show()
     }
 }

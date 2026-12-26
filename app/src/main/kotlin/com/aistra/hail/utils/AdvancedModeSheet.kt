@@ -30,8 +30,8 @@ object AdvancedModeSheet {
         val dp = activity.resources.displayMetrics.density
         fun Int.dp() = (this * dp + 0.5f).toInt()
 
-        val bgSurface = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorSurfaceContainerLow, Color.WHITE)
-        val bgCard = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorSurfaceContainer, 0xFFF2F3F5.toInt())
+        val bgSurface = com.aistra.hail.app.ThemeCustomizer.getSurfaceColor(activity)
+        val bgCard = com.aistra.hail.app.ThemeCustomizer.getElevatedSurfaceColor(activity)
         val bgSelected = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorSecondaryContainer, 0xFFDCE4F9.toInt())
         val onSurface = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
         val onSurfaceVar = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY)
