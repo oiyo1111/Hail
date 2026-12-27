@@ -394,6 +394,13 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         return card
     }
 
+    var onSearchCountChanged: ((Int) -> Unit)? = null
+    fun launchSingleSearchMatch(): Boolean {
+        val list = if (::pagerAdapter.isInitialized) pagerAdapter.currentList else return false
+        if (list.size == 1 && list[0].applicationInfo != null) { launchApp(list[0].packageName); return true }
+        return false
+    }
+
     fun updateBarTitle() {
         if (multiselect && selectedList.isEmpty()) {
             multiselect = false
