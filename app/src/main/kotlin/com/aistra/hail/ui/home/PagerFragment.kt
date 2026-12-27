@@ -276,28 +276,41 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         multiSelectBar?.let { return it }
         val ctx = requireContext()
         val dp = resources.displayMetrics.density
+        val iDp = { v: Int -> (v * d).toInt() }
         val card = com.google.android.material.card.MaterialCardView(ctx).apply {
             radius = 24f * dp
-            cardElevation = 4f * dp
-            setCardBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer))
-            strokeWidth = 0
+            cardElevation = 6f * dp
+            setCardBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerHigh))
+            strokeWidth = (0.5f * dp).toInt()
+            strokeColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant)
             visibility = View.GONE
         }
-        val row = android.widget.LinearLayout(ctx).apply {
-            orientation = android.widget.LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding((8 * dp).toInt(), (4 * dp).toInt(), (8 * dp).toInt(), (4 * dp).toInt())
+        val wrap = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(iDp(10), iDp(8), iDp(10), iDp(8))
         }
-        val padH = (7 * dp).toInt()
-        val txtColor = MaterialColors.getColor(card, com.google.android.material.R.attr.colorOnSecondaryContainer)
-        fun mkBtn(label: String, pad: Int = padH, onClick: () -> Unit) = com.google.android.material.button.MaterialButton(
-            ctx, null, androidx.appcompat.R.attr.borderlessButtonStyle
-        ).apply {
-            text = label; textSize = 13f; minWidth = 0; minimumWidth = 0; setPadding(pad, 0, pad, 0)
-            setTextColor(txtColor)
+        val onSurf = MaterialColors.getColor(card, com.google.android.material.R.attr.colorOnSurface)
+        val pri = MaterialColors.getColor(card, androidx.appcompat.R.attr.colorPrimary)
+        val errCol = MaterialColors.getColor(card, androidx.appcompat.R.attr.colorError)
+        val rip = androidx.core.graphics.ColorUtils.setAlphaComponent(onSurf, 24)
+
+        fun chip(label: String, textColor: Int, bgColor: Int, weight: Float, endDp: Int, padV: Int = 8, onClick: () -> Unit) = android.widget.TextView(ctx).apply {
+            text = label; textSize = 12.5f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(textColor)
+            gravity = android.view.Gravity.CENTER; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(iDp(6), iDp(padV), iDp(6), iDp(padV))
+            val bg = android.graphics.drawable.GradientDrawable().apply { setColor(bgColor); cornerRadius = 12f * dp }
+            background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(rip), bg, bg)
+            layoutParams = if (weight > 0f) android.widget.LinearLayout.LayoutParams(0, -2, weight).apply { marginEnd = iDp(endDp) }
+            else android.widget.LinearLayout.LayoutParams(-2, -2).apply { marginEnd = iDp(endDp) }
             setOnClickListener { onClick() }
         }
-        val btnSelectAll = mkBtn("全选") {
+
+        // 第一排：高频安全操作（全选/反选 | 冻结 | 仅解冻 | 分组 | ✕）
+        val r1 = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = iDp(6) }
+        }
+        val btnSelectAll = chip("全选", onSurf, androidx.core.graphics.ColorUtils.setAlphaComponent(onSurf, 14), 1f, 5) {
             val all = pagerAdapter.currentList
             if (selectedList.size >= all.size) {
                 val inv = all.filterNot { it in selectedList }
@@ -305,34 +318,75 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             } else {
                 selectedList.clear(); selectedList.addAll(all); notifyAllPagers(); updateBarTitle()
             }
-        }
-        val btnFreeze = mkBtn("冻结") {
+        }.apply { tag = "btn_select_all" }
+        r1.addView(btnSelectAll)
+        r1.addView(chip("冻结", pri, androidx.core.graphics.ColorUtils.setAlphaComponent(pri, 26), 1f, 5) {
             if (selectedList.isNotEmpty()) { setListFrozen(true, selectedList.toList(), false); deselect() }
-        }
-        val btnUnfreeze = mkBtn("解冻") {
+        })
+        r1.addView(chip("仅解冻", onSurf, androidx.core.graphics.ColorUtils.setAlphaComponent(onSurf, 14), 1.15f, 5) {
             if (selectedList.isNotEmpty()) { setListFrozen(false, selectedList.toList(), false); deselect() }
-        }
-        val btnTag = mkBtn("分组") {
+        })
+        r1.addView(chip("分组", onSurf, androidx.core.graphics.ColorUtils.setAlphaComponent(onSurf, 14), 1f, 5) {
             if (selectedList.isNotEmpty()) triStateTagDialog()
-        }
-        val btnMore = mkBtn("⋮", (9 * dp).toInt()) {
-            if (selectedList.isNotEmpty()) onMultiSelect()
-        }
-        val btnClose = mkBtn("✕", (9 * dp).toInt()) { deselect() }
+        })
+        r1.addView(chip("✕", onSurf, androidx.core.graphics.ColorUtils.setAlphaComponent(onSurf, 14), 0f, 0) { deselect() }.apply {
+            setPadding(iDp(11), iDp(8), iDp(11), iDp(8))
+        })
+        wrap.addView(r1)
 
-        row.addView(btnSelectAll)
-        row.addView(btnFreeze)
-        row.addView(btnUnfreeze)
-        row.addView(btnTag)
-        row.addView(btnMore)
-        row.addView(btnClose)
-        card.addView(row)
+        // 第二排：整理与移出纳管操作（自定义组内展示：移出本组 | 移出冰镇 | 解冻并移出；默认页展示：移出冰镇 | 解冻并移出）
+        val r2 = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2)
+        }
+        val tid = tag?.second ?: HailData.TAG_DEFAULT
+        val tagName = tag?.first ?: HailData.defaultTagName
+        val errBg = androidx.core.graphics.ColorUtils.setAlphaComponent(errCol, 22)
+        if (tid != HailData.TAG_DEFAULT) {
+            r2.addView(chip("移出「$tagName」", pri, androidx.core.graphics.ColorUtils.setAlphaComponent(pri, 22), 1.1f, 5, 7) {
+                if (selectedList.isNotEmpty()) {
+                    val cnt = selectedList.size
+                    selectedList.forEach { info ->
+                        if (info.tagIdList.remove(tid) && info.tagIdList.isEmpty()) info.tagIdList.add(HailData.TAG_DEFAULT)
+                    }
+                    HailData.saveApps(); deselect(); HUI.showToast("已将 $cnt 个应用移出「$tagName」")
+                }
+            })
+            r2.addView(chip("移出冰镇", errCol, errBg, 1f, 5, 7) {
+                if (selectedList.isNotEmpty()) {
+                    selectedList.forEach { removeCheckedApp(it.packageName, false) }; HailData.saveApps(); deselect()
+                }
+            })
+            r2.addView(chip("解冻并移出", errCol, errBg, 1.1f, 0, 7) {
+                if (selectedList.isNotEmpty()) {
+                    setListFrozen(false, selectedList.toList(), false)
+                    selectedList.forEach { if (!AppManager.isAppFrozen(it.packageName)) removeCheckedApp(it.packageName, false) }
+                    HailData.saveApps(); deselect()
+                }
+            })
+        } else {
+            r2.addView(chip("移出冰镇（保留状态）", errCol, errBg, 1f, 6, 7) {
+                if (selectedList.isNotEmpty()) {
+                    selectedList.forEach { removeCheckedApp(it.packageName, false) }; HailData.saveApps(); deselect()
+                }
+            })
+            r2.addView(chip("解冻并移出纳管", errCol, errBg, 1f, 0, 7) {
+                if (selectedList.isNotEmpty()) {
+                    setListFrozen(false, selectedList.toList(), false)
+                    selectedList.forEach { if (!AppManager.isAppFrozen(it.packageName)) removeCheckedApp(it.packageName, false) }
+                    HailData.saveApps(); deselect()
+                }
+            })
+        }
+        wrap.addView(r2)
+        card.addView(wrap)
+
         val lp = android.widget.FrameLayout.LayoutParams(
-            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
             android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
             android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
         ).apply {
-            setMargins((12 * dp).toInt(), 0, (12 * dp).toInt(), (20 * dp).toInt())
+            setMargins(iDp(14), 0, iDp(14), iDp(18))
         }
         (binding.root as? android.view.ViewGroup)?.addView(card, lp)
         multiSelectBar = card
@@ -348,9 +402,22 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             if (PagerAdapter.isMultiSelectMode != multiselect) { PagerAdapter.isMultiSelectMode = multiselect; notifyAllPagers() }
             val bar = ensureMultiSelectBar()
             val showBar = multiselect && selectedList.isNotEmpty()
-            activity.findViewById<View>(R.id.floating_dock)?.visibility = if (showBar) View.GONE else View.VISIBLE
-            bar.isVisible = showBar
-            activity.findViewById<android.view.View>(R.id.floating_dock)?.isVisible = !showBar
+            bar.findViewWithTag<android.widget.TextView>("btn_select_all")?.text =
+                if (pagerAdapter.currentList.isNotEmpty() && selectedList.size >= pagerAdapter.currentList.size) "反选" else "全选"
+            val dock = activity.findViewById<View>(R.id.floating_dock)
+            dock?.isVisible = !showBar
+            if (showBar && !bar.isVisible) {
+                val dy = 72f * resources.displayMetrics.density
+                bar.alpha = 0f
+                bar.translationY = dy
+                bar.isVisible = true
+                bar.animate().alpha(1f).translationY(0f).setDuration(220L)
+                    .setInterpolator(androidx.interpolator.view.animation.FastOutSlowInInterpolator()).start()
+            } else if (!showBar && bar.isVisible) {
+                val dy = 72f * resources.displayMetrics.density
+                bar.animate().alpha(0f).translationY(dy).setDuration(160L)
+                    .withEndAction { if (!multiselect || selectedList.isEmpty()) bar.isVisible = false }.start()
+            }
         }
     }
 
