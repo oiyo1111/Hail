@@ -26,6 +26,8 @@ object ThemeCustomizer {
     private const val KEY_WALLPAPER_DIM = "wallpaper_dim"
     private const val KEY_WALLPAPER_LIGHT = "wallpaper_light"
     private var cachedWallpaper: android.graphics.Bitmap? = null
+    private var activeActivityRef: java.lang.ref.WeakReference<Activity>? = null
+    fun currentActivity(): Activity? = activeActivityRef?.get()?.takeIf { !it.isFinishing && !it.isDestroyed }
     fun wallpaperFile(c: Context) = java.io.File(c.filesDir, "custom_wallpaper.jpg")
     fun isWallpaperActive(c: Context) = c.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).getInt(KEY_BG_MODE, 0) == 3 && wallpaperFile(c).exists()
     fun saveWallpaperFromUri(c: Context, uri: android.net.Uri): Boolean = runCatching {
@@ -201,13 +203,13 @@ object ThemeCustomizer {
             .setPrecondition { _, _ -> prefs.getBoolean(KEY_DYNAMIC, true) }.build()
         DynamicColors.applyToActivitiesIfAvailable(app, opts)
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-            override fun onActivityCreated(a: Activity, s: Bundle?) { applyBackgroundColor(a, false); a.window?.decorView?.post { applyBackgroundColor(a, false) } }
-            override fun onActivityStarted(a: Activity) {}
-            override fun onActivityResumed(a: Activity) { applyBackgroundColor(a, false); a.window?.decorView?.post { applyBackgroundColor(a, false) } }
-            override fun onActivityPaused(a: Activity) {}
+            override fun onActivityCreated(a: Activity, s: Bundle?) { activeActivityRef = java.lang.ref.WeakReference(a); applyBackgroundColor(a, false); a.window?.decorView?.post { applyBackgroundColor(a, false) } }
+            override fun onActivityStarted(a: Activity) { activeActivityRef = java.lang.ref.WeakReference(a) }
+            override fun onActivityResumed(a: Activity) { activeActivityRef = java.lang.ref.WeakReference(a); applyBackgroundColor(a, false); a.window?.decorView?.post { applyBackgroundColor(a, false) } }
+            override fun onActivityPaused(a: Activity) { if (activeActivityRef?.get() === a) activeActivityRef = null }
             override fun onActivityStopped(a: Activity) {}
             override fun onActivitySaveInstanceState(a: Activity, out: Bundle) {}
-            override fun onActivityDestroyed(a: Activity) {}
+            override fun onActivityDestroyed(a: Activity) { if (activeActivityRef?.get() === a) activeActivityRef = null }
         })
     }
 

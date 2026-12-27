@@ -761,9 +761,21 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
     private fun showDockSnackbar(msg: String, len: Int, actTxt: String, act: () -> Unit) {
         val anchor = multiSelectBar?.takeIf { it.visibility == View.VISIBLE } ?: activity.findViewById<View>(R.id.floating_dock)?.takeIf { it.visibility == View.VISIBLE }
+        val d = resources.displayMetrics.density
+        val bgCol = com.aistra.hail.app.ThemeCustomizer.getDockFrostedColor(activity)
+        val isDark = androidx.core.graphics.ColorUtils.calculateLuminance(androidx.core.graphics.ColorUtils.setAlphaComponent(bgCol, 255)) < 0.48
+        val txtCol = if (isDark) android.graphics.Color.parseColor("#F4F7FA") else android.graphics.Color.parseColor("#1A1D21")
+        val priCol = com.google.android.material.color.MaterialColors.getColor(activity, androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN)
         Snackbar.make(binding.root, msg, len).apply {
             anchor?.let { anchorView = it }
-            view.translationY = -14f * resources.displayMetrics.density
+            view.translationY = -14f * d
+            view.background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 22f * d
+                setColor(bgCol)
+                setStroke((1 * d).toInt().coerceAtLeast(1), androidx.core.graphics.ColorUtils.setAlphaComponent(if (isDark) android.graphics.Color.WHITE else android.graphics.Color.BLACK, 64))
+            }
+            setTextColor(txtCol)
+            setActionTextColor(priCol)
             setAction(actTxt) { act() }
         }.show()
     }
