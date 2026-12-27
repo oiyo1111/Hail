@@ -75,6 +75,8 @@ object AppManager {
                 HPackages.setAppDisabled(packageName, frozen)
 
             else -> false
+        }.also { ok ->
+            if (ok) AppRepository.updateFrozenState(packageName, frozen)
         }
 
     fun uninstallApp(packageName: String): Boolean = with(HailData.workingMode) {

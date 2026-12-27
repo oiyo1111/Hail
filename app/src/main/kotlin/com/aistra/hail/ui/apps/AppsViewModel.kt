@@ -57,8 +57,15 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
      * */
     fun updateAppList() {
         viewModelScope.launch {
-            postRefreshState(true)
-            apps.postValue(HPackages.getInstalledApplications())
+            val cached = com.aistra.hail.app.AppRepository.cachedEntries
+            if (cached.isNotEmpty()) {
+                apps.postValue(cached.map { it.info })
+            } else {
+                postRefreshState(true)
+            }
+            val fresh = com.aistra.hail.app.AppRepository.refreshNow()
+            apps.postValue(fresh.map { it.info })
+            postRefreshState(false)
         }
     }
 
@@ -88,19 +95,23 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         query: String?
     ): List<ApplicationInfo> {
         val pm = getApplication<HailApp>().packageManager
+        val metaSnapshot = com.aistra.hail.app.AppRepository.metaMap
         return withContext(Dispatchers.Default) {
             return@withContext appList.filter {
+                val meta = metaSnapshot[it.packageName]
+                val frozen = meta?.frozen ?: it.isAppFrozen
+                val labelStr = meta?.label?.toString() ?: it.loadLabel(pm).toString()
                 ((HailData.filterUserApps && !it.isSystemApp)
                         || (HailData.filterSystemApps && it.isSystemApp))
 
-                        && ((HailData.filterFrozenApps && it.isAppFrozen)
-                        || (HailData.filterUnfrozenApps && !it.isAppFrozen))
+                        && ((HailData.filterFrozenApps && frozen)
+                        || (HailData.filterUnfrozenApps && !frozen))
                         // Search apps
                         && ((HailData.nineKeySearch
-                        && (NineKeySearch.search(query, it.packageName, it.loadLabel(pm).toString())))
+                        && (NineKeySearch.search(query, it.packageName, labelStr)))
                         || FuzzySearch.search(it.packageName, query)
-                        || FuzzySearch.search(it.loadLabel(pm).toString(), query)
-                        || PinyinSearch.searchPinyinAll(it.loadLabel(pm).toString(), query))
+                        || FuzzySearch.search(labelStr, query)
+                        || PinyinSearch.searchPinyinAll(labelStr, query))
             }.run {
                 when (HailData.sortBy) {
                     HailData.SORT_INSTALL -> sortedBy {

@@ -117,6 +117,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
             }
         }
         model.displayApps.observe(viewLifecycleOwner) {
+            appsAdapter.preloadedMeta = com.aistra.hail.app.AppRepository.metaMap
             appsAdapter.submitList(it)
             activity.supportActionBar?.title = "${getString(R.string.title_apps)} (${HailData.checkedList.size})"
         }

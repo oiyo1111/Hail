@@ -22,6 +22,7 @@ class HailApp : Application() {
         super.onCreate()
         app = this
         FrecencyManager.init(this)
+        com.aistra.hail.app.AppRepository.warmUpAsync()
         ThemeCustomizer.applyToApplication(this)
         // DirtyDataUpdater.update(app)
         if (!HTarget.S) setAppTheme(HailData.appTheme)

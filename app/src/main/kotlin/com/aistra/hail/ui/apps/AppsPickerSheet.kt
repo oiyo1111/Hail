@@ -1,6 +1,5 @@
 package com.aistra.hail.ui.apps
 
-import android.content.pm.ApplicationInfo
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -18,28 +17,17 @@ import androidx.navigation.fragment.NavHostFragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.aistra.hail.R
-import com.aistra.hail.app.AppManager
 import com.aistra.hail.app.HailData
 import com.aistra.hail.ui.home.HomeFragment
 import com.aistra.hail.ui.home.PagerFragment
 import com.aistra.hail.ui.main.MainActivity
 import com.aistra.hail.utils.ActionSheet
-import com.aistra.hail.utils.HPackages
-import com.aistra.hail.utils.NameComparator
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.color.MaterialColors
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 object AppsPickerSheet {
-    private data class Entry(val info: ApplicationInfo, val label: String, val lLow: String, val pLow: String, val isSys: Boolean, val frozen: Boolean, val uninst: Boolean)
-    @Volatile private var cache: List<Entry> = emptyList()
-    private fun loadEntries(a: MainActivity) = HPackages.getInstalledApplications().asSequence().filter { it.packageName != a.packageName }.map { i ->
-        val l = i.loadLabel(a.packageManager).toString()
-        Entry(i, l, l.lowercase(), i.packageName.lowercase(), (i.flags and ApplicationInfo.FLAG_SYSTEM) != 0, AppManager.isAppFrozen(i.packageName), (i.flags and ApplicationInfo.FLAG_INSTALLED) != ApplicationInfo.FLAG_INSTALLED)
-    }.sortedWith { x, y -> NameComparator.compare(x.label, y.label) }.toList()
     fun show(activity: MainActivity) {
         val dialog = BottomSheetDialog(activity)
         val dp = activity.resources.displayMetrics.density
@@ -55,8 +43,8 @@ object AppsPickerSheet {
         var showSystem = false
         var statusFilter = 0 // 0=全部状态, 1=已冻结, 2=未冻结
         var queryText = ""
-        var entries = cache
-        val adapter = AppsAdapter().apply { alwaysShowSnowflake = true; preloadedMeta = entries.associate { it.info.packageName to AppsAdapter.AppMeta(it.label, it.frozen, it.uninst) } }
+        var entries = com.aistra.hail.app.AppRepository.cachedEntries
+        val adapter = AppsAdapter().apply { alwaysShowSnowflake = true; preloadedMeta = com.aistra.hail.app.AppRepository.metaMap }
 
         val outline = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
         val root = LinearLayout(activity).apply {
@@ -146,10 +134,10 @@ object AppsPickerSheet {
             statusBtn.text = when (statusFilter) { 1 -> "已冻结 ▾"; 2 -> "未冻结 ▾"; else -> "全部状态 ▾" }
             val q = queryText.trim().lowercase()
             val filtered = entries.filter {
-                (showSystem == it.isSys) &&
+                (showSystem == it.isSystem) &&
                 (statusFilter != 1 || it.frozen) &&
                 (statusFilter != 2 || !it.frozen) &&
-                (q.isEmpty() || it.pLow.contains(q) || it.lLow.contains(q))
+                (q.isEmpty() || it.pkgLow.contains(q) || it.labelLow.contains(q))
             }.map { it.info }
             titleView.text = if (entries.isEmpty()) "应用" else "应用 (${filtered.size})"
             adapter.submitList(filtered)
@@ -215,10 +203,12 @@ object AppsPickerSheet {
         if (entries.isNotEmpty()) refreshFilterUI()
         dialog.show()
         activity.lifecycleScope.launch {
-            val fresh = withContext(Dispatchers.IO) { loadEntries(activity) }
-            cache = fresh; entries = fresh
-            adapter.preloadedMeta = fresh.associate { it.info.packageName to AppsAdapter.AppMeta(it.label, it.frozen, it.uninst) }
-            refreshFilterUI()
+            val fresh = com.aistra.hail.app.AppRepository.refreshNow()
+            if (fresh != entries) {
+                entries = fresh
+                adapter.preloadedMeta = com.aistra.hail.app.AppRepository.metaMap
+                refreshFilterUI()
+            }
         }
     }
 }
