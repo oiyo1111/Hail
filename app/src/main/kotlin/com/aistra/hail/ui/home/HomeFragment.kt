@@ -276,6 +276,26 @@ class HomeFragment : MainFragment() {
             .show()
     }
 
+    fun syncTabsAndPager(selectTagId: Int? = null) {
+        if (_binding == null) return
+        HailData.ensureBuiltInTags()
+        val prevId = selectTagId ?: tags.getOrNull(binding.tabs.selectedTabPosition)?.second
+        binding.tabs.isVisible = tags.isNotEmpty()
+        binding.tabs.tabMode = if (tags.size in 2..3) com.google.android.material.tabs.TabLayout.MODE_FIXED else com.google.android.material.tabs.TabLayout.MODE_SCROLLABLE
+        binding.pager.adapter?.notifyDataSetChanged()
+        binding.tabs.post {
+            if (_binding == null) return@post
+            for (i in 0 until binding.tabs.tabCount) binding.tabs.getTabAt(i)?.text = tags.getOrNull(i)?.first
+            val idx = prevId?.let { id -> tags.indexOfFirst { it.second == id } }?.takeIf { it >= 0 } ?: 0
+            if (binding.tabs.selectedTabPosition != idx) binding.tabs.getTabAt(idx)?.select()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        syncTabsAndPager()
+    }
+
     private fun showRenameDefaultTagDialog(idx: Int) {
         val b = DialogInputBinding.inflate(layoutInflater)
         b.inputLayout.setHint(R.string.tag); b.editText.setText(HailData.defaultTagName)
@@ -295,13 +315,12 @@ class HomeFragment : MainFragment() {
             .setView(dialogBinding.root)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val tagName = dialogBinding.editText.text.toString().trim()
-                val tagId = tagName.hashCode()
-                if (tagName.isNotEmpty() && tags.none { it.first == tagName || it.second == tagId }) {
+                val tagId = HailData.nextCustomTagId()
+                if (tagName.isNotEmpty() && tags.none { it.first == tagName }) {
                     tags.add(tagName to tagId)
                     binding.pager.adapter?.notifyItemInserted(tags.size - 1)
-                    if (binding.tabs.tabCount > 1) binding.tabs.isVisible = true
                     HailData.saveTags()
-                    binding.tabs.getTabAt(tags.size - 1)?.select()
+                    syncTabsAndPager(tagId)
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)

@@ -185,11 +185,55 @@ object MoreControlSheet {
         })
         controlGroup.addView(actionRow)
 
-        val lockRow = LinearLayout(activity).apply {
+        fun gridCell(label: String, iconRes: Int, endDp: Int, onClick: () -> Unit): LinearLayout = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(14.dp(), 13.dp(), 14.dp(), 13.dp())
+            background = GradientDrawable().apply { setColor(bgSurface); cornerRadius = 14.dp().toFloat() }
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = endDp.dp() }
+            addView(ImageView(activity).apply { setImageResource(iconRes); imageTintList = ColorStateList.valueOf(onSurface); layoutParams = LinearLayout.LayoutParams(19.dp(), 19.dp()).apply { marginEnd = 10.dp() } })
+            addView(TextView(activity).apply { text = label; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface) })
+            setOnClickListener { dialog.dismiss(); onClick() }
+        }
+        val r1 = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8.dp() } }
+        r1.addView(gridCell("分组整理", R.drawable.ic_dock_organize, 8) { OrganizeSheet.show(activity) })
+        r1.addView(gridCell("批量管理", R.drawable.ic_dock_grid, 0) { activePager()?.toggleMultiSelectFromDock() })
+        controlGroup.addView(r1)
+        val r2 = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
+        r2.addView(gridCell("快捷方式", R.drawable.ic_dock_check, 8) { OrganizeSheet.showShortcutsSheet(activity) })
+        r2.addView(gridCell("备份恢复", R.drawable.ic_dock_export, 0) { ActionSheet.showList(activity, "数据备份与恢复", listOf("导出配置与分组至下载目录" to { BackupManager.exportToDownloads(activity).fold(onSuccess = { path -> HUI.showToast("已导出至 $path") }, onFailure = { err -> HUI.showToast("导出失败: ${err.message}") }) }, "从下载目录导入恢复" to { BackupManager.restoreFromDownloads(activity).fold(onSuccess = { c -> HUI.showToast("已恢复 $c 个应用及分组"); activeHome()?.syncTabsAndPager() }, onFailure = { err -> HUI.showToast("导入失败: ${err.message}") }) })) })
+        controlGroup.addView(r2)
+        root.addView(controlGroup)
+
+        val viewGroup = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; background = cardBg(18); setPadding(14.dp(), 12.dp(), 14.dp(), 12.dp()); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14.dp() } }
+        val isLowCollapsed = activePager()?.collapseLowFreq == true
+        val lowRow = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(12.dp(), 11.dp(), 12.dp(), 11.dp())
             background = GradientDrawable().apply { setColor(bgSurface); cornerRadius = 14.dp().toFloat() }
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10.dp() }
+            setOnClickListener { dialog.dismiss(); val c = activePager()?.toggleLowFreq() ?: false; HUI.showToast(if (c) "已折叠低频应用" else "已展开全部应用") }
         }
+        lowRow.addView(TextView(activity).apply { text = "显隐低频应用"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+        lowRow.addView(TextView(activity).apply { text = if (isLowCollapsed) "已折叠 ›" else "显示中 ›"; textSize = 13f; setTextColor(if (isLowCollapsed) primary else onSurfaceVar) })
+        viewGroup.addView(lowRow)
+        val staleApps = HailData.checkedList.filter { !it.whitelisted && com.aistra.hail.app.FrecencyManager.getDaysSinceLastLaunch(it.packageName) >= 30 }
+        if (staleApps.isNotEmpty()) {
+            val staleRow = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(12.dp(), 11.dp(), 12.dp(), 11.dp())
+                background = GradientDrawable().apply { setColor(bgSurface); cornerRadius = 14.dp().toFloat() }; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 10.dp() }
+                setOnClickListener {
+                    dialog.dismiss()
+                    ActionSheet.showList(activity, "久未使用清理 (${staleApps.size} 个)", staleApps.map { info ->
+                        val days = com.aistra.hail.app.FrecencyManager.getDaysSinceLastLaunch(info.packageName)
+                        "${info.name} (${if (days >= 999) "从未记录" else "${days}天未用"}) · 移出纳管" to { HailData.removeCheckedApp(info.packageName); activePager()?.updateCurrentList(); HUI.showToast("已将 ${info.name} 移出冰镇列表") }
+                    })
+                }
+            }
+            staleRow.addView(TextView(activity).apply { text = "久未使用清理"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+            staleRow.addView(TextView(activity).apply { text = "${staleApps.size} 个久未启用 ›"; textSize = 13f; setTextColor(primary) })
+            viewGroup.addView(staleRow)
+        }
+        root.addView(viewGroup)
+
+        val policyGroup = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; background = cardBg(18); setPadding(14.dp(), 12.dp(), 14.dp(), 12.dp()); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8.dp() } }
+        val lockRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(12.dp(), 11.dp(), 12.dp(), 11.dp()); background = GradientDrawable().apply { setColor(bgSurface); cornerRadius = 14.dp().toFloat() }; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10.dp() } }
         val lockTxt = TextView(activity).apply { text = if (HailData.autoFreezeAfterLock) "已开启 ›" else "已关闭 ›"; textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(if (HailData.autoFreezeAfterLock) primary else onSurfaceVar) }
         lockRow.addView(TextView(activity).apply { text = "锁屏后自动冻结"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
         lockRow.addView(lockTxt)
@@ -200,13 +244,11 @@ object MoreControlSheet {
             lockTxt.text = if (next) "已开启 ›" else "已关闭 ›"; lockTxt.setTextColor(if (next) primary else onSurfaceVar)
             HUI.showToast(if (next) "已开启锁屏自动冻结" else "已关闭锁屏自动冻结")
         }
-        controlGroup.addView(lockRow)
+        policyGroup.addView(lockRow)
         val snapPkgs = HailData.getFocusSnapshotPkgs()
         val isFocusing = snapPkgs.isNotEmpty()
         val focusRow = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(12.dp(), 11.dp(), 12.dp(), 11.dp())
-            background = GradientDrawable().apply { setColor(bgSurface); cornerRadius = 14.dp().toFloat() }
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10.dp() }
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(12.dp(), 11.dp(), 12.dp(), 11.dp()); background = GradientDrawable().apply { setColor(bgSurface); cornerRadius = 14.dp().toFloat() }
             setOnClickListener {
                 dialog.dismiss()
                 if (isFocusing) {
@@ -228,61 +270,8 @@ object MoreControlSheet {
         focusInfo.addView(TextView(activity).apply { text = if (isFocusing) "点击仅解冻开启专注前正在运行的软件" else "冻结全部运行中软件，稍后一键原地恢复"; textSize = 11.5f; setTextColor(onSurfaceVar); setPadding(0, 2.dp(), 0, 0) })
         focusRow.addView(focusInfo)
         focusRow.addView(TextView(activity).apply { text = if (isFocusing) "恢复 ›" else "开启 ›"; textSize = 13f; setTextColor(primary) })
-        controlGroup.addView(focusRow)
-
-        val isLowCollapsed = activePager()?.collapseLowFreq == true
-        val lowRow = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(12.dp(), 11.dp(), 12.dp(), 11.dp())
-            background = GradientDrawable().apply { setColor(bgSurface); cornerRadius = 14.dp().toFloat() }
-            setOnClickListener {
-                dialog.dismiss()
-                val collapsed = activePager()?.toggleLowFreq() ?: false
-                HUI.showToast(if (collapsed) "已折叠低频应用" else "已展开全部应用")
-            }
-        }
-        lowRow.addView(TextView(activity).apply { text = "显隐低频应用"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
-        lowRow.addView(TextView(activity).apply { text = if (isLowCollapsed) "已折叠 ›" else "显示中 ›"; textSize = 13f; setTextColor(if (isLowCollapsed) primary else onSurfaceVar) })
-        controlGroup.addView(lowRow)
-        val staleApps = HailData.checkedList.filter { !it.whitelisted && com.aistra.hail.app.FrecencyManager.getDaysSinceLastLaunch(it.packageName) >= 30 }
-        if (staleApps.isNotEmpty()) {
-            val staleRow = LinearLayout(activity).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(12.dp(), 11.dp(), 12.dp(), 11.dp())
-                background = GradientDrawable().apply { setColor(bgSurface); cornerRadius = 14.dp().toFloat() }
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 10.dp() }
-                setOnClickListener {
-                    dialog.dismiss()
-                    val items = staleApps.map { info ->
-                        val days = com.aistra.hail.app.FrecencyManager.getDaysSinceLastLaunch(info.packageName)
-                        val tag = if (days >= 999) "从未记录" else "${days}天未用"
-                        "${info.name} ($tag) · 移出纳管" to {
-                            HailData.removeCheckedApp(info.packageName)
-                            activePager()?.updateCurrentList()
-                            HUI.showToast("已将 ${info.name} 移出冰镇列表")
-                        }
-                    }
-                    ActionSheet.showList(activity, "久未使用清理 (${staleApps.size} 个)", items)
-                }
-            }
-            staleRow.addView(TextView(activity).apply { text = "久未使用清理"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
-            staleRow.addView(TextView(activity).apply { text = "${staleApps.size} 个久未启用 ›"; textSize = 13f; setTextColor(primary) })
-            controlGroup.addView(staleRow)
-        }
-        root.addView(controlGroup)
-        fun gridCell(label: String, iconRes: Int, endDp: Int, onClick: () -> Unit): LinearLayout = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(14.dp(), 14.dp(), 14.dp(), 14.dp())
-            background = cardBg(16); layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = endDp.dp() }
-            addView(ImageView(activity).apply { setImageResource(iconRes); imageTintList = ColorStateList.valueOf(onSurface); layoutParams = LinearLayout.LayoutParams(20.dp(), 20.dp()).apply { marginEnd = 10.dp() } })
-            addView(TextView(activity).apply { text = label; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface) })
-            setOnClickListener { dialog.dismiss(); onClick() }
-        }
-        val r1 = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10.dp() } }
-        r1.addView(gridCell("分组整理", R.drawable.ic_dock_organize, 8) { OrganizeSheet.show(activity) })
-        r1.addView(gridCell("快捷方式", R.drawable.ic_dock_check, 0) { OrganizeSheet.showShortcutsSheet(activity) })
-        root.addView(r1)
-        val r2 = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8.dp() } }
-        r2.addView(gridCell("添加应用", R.drawable.ic_dock_grid, 8) { com.aistra.hail.ui.apps.AppsPickerSheet.show(activity) })
-        r2.addView(gridCell("备份恢复", R.drawable.ic_dock_export, 0) { ActionSheet.showList(activity, "数据备份与恢复", listOf("导出配置与分组至下载目录" to { BackupManager.exportToDownloads(activity).fold(onSuccess = { path -> HUI.showToast("已导出至 $path") }, onFailure = { e -> HUI.showToast("导出失败: ${e.message}") }) }, "从下载目录导入恢复" to { BackupManager.restoreFromDownloads(activity).fold(onSuccess = { c -> HUI.showToast("已恢复 $c 个应用及分组") }, onFailure = { e -> HUI.showToast("导入失败: ${e.message}") }) })) })
-        root.addView(r2)
+        policyGroup.addView(focusRow)
+        root.addView(policyGroup)
 
         dialog.setContentView(root)
         dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED

@@ -608,7 +608,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
 
     private fun setListFrozen(
-        frozen: Boolean, list: List<AppInfo> = HailData.checkedList, updateList: Boolean = true
+        frozen: Boolean, list: List<AppInfo> = HailData.checkedList, updateList: Boolean = true, showToast: Boolean = true
     ) {
         if (HailData.workingMode == HailData.MODE_DEFAULT) {
             MaterialAlertDialogBuilder(activity).setMessage(R.string.msg_guide)
@@ -628,9 +628,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             null -> HUI.showToast(R.string.permission_denied)
             else -> {
                 if (updateList) updateCurrentList()
-                HUI.showToast(
-                    if (frozen) R.string.msg_freeze else R.string.msg_unfreeze, result
-                )
+                if (showToast) HUI.showToast(if (frozen) R.string.msg_freeze else R.string.msg_unfreeze, result)
             }
         }
     }
@@ -644,8 +642,8 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         list ?: binding.editText.setText(tag?.first ?: "")
         MaterialAlertDialogBuilder(activity).setTitle(if (list != null) R.string.action_tag_add else R.string.action_tag_set)
             .setView(binding.root).setPositiveButton(android.R.string.ok) { _, _ ->
-                val tagName = binding.editText.text.toString()
-                val tagId = tagName.hashCode()
+                val tagName = binding.editText.text.toString().trim()
+                val tagId = HailData.nextCustomTagId()
                 if (tagName.isBlank() || HailData.tags.any { it.first == tagName }) return@setPositiveButton
                 if (list != null) { // Add tag
                     HailData.tags.add(tagName to tagId)
@@ -797,7 +795,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         if (!longPress) {
             val targets = HailData.checkedList.filter { !it.whitelisted && !AppManager.isAppFrozen(it.packageName) }
             if (targets.isEmpty()) { HUI.showToast(getString(R.string.msg_freeze, "0")); return }
-            setListFrozen(true, targets)
+            setListFrozen(true, targets, showToast = false)
             val frozenNow = targets.filter { AppManager.isAppFrozen(it.packageName) }
             if (frozenNow.isNotEmpty() && _binding != null) {
                 showDockSnackbar(getString(R.string.msg_freeze, frozenNow.size.toString()), Snackbar.LENGTH_LONG, getString(R.string.action_undo)) { setListFrozen(false, frozenNow) }

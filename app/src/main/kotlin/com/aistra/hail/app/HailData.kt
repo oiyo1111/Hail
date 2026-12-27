@@ -224,6 +224,13 @@ object HailData {
     val builtInTagNames: Map<Int, String>
         get() = mapOf(TAG_DEFAULT to defaultTagName)
 
+    fun nextCustomTagId(): Int {
+        val used = tags.map { it.second }.toSet() + getHiddenTagEntries().map { it.second }.toSet()
+        var c = (System.currentTimeMillis() and 0x7FFFFFFFL).toInt().coerceAtLeast(100)
+        while (c in used || c <= 0) c++
+        return c
+    }
+
     fun ensureBuiltInTags() {
         if (sp.getString("default_tag_name", null) == "冷宫") {
             sp.edit { remove("default_tag_name") }
@@ -247,6 +254,7 @@ object HailData {
                 changed = true
             }
         }
+        if (tags.isEmpty()) { tags.add(defaultTagName to TAG_DEFAULT); changed = true }
         if (changed) saveTags()
     }
 
