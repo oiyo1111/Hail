@@ -28,7 +28,8 @@ import com.google.android.material.color.MaterialColors
 import kotlinx.coroutines.launch
 
 object AppsPickerSheet {
-    fun show(activity: MainActivity) {
+    fun show(activity: MainActivity, targetTagId: Int = HailData.TAG_DEFAULT) {
+        val targetTagName = if (targetTagId != HailData.TAG_DEFAULT) HailData.tags.find { it.second == targetTagId }?.first else null
         val dialog = BottomSheetDialog(activity)
         val dp = activity.resources.displayMetrics.density
         fun Int.dp() = (this * dp + 0.5f).toInt()
@@ -139,7 +140,8 @@ object AppsPickerSheet {
                 (statusFilter != 2 || !it.frozen) &&
                 (q.isEmpty() || it.pkgLow.contains(q) || it.labelLow.contains(q))
             }.map { it.info }
-            titleView.text = if (entries.isEmpty()) "应用" else "应用 (${filtered.size})"
+            val prefix = if (targetTagName != null) "添加到「$targetTagName」" else "应用"
+            titleView.text = if (entries.isEmpty()) prefix else "$prefix (${filtered.size})"
             adapter.submitList(filtered)
         }
 
@@ -182,7 +184,7 @@ object AppsPickerSheet {
         }
         adapter.onItemCheckedChangeListener = object : AppsAdapter.OnItemCheckedChangeListener {
             override fun onItemCheckedChange(buttonView: CompoundButton, isChecked: Boolean, packageName: String) {
-                if (isChecked) HailData.addCheckedApp(packageName) else HailData.removeCheckedApp(packageName, false)
+                if (isChecked) HailData.addCheckedApp(packageName, targetTagId) else HailData.removeCheckedApp(packageName, false)
             }
         }
         root.addView(rv)
@@ -190,7 +192,7 @@ object AppsPickerSheet {
         dialog.setOnDismissListener {
             val navHost = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
             val homeFrag = navHost?.childFragmentManager?.fragments?.firstOrNull { it is HomeFragment } as? HomeFragment
-            (homeFrag?.childFragmentManager?.fragments?.firstOrNull { it.isVisible } as? PagerFragment)?.updateCurrentList()
+            homeFrag?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>()?.forEach { it.updateCurrentList() }
         }
 
         dialog.setContentView(root)

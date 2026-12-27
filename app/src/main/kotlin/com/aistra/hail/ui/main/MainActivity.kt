@@ -115,7 +115,9 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
 
         dockApps.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            com.aistra.hail.ui.apps.AppsPickerSheet.show(this@MainActivity)
+            val curIdx = homeFrag()?.binding?.tabs?.selectedTabPosition ?: 0
+            val curTid = HailData.tags.getOrNull(curIdx)?.second ?: HailData.TAG_DEFAULT
+            com.aistra.hail.ui.apps.AppsPickerSheet.show(this@MainActivity, curTid)
         }
         dockApps.setOnLongClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
