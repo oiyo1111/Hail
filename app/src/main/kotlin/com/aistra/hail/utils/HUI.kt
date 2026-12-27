@@ -130,15 +130,16 @@ object HUI {
         val dockView = activity.findViewById<View>(R.id.floating_dock)?.takeIf {
             it.visibility == View.VISIBLE && it.alpha > 0.1f && it.height > 0
         }
+        val minAboveDock = sysBottom + dp(96f)
         val bottomOffset = if (dockView != null) {
             val loc = IntArray(2)
             dockView.getLocationInWindow(loc)
             val dockTop = loc[1]
             val decorHeight = decor.height
             if (dockTop in 1 until decorHeight) {
-                (decorHeight - dockTop) + dp(14f)
+                ((decorHeight - dockTop) + dp(14f)).coerceAtLeast(minAboveDock)
             } else {
-                sysBottom + dp(96f)
+                minAboveDock
             }
         } else {
             sysBottom + dp(28f)
