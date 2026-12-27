@@ -276,7 +276,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         multiSelectBar?.let { return it }
         val ctx = requireContext()
         val dp = resources.displayMetrics.density
-        val iDp = { v: Int -> (v * d).toInt() }
+        val iDp = { v: Int -> (v * dp).toInt() }
         val card = com.google.android.material.card.MaterialCardView(ctx).apply {
             radius = 24f * dp
             cardElevation = 6f * dp
