@@ -266,7 +266,8 @@ class HomeFragment : MainFragment() {
                     tags.removeAt(realIdx)
                     HailData.saveApps()
                     HailData.saveTags()
-                    syncTabs()
+                    binding.tabs.isVisible = tags.isNotEmpty()
+                    binding.tabs.tabMode = if (tags.size in 2..3) com.google.android.material.tabs.TabLayout.MODE_FIXED else com.google.android.material.tabs.TabLayout.MODE_SCROLLABLE
                     binding.pager.adapter?.notifyDataSetChanged()
                     binding.tabs.getTabAt(0)?.select()
                 }
