@@ -93,11 +93,7 @@ object HUI {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14f), dp(10f), dp(18f), dp(10f))
             elevation = 8f * d
-            background = GradientDrawable().apply {
-                cornerRadius = 22f * d
-                setColor(bgColor)
-                setStroke(dp(1f).coerceAtLeast(1), strokeColor)
-            }
+            background = com.aistra.hail.app.DesignTokens.frostedCapsuleDrawable(activity)
         }
 
         val iconBg = FrameLayout(activity).apply {

@@ -122,76 +122,21 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
             homeFrag()?.showQuickTabSwitcher()
             true
         }
-        var searchCapsule: View? = null
-        val searchBackCb = object : androidx.activity.OnBackPressedCallback(false) {
-            override fun handleOnBackPressed() {
-                isSearchActive = false
-                searchCapsule?.let { cap -> (cap.tag as? android.widget.EditText)?.let { ed -> ed.setText(""); PagerFragment.globalSearchQuery = ""; PagerFragment.filterUnfrozenOnly = false; pagerFrag()?.updateCurrentList(); (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.hideSoftInputFromWindow(ed.windowToken, 0) }; cap.animate().alpha(0f).scaleX(0.95f).scaleY(0.95f).setDuration(140L).withEndAction { cap.visibility = View.GONE; if (navController.currentDestination?.id == R.id.nav_home) { setDockScrollHidden(false); floatingDock.visibility = View.VISIBLE; listOf(dockApps, dockSearch, dockFreeze, dockSelect, dockMore).forEach { it.isEnabled = true } } }.start() }
-                isEnabled = false
-            }
-        }
-        dismissSearchAction = { if (searchBackCb.isEnabled) searchBackCb.handleOnBackPressed() }
-        onBackPressedDispatcher.addCallback(this@MainActivity, searchBackCb)
+        val searchController = DockSearchController(
+            activity = this@MainActivity,
+            floatingDock = floatingDock,
+            dockButtons = listOf(dockApps, dockSearch, dockFreeze, dockSelect, dockMore),
+            isOnHomePage = { navController.currentDestination?.id == R.id.nav_home },
+            onSearchStateChanged = { active ->
+                isSearchActive = active
+                if (!active && navController.currentDestination?.id == R.id.nav_home) setDockScrollHidden(false)
+            },
+            pagerProvider = { pagerFrag() }
+        )
+        dismissSearchAction = { searchController.dismiss() }
         dockSearch.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            val parent = floatingDock.parent as? androidx.constraintlayout.widget.ConstraintLayout ?: return@setOnClickListener
-            val dp = resources.displayMetrics.density
-            val primaryC = com.google.android.material.color.MaterialColors.getColor(this@MainActivity, androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN)
-            val onSurfC = com.google.android.material.color.MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.WHITE)
-            val cap = searchCapsule ?: com.google.android.material.card.MaterialCardView(this@MainActivity).apply {
-                id = View.generateViewId(); radius = 24f * dp; cardElevation = 2f * dp; strokeWidth = (1 * dp).toInt().coerceAtLeast(1); strokeColor = androidx.core.graphics.ColorUtils.setAlphaComponent(onSurfC, 36)
-                val box = android.widget.LinearLayout(context).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding((10 * dp).toInt(), (8 * dp).toInt(), (10 * dp).toInt(), (6 * dp).toInt()) }
-                val chips = android.widget.LinearLayout(context).apply { orientation = android.widget.LinearLayout.HORIZONTAL; setPadding((6 * dp).toInt(), 0, (6 * dp).toInt(), (4 * dp).toInt()) }
-                val input = android.widget.EditText(context).apply {
-                    hint = getString(R.string.action_search); background = null; isSingleLine = true; textSize = 15f; setTextColor(onSurfC); setHintTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(onSurfC, 140))
-                    layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins((6 * dp).toInt(), 0, (6 * dp).toInt(), 0) }
-                    addTextChangedListener(object : android.text.TextWatcher { override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}; override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) { PagerFragment.globalSearchQuery = s?.toString().orEmpty(); pagerFrag()?.updateCurrentList() }; override fun afterTextChanged(s: android.text.Editable?) {} })
-                }
-                fun chip(txt: String, get: () -> Boolean, set: (Boolean) -> Unit) = android.widget.TextView(context).apply {
-                    textSize = 12f; setPadding((12 * dp).toInt(), (4 * dp).toInt(), (12 * dp).toInt(), (4 * dp).toInt()); layoutParams = android.widget.LinearLayout.LayoutParams(-2, -2).apply { marginEnd = (8 * dp).toInt() }
-                    fun draw() { val on = get(); text = if (on) "✓ $txt" else txt; setTextColor(if (on) primaryC else androidx.core.graphics.ColorUtils.setAlphaComponent(onSurfC, 180)); background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 14f * dp; setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(if (on) primaryC else onSurfC, if (on) 36 else 18)); setStroke((1 * dp).toInt(), if (on) primaryC else android.graphics.Color.TRANSPARENT) } }
-                    draw(); setOnClickListener { set(!get()); draw(); pagerFrag()?.updateCurrentList() }
-                }
-                chips.addView(chip(getString(R.string.fuzzy_search), { HailData.fuzzySearch }) { HailData.sp.edit().putBoolean(HailData.FUZZY_SEARCH, it).apply() })
-                chips.addView(chip(getString(R.string.nine_key), { HailData.nineKeySearch }) { HailData.sp.edit().putBoolean(HailData.NINE_KEY_SEARCH, it).apply(); input.inputType = if (it) android.text.InputType.TYPE_CLASS_NUMBER else android.text.InputType.TYPE_CLASS_TEXT; input.setSelection(input.text?.length ?: 0) })
-                chips.addView(chip("仅看运行中", { PagerFragment.filterUnfrozenOnly }) { PagerFragment.filterUnfrozenOnly = it })
-                val badge = android.widget.TextView(context).apply {
-                    textSize = 11f; setTextColor(primaryC); visibility = View.GONE; setPadding((6 * dp).toInt(), (2 * dp).toInt(), (6 * dp).toInt(), (2 * dp).toInt())
-                    background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 10f * dp; setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(primaryC, 28)) }
-                }
-                input.addTextChangedListener(object : android.text.TextWatcher {
-                    override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
-                    override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
-                    override fun afterTextChanged(s: android.text.Editable?) {
-                        input.postDelayed({
-                            val q = PagerFragment.globalSearchQuery
-                            val n = pagerFrag()?.getFilteredCount() ?: 0
-                            badge.visibility = if (q.isNotEmpty() || PagerFragment.filterUnfrozenOnly) View.VISIBLE else View.GONE
-                            badge.text = "${n}项"
-                        }, 120L)
-                    }
-                })
-                val row = android.widget.LinearLayout(context).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
-                row.addView(android.widget.TextView(context).apply { text = "←"; textSize = 18f; setTextColor(onSurfC); gravity = android.view.Gravity.CENTER; layoutParams = android.widget.LinearLayout.LayoutParams((36 * dp).toInt(), (36 * dp).toInt()); setOnClickListener { searchBackCb.handleOnBackPressed() } })
-                row.addView(input); row.addView(badge)
-                row.addView(android.widget.TextView(context).apply { text = "✕"; textSize = 15f; setTextColor(onSurfC); gravity = android.view.Gravity.CENTER; layoutParams = android.widget.LinearLayout.LayoutParams((36 * dp).toInt(), (36 * dp).toInt()); setOnClickListener { if (input.text.isNotEmpty()) input.setText("") else searchBackCb.handleOnBackPressed() } })
-                box.addView(chips); box.addView(row); addView(box)
-                val baseLp = floatingDock.layoutParams as? android.view.ViewGroup.MarginLayoutParams
-                val lp = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(0, -2).apply { startToStart = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID; endToEnd = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID; bottomToBottom = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID; setMargins((20 * dp).toInt(), 0, (20 * dp).toInt(), baseLp?.bottomMargin ?: (20 * dp).toInt()) }
-                elevation = 8f * dp
-                androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
-                    val imeBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
-                    val sysBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()).bottom
-                    val dockOffset = if (imeBottom == 0 && floatingDock.visibility == View.VISIBLE) (floatingDock.height.takeIf { it > 0 } ?: (62 * dp).toInt()) + (10 * dp).toInt() else 0
-                    (v.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.bottomMargin = maxOf(imeBottom, sysBottom) + dockOffset + (12 * dp).toInt()
-                    v.requestLayout(); insets
-                }
-                parent.addView(this, lp); tag = input
-            }.also { searchCapsule = it }
-            isSearchActive = true
-            (cap as? com.google.android.material.card.MaterialCardView)?.setCardBackgroundColor(com.aistra.hail.app.ThemeCustomizer.getDockFrostedColor(this@MainActivity))
-            floatingDock.visibility = View.GONE; cap.alpha = 0f; cap.scaleX = 0.94f; cap.scaleY = 0.94f; cap.translationY = 16f * dp; cap.visibility = View.VISIBLE; androidx.core.view.ViewCompat.requestApplyInsets(cap); cap.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(220L).setInterpolator(androidx.interpolator.view.animation.FastOutSlowInInterpolator()).start(); searchBackCb.isEnabled = true
-            (cap.tag as? android.widget.EditText)?.let { ed -> ed.inputType = if (HailData.nineKeySearch) android.text.InputType.TYPE_CLASS_NUMBER else android.text.InputType.TYPE_CLASS_TEXT; ed.requestFocus(); ed.postDelayed({ (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.showSoftInput(ed, 0) }, 60L) }
+            searchController.toggleOrShow()
         }
         dockFreeze.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
