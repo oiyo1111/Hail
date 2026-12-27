@@ -121,26 +121,42 @@ class DockSearchController(
                     }
                 })
             }.also { inputView = it }
-            fun chip(txt: String, get: () -> Boolean, set: (Boolean) -> Unit) = TextView(context).apply {
-                textSize = 12f; setPadding((12 * dp).toInt(), (4 * dp).toInt(), (12 * dp).toInt(), (4 * dp).toInt())
-                layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = (8 * dp).toInt() }
-                fun draw() {
-                    val on = get(); text = if (on) "✓ $txt" else txt
-                    setTextColor(if (on) primaryC else ColorUtils.setAlphaComponent(onSurfC, 180))
-                    background = GradientDrawable().apply {
-                        cornerRadius = DesignTokens.RADIUS_ITEM_DP * dp
-                        setColor(ColorUtils.setAlphaComponent(if (on) primaryC else onSurfC, if (on) 36 else 18))
-                        setStroke((1 * dp).toInt(), if (on) primaryC else Color.TRANSPARENT)
-                    }
+            val onPrimaryC = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnPrimary, Color.WHITE)
+        fun chip(txt: String, get: () -> Boolean, set: (Boolean) -> Unit) = TextView(context).apply {
+            textSize = 12f; typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setPadding((11 * dp).toInt(), (5 * dp).toInt(), (11 * dp).toInt(), (5 * dp).toInt())
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = (7 * dp).toInt() }
+            fun draw() {
+                val on = get(); text = if (on) "✓ $txt" else txt
+                setTextColor(if (on) onPrimaryC else ColorUtils.setAlphaComponent(onSurfC, 190))
+                background = GradientDrawable().apply {
+                    cornerRadius = 12f * dp
+                    setColor(if (on) primaryC else ColorUtils.setAlphaComponent(onSurfC, 22))
                 }
-                draw(); HUI.bindPressScale(this, 0.94f); setOnClickListener { set(!get()); draw(); pagerProvider()?.updateCurrentList() }
             }
-            chips.addView(chip(activity.getString(R.string.fuzzy_search), { HailData.fuzzySearch }) { HailData.sp.edit().putBoolean(HailData.FUZZY_SEARCH, it).apply() })
+            draw(); HUI.bindPressScale(this, 0.94f); setOnClickListener { set(!get()); draw(); pagerProvider()?.updateCurrentList() }
+        }
+        chips.addView(chip(activity.getString(R.string.fuzzy_search), { HailData.fuzzySearch }) { HailData.sp.edit().putBoolean(HailData.FUZZY_SEARCH, it).apply() })
             chips.addView(chip(activity.getString(R.string.nine_key), { HailData.nineKeySearch }) { HailData.sp.edit().putBoolean(HailData.NINE_KEY_SEARCH, it).apply(); input.inputType = if (it) InputType.TYPE_CLASS_NUMBER else InputType.TYPE_CLASS_TEXT; input.setSelection(input.text?.length ?: 0) })
             chips.addView(chip("仅看运行中", { PagerFragment.filterUnfrozenOnly }) { PagerFragment.filterUnfrozenOnly = it })
             val backBtn = TextView(context).apply { text = "←"; textSize = 18f; setTextColor(onSurfC); gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams((36 * dp).toInt(), (36 * dp).toInt()); HUI.bindPressScale(this, 0.88f); setOnClickListener { dismiss() } }
             val clearBtn = TextView(context).apply { text = "✕"; textSize = 15f; setTextColor(onSurfC); gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams((36 * dp).toInt(), (36 * dp).toInt()); HUI.bindPressScale(this, 0.88f); setOnClickListener { if (input.text.isNotEmpty()) input.setText("") else dismiss() } }
-            val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; addView(backBtn); addView(input); addView(badge); addView(clearBtn) }
+            input.background = null
+            input.setPadding((6 * dp).toInt(), (8 * dp).toInt(), (6 * dp).toInt(), (8 * dp).toInt())
+            input.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+            input.setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH && pagerProvider()?.launchSingleSearchMatch() == true) { dismiss(); true } else false
+            }
+            val matchTag = TextView(context).apply {
+                textSize = 11.5f; setTextColor(primaryC); visibility = View.GONE
+                setPadding((8 * dp).toInt(), (3 * dp).toInt(), (8 * dp).toInt(), (3 * dp).toInt())
+                background = GradientDrawable().apply { cornerRadius = 10f * dp; setColor(ColorUtils.setAlphaComponent(primaryC, 24)) }
+                layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = (4 * dp).toInt() }
+            }
+            pagerProvider()?.onSearchCountChanged = { cnt ->
+                if (cnt >= 0) { matchTag.text = "匹配 $cnt 项"; matchTag.visibility = View.VISIBLE } else { matchTag.visibility = View.GONE }
+            }
+            val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; addView(backBtn); addView(input); addView(matchTag); addView(badge); addView(clearBtn) }
             box.addView(chips); box.addView(row); addView(box)
             val baseLp = floatingDock.layoutParams as? ViewGroup.MarginLayoutParams
             val lp = ConstraintLayout.LayoutParams(0, -2).apply { startToStart = ConstraintLayout.LayoutParams.PARENT_ID; endToEnd = ConstraintLayout.LayoutParams.PARENT_ID; bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID; setMargins((20 * dp).toInt(), 0, (20 * dp).toInt(), baseLp?.bottomMargin ?: (20 * dp).toInt()) }

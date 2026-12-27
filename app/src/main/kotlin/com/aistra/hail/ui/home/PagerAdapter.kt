@@ -58,7 +58,7 @@ class PagerAdapter(
             findViewById<ImageView>(R.id.app_icon).run {
                 val isFrozen = info.state == AppInfo.State.FROZEN
                 val useGray = HailData.grayscaleIcon && isFrozen
-                alpha = when { info.packageName == showLowFreqBannerPkg -> 0.88f; useGray && info !in selectedList -> 0.72f; else -> 1.0f }
+                alpha = when { info.packageName == showLowFreqBannerPkg -> 0.88f; isFrozen && info !in selectedList -> 0.68f; else -> 1.0f }
                 info.applicationInfo?.let {
                     holder.iconJob?.cancel()
                     holder.iconJob = AppIconCache.loadIconBitmapAsync(

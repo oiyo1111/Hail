@@ -258,18 +258,36 @@ class HomeFragment : MainFragment() {
             .setNeutralButton(R.string.action_tag_remove) { _, _ ->
                 val realIdx = tags.indexOfFirst { it.second == tid }
                 if (realIdx != -1 && tid != HailData.TAG_DEFAULT) {
-                    HailData.checkedList.forEach { info ->
-                        if (info.tagIdList.remove(tid) && info.tagIdList.isEmpty()) {
-                            info.tagIdList.add(HailData.TAG_DEFAULT)
-                        }
+                    val tName = tags[realIdx].first
+                    val appCnt = HailData.checkedList.count { tid in it.tagIdList }
+                    val msg = if (appCnt > 0) {
+                        "移除后该标签分组将被永久删除，组内 $appCnt 个应用将自动归入「${HailData.defaultTagName}」分组（不会取消冰镇纳管）。"
+                    } else {
+                        "移除后该标签分组将被永久删除（若仅需暂不显示，可长按标签选择「隐藏标签」）。"
                     }
-                    tags.removeAt(realIdx)
-                    HailData.saveApps()
-                    HailData.saveTags()
-                    binding.tabs.isVisible = tags.isNotEmpty()
-                    binding.tabs.tabMode = if (tags.size in 2..3) com.google.android.material.tabs.TabLayout.MODE_FIXED else com.google.android.material.tabs.TabLayout.MODE_SCROLLABLE
-                    binding.pager.adapter?.notifyDataSetChanged()
-                    binding.tabs.getTabAt(0)?.select()
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle("移除「$tName」分组？")
+                        .setMessage(msg)
+                        .setPositiveButton("确认移除") { _, _ ->
+                            val idxNow = tags.indexOfFirst { it.second == tid }
+                            if (idxNow != -1) {
+                                HailData.checkedList.forEach { info ->
+                                    if (info.tagIdList.remove(tid) && info.tagIdList.isEmpty()) {
+                                        info.tagIdList.add(HailData.TAG_DEFAULT)
+                                    }
+                                }
+                                tags.removeAt(idxNow)
+                                HailData.saveApps()
+                                HailData.saveTags()
+                                binding.tabs.isVisible = tags.isNotEmpty()
+                                binding.tabs.tabMode = if (tags.size in 2..3) com.google.android.material.tabs.TabLayout.MODE_FIXED else com.google.android.material.tabs.TabLayout.MODE_SCROLLABLE
+                                binding.pager.adapter?.notifyDataSetChanged()
+                                binding.tabs.getTabAt(0)?.select()
+                                com.aistra.hail.utils.HUI.showToast("已移除「$tName」分组")
+                            }
+                        }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)

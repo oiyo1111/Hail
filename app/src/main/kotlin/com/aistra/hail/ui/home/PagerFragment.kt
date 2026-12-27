@@ -261,6 +261,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 pagerAdapter.showLowFreqBannerPkg = if (freqList.isNotEmpty() && lowList.isNotEmpty()) lowList.first().packageName else null
                 pagerAdapter.lowFreqCollapsed = collapseLowFreq
                 PagerAdapter.isMultiSelectMode = multiselect; pagerAdapter.submitList(displayList); notifyAllPagers()
+                onSearchCountChanged?.invoke(if (isSearching) resultList.size else -1)
                 app.setAutoFreezeService()
             }
         }
@@ -394,8 +395,12 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
 
     fun updateBarTitle() {
+        if (multiselect && selectedList.isEmpty()) {
+            multiselect = false
+            if (::pagerAdapter.isInitialized) { PagerAdapter.isMultiSelectMode = false; notifyAllPagers() }
+        }
         activity.supportActionBar?.title = when {
-            multiselect -> getString(R.string.msg_selected, selectedList.size.toString())
+            multiselect && selectedList.isNotEmpty() -> getString(R.string.msg_selected, selectedList.size.toString())
             else -> getString(R.string.app_name)
         }
         if (_binding != null) {
