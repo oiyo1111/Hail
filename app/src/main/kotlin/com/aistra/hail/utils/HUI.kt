@@ -128,7 +128,7 @@ object HUI {
         val sysBottom = ViewCompat.getRootWindowInsets(decor)
             ?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())?.bottom ?: 0
         val dockView = activity.findViewById<View>(R.id.floating_dock)?.takeIf {
-            it.visibility == View.VISIBLE && it.alpha > 0.1f && it.height > 0
+            it.visibility == View.VISIBLE
         }
         val minAboveDock = sysBottom + dp(96f)
         val bottomOffset = if (dockView != null) {

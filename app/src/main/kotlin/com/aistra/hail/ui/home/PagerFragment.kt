@@ -508,7 +508,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 getString(R.string.action_remove_home) to { selectedList.forEach { removeCheckedApp(it.packageName, false) }; HailData.saveApps(); deselect() },
                 getString(R.string.action_unfreeze_remove_home) to { setListFrozen(false, selectedList, false); selectedList.forEach { if (!AppManager.isAppFrozen(it.packageName)) removeCheckedApp(it.packageName, false) }; HailData.saveApps(); deselect() }
             )
-            list.forEach { (lbl, fn) -> box.addView(android.widget.TextView(activity).apply { text = "$lbl  ›"; textSize = 14f; setTextColor(onSurf); setPadding(dp(8), dp(11), dp(8), dp(11)); setOnClickListener { dialog.dismiss(); fn() } }) }
+            list.forEach { (lbl, fn) -> box.addView(android.widget.TextView(activity).apply { text = "$lbl  ›"; textSize = 14f; setTextColor(onSurf); setPadding(dp(8), dp(11), dp(8), dp(11)); setOnClickListener { dialog.dismiss(); view?.postDelayed({ fn() }, 120L) ?: fn() } }) }
             root.addView(box)
         }.show()
     }
