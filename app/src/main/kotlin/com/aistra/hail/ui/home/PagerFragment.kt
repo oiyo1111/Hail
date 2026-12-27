@@ -244,14 +244,16 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
 
             withContext(Dispatchers.Main) {
                 if (_binding == null) return@withContext
-                binding.empty.isVisible = resultList.isEmpty()
+                val isEmptyList = resultList.isEmpty()
+                binding.empty.isVisible = isEmptyList
+                binding.refresh.isVisible = !isEmptyList
+                if (isEmptyList) binding.empty.bringToFront()
                 val isSearching = currentQuery.isNotEmpty()
                 binding.btnEmptyAdd.isVisible = !isSearching
                 (binding.empty.getChildAt(0) as? android.widget.TextView)?.text =
                     if (isSearching) "未找到匹配的应用" else getString(R.string.nothing_here)
-                binding.btnEmptyAdd.setOnClickListener { v ->
-                    v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-                    (requireActivity() as? com.aistra.hail.ui.main.MainActivity)?.let { act -> com.aistra.hail.ui.apps.AppsPickerSheet.show(act, tag?.second ?: HailData.TAG_DEFAULT) }
+                binding.btnEmptyAdd.setOnClickListener {
+                    activity.findViewById<View>(R.id.dock_apps)?.performClick()
                 }
                 val freqList = resultList.filter { FrecencyManager.isFrequent(it.packageName, it.pinned) }
                 val lowList = resultList.filterNot { FrecencyManager.isFrequent(it.packageName, it.pinned) }
