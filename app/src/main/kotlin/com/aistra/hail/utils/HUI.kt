@@ -205,4 +205,27 @@ object HUI {
         ?.setPrimaryClip(ClipData.newPlainText(app.getString(R.string.app_name), text))
 
     fun pasteText(): String? = app.getSystemService<ClipboardManager>()?.primaryClip?.getItemAt(0)?.text?.toString()
+
+    fun bindPressScale(view: View, downScale: Float = 0.95f) {
+        view.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    v.animate().cancel()
+                    v.animate().scaleX(downScale).scaleY(downScale)
+                        .setDuration(100L)
+                        .setInterpolator(FastOutSlowInInterpolator())
+                        .start()
+                }
+                android.view.MotionEvent.ACTION_UP,
+                android.view.MotionEvent.ACTION_CANCEL -> {
+                    v.animate().cancel()
+                    v.animate().scaleX(1f).scaleY(1f)
+                        .setDuration(180L)
+                        .setInterpolator(FastOutSlowInInterpolator())
+                        .start()
+                }
+            }
+            false
+        }
+    }
 }

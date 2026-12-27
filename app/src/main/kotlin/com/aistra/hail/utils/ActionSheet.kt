@@ -47,7 +47,7 @@ object ActionSheet {
                     box.addView(TextView(context).apply {
                         text = label; setTextColor(if (isD) errorCol else if (sel) primary else onSurface); textSize = 14.5f
                         if (sel || isD) typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER_VERTICAL; minHeight = dp(46); setPadding(dp(12), dp(10), dp(12), dp(10))
-                        background = RippleDrawable(ColorStateList.valueOf(rip), null, mask); setOnClickListener { dialog.dismiss(); act() }
+                        background = RippleDrawable(ColorStateList.valueOf(rip), null, mask); HUI.bindPressScale(this, 0.97f); setOnClickListener { dialog.dismiss(); act() }
                     })
                 }
                 root.addView(box)
@@ -73,7 +73,7 @@ object ActionSheet {
                     val mask = GradientDrawable().apply { setColor(Color.WHITE); cornerRadius = dp(12).toFloat() }
                     val row = LinearLayout(context).apply {
                         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(46); setPadding(dp(12), dp(10), dp(12), dp(10))
-                        background = RippleDrawable(ColorStateList.valueOf(rip), null, mask); setOnClickListener { dialog.dismiss(); act() }
+                        background = RippleDrawable(ColorStateList.valueOf(rip), null, mask); HUI.bindPressScale(this, 0.97f); setOnClickListener { dialog.dismiss(); act() }
                     }
                     row.addView(ImageView(context).apply { setImageResource(iconRes); imageTintList = ColorStateList.valueOf(col); layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply { marginEnd = dp(12) } })
                     row.addView(TextView(context).apply { text = label; setTextColor(col); textSize = 14.5f; if (isD) typeface = Typeface.DEFAULT_BOLD })

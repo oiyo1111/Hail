@@ -52,6 +52,7 @@ class PagerAdapter(
             clipToOutline = true
         }
         holder.itemView.run {
+            com.aistra.hail.utils.HUI.bindPressScale(this, 0.94f)
             setOnClickListener { onItemClickListener.onItemClick(info) }
             isLongClickable = false
             findViewById<ImageView>(R.id.app_icon).run {

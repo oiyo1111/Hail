@@ -95,6 +95,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         appbar = appBarMain.appBarLayout
         floatingDockView = floatingDock
         com.aistra.hail.app.ThemeCustomizer.syncDockForActivity(this@MainActivity)
+        listOf(dockApps, dockSearch, dockFreeze, dockSelect, dockMore).forEach { HUI.bindPressScale(it, 0.90f) }
 
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         val navController = navHostFragment.navController
@@ -103,6 +104,11 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
             R.id.nav_home, R.id.nav_apps, R.id.nav_settings, R.id.nav_about
         ).build()
         setupActionBarWithNavController(navController, appBarConfiguration)
+        appBarMain.toolbar.setNavigationOnClickListener {
+            val cur = navController.currentDestination?.id
+            if (cur != null && cur != R.id.nav_home) navController.popBackStack()
+            else onBackPressedDispatcher.onBackPressed()
+        }
 
         fun homeFrag() = navHostFragment.childFragmentManager.fragments.firstOrNull { it is HomeFragment } as? HomeFragment
         fun pagerFrag() = homeFrag()?.childFragmentManager?.fragments?.firstOrNull { it.isVisible } as? PagerFragment
@@ -221,6 +227,25 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menu?.let { MenuCompat.setGroupDividerEnabled(it, true) }
         return super.onCreateOptionsMenu(menu)
+    }
+
+    override fun onOptionsItemSelected(item: android.view.MenuItem): Boolean {
+        val navHost = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
+        val navController = navHost?.navController
+        if (navController != null && navController.graph.findNode(item.itemId) != null && navController.currentDestination?.id != item.itemId) {
+            val opts = androidx.navigation.NavOptions.Builder()
+                .setLaunchSingleTop(true)
+                .setRestoreState(true)
+                .setEnterAnim(R.anim.hail_nav_enter)
+                .setExitAnim(R.anim.hail_nav_exit)
+                .setPopEnterAnim(R.anim.hail_nav_enter)
+                .setPopExitAnim(R.anim.hail_nav_exit)
+                .setPopUpTo(navController.graph.startDestinationId, false, true)
+                .build()
+            navController.navigate(item.itemId, null, opts)
+            return true
+        }
+        return super.onOptionsItemSelected(item)
     }
 
     fun ownerRemoveDialog() {

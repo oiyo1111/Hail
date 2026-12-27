@@ -58,13 +58,22 @@ object AppsPickerSheet {
         var entries = cache
         val adapter = AppsAdapter().apply { alwaysShowSnowflake = true; preloadedMeta = entries.associate { it.info.packageName to AppsAdapter.AppMeta(it.label, it.frozen, it.uninst) } }
 
+        val outline = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(16.dp(), 10.dp(), 16.dp(), 0)
             background = GradientDrawable().apply {
                 setColor(bgSurface)
-                val r = 26.dp().toFloat()
+                setStroke(1, androidx.core.graphics.ColorUtils.setAlphaComponent(outline, 42))
+                val r = 24.dp().toFloat()
                 cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+            }
+        }
+        dialog.window?.let { w ->
+            w.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)?.setBackgroundColor(Color.TRANSPARENT)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                w.attributes = w.attributes.apply { blurBehindRadius = 48 }
             }
         }
         root.addView(View(activity).apply {
