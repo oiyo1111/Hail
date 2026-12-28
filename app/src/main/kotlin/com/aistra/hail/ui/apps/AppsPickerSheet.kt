@@ -41,7 +41,7 @@ object AppsPickerSheet {
         var entries = com.aistra.hail.app.AppRepository.cachedEntries
         var filtered: List<ApplicationInfo> = emptyList(); var pendingSave = false
         val adapter = AppsAdapter().apply {
-            alwaysShowSnowflake = true; highlightSelection = true; targetTagId = this@AppsPickerSheet.run { targetTagId }
+            alwaysShowSnowflake = true; highlightSelection = true; this.targetTagId = targetTagId
             preloadedMeta = com.aistra.hail.app.AppRepository.metaMap
         }
 
