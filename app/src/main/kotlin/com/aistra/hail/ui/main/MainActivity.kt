@@ -37,22 +37,26 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     private var isDockScrollHidden = false
     private var isSearchActive = false
     fun refreshFreezeBadge() {
-        val btn = findViewById<com.google.android.material.card.MaterialCardView>(R.id.dock_freeze) ?: return
+        val dock = findViewById<ViewGroup>(R.id.floating_dock) ?: return
+        val btn = findViewById<View>(R.id.dock_freeze) ?: return
         val cnt = HailData.checkedList.count { !it.whitelisted && !AppManager.isAppFrozen(it.packageName) }
-        btn.overlay.clear()
+        btn.overlay.clear(); dock.overlay.clear()
         if (cnt <= 0) return
         val d = resources.displayMetrics.density
         val pri = com.google.android.material.color.MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN)
         val onPri = com.google.android.material.color.MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnPrimary, android.graphics.Color.WHITE)
-        btn.post {
-            if (btn.width <= 0) return@post
-            btn.overlay.clear()
-            btn.overlay.add(object : android.graphics.drawable.Drawable() {
+        dock.post {
+            if (btn.width <= 0 || dock.width <= 0) return@post
+            dock.overlay.clear()
+            val bLoc = IntArray(2); val dLoc = IntArray(2)
+            btn.getLocationInWindow(bLoc); dock.getLocationInWindow(dLoc)
+            val rx = (bLoc[0] - dLoc[0]).toFloat(); val ry = (bLoc[1] - dLoc[1]).toFloat()
+            dock.overlay.add(object : android.graphics.drawable.Drawable() {
                 private val bg = android.graphics.Paint(1).apply { color = pri }
-                private val bd = android.graphics.Paint(1).apply { color = onPri; style = android.graphics.Paint.Style.STROKE; strokeWidth = 1.4f * d }
+                private val bd = android.graphics.Paint(1).apply { color = onPri; style = android.graphics.Paint.Style.STROKE; strokeWidth = 1.5f * d }
                 private val tx = android.graphics.Paint(1).apply { color = onPri; textSize = 9.5f * d; typeface = android.graphics.Typeface.DEFAULT_BOLD; textAlign = android.graphics.Paint.Align.CENTER }
                 override fun draw(c: android.graphics.Canvas) {
-                    val r = 7.5f * d; val cx = btn.width - r - 1.5f * d; val cy = r + 1.5f * d
+                    val r = 8f * d; val cx = rx + btn.width - r * 0.65f; val cy = ry + r * 0.85f
                     c.drawCircle(cx, cy, r, bg); c.drawCircle(cx, cy, r, bd)
                     val label = if (cnt > 99) "99" else cnt.toString()
                     c.drawText(label, cx, cy - (tx.descent() + tx.ascent()) / 2f, tx)

@@ -30,6 +30,30 @@ class HomeFragment : MainFragment() {
     ): View {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
         HailData.ensureBuiltInTags()
+        fun applyTabCapsuleTheme() {
+            val ctx = requireContext()
+            val d = resources.displayMetrics.density
+            val isWp = com.aistra.hail.app.ThemeCustomizer.isWallpaperActive(ctx)
+            val pri = com.google.android.material.color.MaterialColors.getColor(ctx, androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN)
+            val onSurf = com.google.android.material.color.MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.WHITE)
+            val onSurfVar = com.google.android.material.color.MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, android.graphics.Color.GRAY)
+            val pillBg = if (isWp) androidx.core.graphics.ColorUtils.setAlphaComponent(com.aistra.hail.app.ThemeCustomizer.getDockFrostedColor(ctx), 238)
+            else androidx.core.graphics.ColorUtils.blendARGB(com.aistra.hail.app.ThemeCustomizer.getElevatedSurfaceColor(ctx), pri, 0.16f)
+            val strokeCol = androidx.core.graphics.ColorUtils.setAlphaComponent(pri, if (isWp) 140 else 95)
+            val insetH = (4 * d).toInt(); val insetV = (5 * d).toInt()
+            val pill = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 18f * d
+                setColor(pillBg)
+                setStroke((1.1f * d).toInt().coerceAtLeast(1), strokeCol)
+            }
+            binding.tabs.setSelectedTabIndicator(android.graphics.drawable.InsetDrawable(pill, insetH, insetV, insetH, insetV))
+            binding.tabs.setSelectedTabIndicatorColor(pillBg)
+            binding.tabs.setTabTextColors(
+                if (isWp) androidx.core.graphics.ColorUtils.setAlphaComponent(com.aistra.hail.app.DesignTokens.capsuleTextColor(ctx), 185) else onSurfVar,
+                if (isWp) com.aistra.hail.app.DesignTokens.capsuleTextColor(ctx) else onSurf
+            )
+        }
+        applyTabCapsuleTheme()
         fun syncTabs() {
             binding.tabs.isVisible = tags.isNotEmpty()
             binding.tabs.tabMode = if (tags.size in 2..3) com.google.android.material.tabs.TabLayout.MODE_FIXED else com.google.android.material.tabs.TabLayout.MODE_SCROLLABLE
@@ -311,7 +335,7 @@ class HomeFragment : MainFragment() {
 
     override fun onResume() {
         super.onResume()
-        syncTabsAndPager()
+        applyTabCapsuleTheme(); syncTabsAndPager()
     }
 
     private fun showRenameDefaultTagDialog(idx: Int) {

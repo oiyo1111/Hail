@@ -125,23 +125,29 @@ object HUI {
 
         val sysBottom = ViewCompat.getRootWindowInsets(decor)
             ?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())?.bottom ?: 0
-        val dockView = activity.findViewById<View>(R.id.floating_dock)?.takeIf {
-            it.visibility == View.VISIBLE
-        }
-        val minAboveDock = sysBottom + dp(96f)
-        val bottomOffset = if (dockView != null) {
-            val loc = IntArray(2)
-            dockView.getLocationInWindow(loc)
-            val dockTop = loc[1]
-            val decorHeight = decor.height
-            if (dockTop in 1 until decorHeight) {
-                ((decorHeight - dockTop) + dp(14f)).coerceAtLeast(minAboveDock)
-            } else {
-                minAboveDock
+        val decorHeight = decor.height
+        var highestBottomBarOffset = 0
+        fun checkBottomAnchor(v: View?) {
+            if (v != null && v.visibility == View.VISIBLE && v.height > 0 && decorHeight > 0) {
+                val loc = IntArray(2); v.getLocationInWindow(loc)
+                if (loc[1] in 1 until decorHeight) {
+                    highestBottomBarOffset = maxOf(highestBottomBarOffset, (decorHeight - loc[1]) + dp(16f))
+                }
             }
-        } else {
-            sysBottom + dp(28f)
         }
+        checkBottomAnchor(activity.findViewById(R.id.floating_dock))
+        checkBottomAnchor(activity.findViewById(R.id.fab))
+        fun scanVisibleBottomCards(vg: ViewGroup) {
+            for (i in 0 until vg.childCount) {
+                val c = vg.getChildAt(i)
+                if (c.visibility == View.VISIBLE && c is com.google.android.material.card.MaterialCardView && c.height in dp(44f)..dp(150f)) {
+                    val loc = IntArray(2); c.getLocationInWindow(loc)
+                    if (loc[1] > decorHeight / 2) checkBottomAnchor(c)
+                } else if (c is ViewGroup && c.visibility == View.VISIBLE) scanVisibleBottomCards(c)
+            }
+        }
+        scanVisibleBottomCards(decor)
+        val bottomOffset = if (highestBottomBarOffset > 0) highestBottomBarOffset else sysBottom + dp(104f)
 
         val lp = FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
