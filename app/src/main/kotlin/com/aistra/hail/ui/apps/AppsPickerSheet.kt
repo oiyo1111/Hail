@@ -41,7 +41,7 @@ object AppsPickerSheet {
         var entries = com.aistra.hail.app.AppRepository.cachedEntries
         var filtered: List<ApplicationInfo> = emptyList(); var pendingSave = false
         val adapter = AppsAdapter().apply {
-            alwaysShowSnowflake = true; highlightSelection = true
+            alwaysShowSnowflake = true; highlightSelection = true; targetTagId = this@AppsPickerSheet.run { targetTagId }
             preloadedMeta = com.aistra.hail.app.AppRepository.metaMap
         }
 
@@ -129,16 +129,33 @@ object AppsPickerSheet {
         batchRow.addView(btnAll); batchRow.addView(btnInv); batchRow.addView(btnRange); batchRow.addView(tip)
         root.addView(batchRow)
 
+        fun isItemSelected(pkg: String) = adapter.isPkgSelected(pkg)
         fun updateTitle() {
             val prefix = if (targetTagName != null) "添加到「$targetTagName」" else "应用"
             if (filtered.isEmpty()) { titleView.text = prefix; btnAll.text = "全选"; return }
-            val sel = filtered.count { HailData.isChecked(it.packageName) }
+            val sel = filtered.count { isItemSelected(it.packageName) }
             titleView.text = "$prefix ($sel/${filtered.size})"
             btnAll.text = if (sel == filtered.size) "取消全选" else "全选"
         }
         fun setChecked(pkg: String, checked: Boolean, saveNow: Boolean = false) {
-            if (HailData.isChecked(pkg) == checked) return
-            if (checked) HailData.addCheckedApp(pkg, targetTagId, saveNow) else HailData.removeCheckedApp(pkg, saveNow)
+            if (isItemSelected(pkg) == checked) return
+            if (targetTagId == HailData.TAG_DEFAULT) {
+                if (checked) HailData.addCheckedApp(pkg, HailData.TAG_DEFAULT, saveNow)
+                else HailData.removeCheckedApp(pkg, saveNow)
+            } else {
+                val existing = HailData.checkedList.find { it.packageName == pkg }
+                if (checked) {
+                    if (existing == null) HailData.addCheckedApp(pkg, targetTagId, false)
+                    else {
+                        if (existing.tagIdList.size == 1 && existing.tagIdList[0] == HailData.TAG_DEFAULT) existing.tagIdList.clear()
+                        if (targetTagId !in existing.tagIdList) existing.tagIdList.add(targetTagId)
+                    }
+                } else if (existing != null) {
+                    existing.tagIdList.remove(targetTagId)
+                    if (existing.tagIdList.isEmpty()) existing.tagIdList.add(HailData.TAG_DEFAULT)
+                }
+                if (saveNow) HailData.saveApps()
+            }
             if (!saveNow) pendingSave = true
         }
         fun flushSave() { if (pendingSave) { pendingSave = false; HailData.saveApps() } }
@@ -158,18 +175,18 @@ object AppsPickerSheet {
 
         btnAll.setOnClickListener {
             if (filtered.isEmpty()) return@setOnClickListener
-            val target = !filtered.all { HailData.isChecked(it.packageName) }
+            val target = !filtered.all { isItemSelected(it.packageName) }
             filtered.forEach { setChecked(it.packageName, target, false) }
-            flushSave(); adapter.notifyItemRangeChanged(0, filtered.size, AppsAdapter.PAYLOAD_SELECT); updateTitle()
+            flushSave(); adapter.notifyDataSetChanged(); updateTitle()
         }
         btnInv.setOnClickListener {
             if (filtered.isEmpty()) return@setOnClickListener
-            filtered.forEach { setChecked(it.packageName, !HailData.isChecked(it.packageName), false) }
-            flushSave(); adapter.notifyItemRangeChanged(0, filtered.size, AppsAdapter.PAYLOAD_SELECT); updateTitle()
+            filtered.forEach { setChecked(it.packageName, !isItemSelected(it.packageName), false) }
+            flushSave(); adapter.notifyDataSetChanged(); updateTitle()
         }
         btnRange.setOnClickListener {
-            val first = filtered.indexOfFirst { HailData.isChecked(it.packageName) }
-            val last = filtered.indexOfLast { HailData.isChecked(it.packageName) }
+            val first = filtered.indexOfFirst { isItemSelected(it.packageName) }
+            val last = filtered.indexOfLast { isItemSelected(it.packageName) }
             if (first == -1 || first == last) { Toast.makeText(activity, "请先勾选区间首尾两项应用", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
             for (i in first..last) setChecked(filtered[i].packageName, true, false)
             flushSave(); adapter.notifyItemRangeChanged(first, last - first + 1, AppsAdapter.PAYLOAD_SELECT); updateTitle()
@@ -209,7 +226,7 @@ object AppsPickerSheet {
             val lpRun = Runnable {
                 val p = rv.findChildViewUnder(dx0, dy0)?.let { rv.getChildAdapterPosition(it) } ?: -1
                 if (p in filtered.indices) {
-                    dragging = true; startPos = p; lastPos = p; targetState = !HailData.isChecked(filtered[p].packageName)
+                    dragging = true; startPos = p; lastPos = p; targetState = !isItemSelected(filtered[p].packageName)
                     setChecked(filtered[p].packageName, targetState, false); adapter.notifyItemChanged(p, AppsAdapter.PAYLOAD_SELECT); updateTitle()
                     rv.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); rv.parent?.requestDisallowInterceptTouchEvent(true)
                 }
@@ -220,7 +237,7 @@ object AppsPickerSheet {
                 var hit = false
                 for (i in minOf(lastPos, pos)..maxOf(lastPos, pos)) {
                     val pkg = filtered[i].packageName
-                    if (HailData.isChecked(pkg) != targetState) { setChecked(pkg, targetState, false); adapter.notifyItemChanged(i, AppsAdapter.PAYLOAD_SELECT); hit = true }
+                    if (isItemSelected(pkg) != targetState) { setChecked(pkg, targetState, false); adapter.notifyItemChanged(i, AppsAdapter.PAYLOAD_SELECT); hit = true }
                 }
                 lastPos = pos; if (hit) { updateTitle(); rv.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
             }
@@ -236,7 +253,7 @@ object AppsPickerSheet {
                         if (dragging) return true
                         val dx = abs(e.x - dx0); val dy = abs(e.y - dy0)
                         if (hot && dy > slop && dy > dx && startPos in filtered.indices) {
-                            dragging = true; lastPos = startPos; targetState = !HailData.isChecked(filtered[startPos].packageName)
+                            dragging = true; lastPos = startPos; targetState = !isItemSelected(filtered[startPos].packageName)
                             setChecked(filtered[startPos].packageName, targetState, false); adapter.notifyItemChanged(startPos, AppsAdapter.PAYLOAD_SELECT); updateTitle()
                             v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); v.parent?.requestDisallowInterceptTouchEvent(true); return true
                         }
@@ -258,7 +275,7 @@ object AppsPickerSheet {
         adapter.onItemClickListener = object : AppsAdapter.OnItemClickListener { override fun onItemClick(buttonView: CompoundButton) { buttonView.toggle() } }
         adapter.onItemCheckedChangeListener = object : AppsAdapter.OnItemCheckedChangeListener {
             override fun onItemCheckedChange(buttonView: CompoundButton, isChecked: Boolean, packageName: String) {
-                if (isChecked) HailData.addCheckedApp(packageName, targetTagId, true) else HailData.removeCheckedApp(packageName, true); updateTitle()
+                setChecked(packageName, isChecked, true); buttonView.post { adapter.notifyDataSetChanged() }; updateTitle()
             }
         }
         root.addView(rv)

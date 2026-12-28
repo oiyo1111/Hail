@@ -32,6 +32,12 @@ class AppsAdapter : ListAdapter<ApplicationInfo, AppsAdapter.ViewHolder>(DIFF) {
     var preloadedMeta: Map<String, AppMeta> = emptyMap()
     var alwaysShowSnowflake: Boolean = false
     var highlightSelection: Boolean = false
+    var targetTagId: Int? = null
+    fun isPkgSelected(pkg: String): Boolean {
+        val tid = targetTagId
+        return if (tid == null || tid == HailData.TAG_DEFAULT) HailData.isChecked(pkg)
+        else HailData.checkedList.any { it.packageName == pkg && tid in it.tagIdList }
+    }
     lateinit var onItemClickListener: OnItemClickListener
     lateinit var onItemCheckedChangeListener: OnItemCheckedChangeListener
 
@@ -81,7 +87,7 @@ class AppsAdapter : ListAdapter<ApplicationInfo, AppsAdapter.ViewHolder>(DIFF) {
 
         fun bindSelectionOnly(info: ApplicationInfo) {
             updating = true; this.info = info
-            val checked = HailData.isChecked(pkg)
+            val checked = isPkgSelected(pkg)
             binding.appStar.isChecked = checked
             applyHighlight(checked)
             updating = false
@@ -91,7 +97,7 @@ class AppsAdapter : ListAdapter<ApplicationInfo, AppsAdapter.ViewHolder>(DIFF) {
             updating = true; this.info = info
             val meta = preloadedMeta[pkg]
             val frozen = meta?.frozen ?: AppManager.isAppFrozen(pkg)
-            val checked = HailData.isChecked(pkg)
+            val checked = isPkgSelected(pkg)
             binding.appIcon.apply {
                 iconJob?.cancel()
                 iconJob = AppIconCache.loadIconBitmapAsync(context, info, HPackages.myUserId, this, HailData.grayscaleIcon && frozen)
@@ -104,7 +110,14 @@ class AppsAdapter : ListAdapter<ApplicationInfo, AppsAdapter.ViewHolder>(DIFF) {
                     setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorError))
                 else setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
             }
-            binding.appDesc.apply { text = pkg; isEnabled = !HailData.grayscaleIcon || !frozen }
+            val tid = targetTagId
+            val otherTagHint = if (tid != null && tid != HailData.TAG_DEFAULT && !checked) {
+                HailData.checkedList.find { it.packageName == pkg }?.let { entry ->
+                    val names = entry.tagIdList.mapNotNull { id -> HailData.tags.find { it.second == id }?.first }
+                    if (names.isNotEmpty()) "[已纳管 · ${names.joinToString("/")}] · " else "[已纳管] · "
+                }.orEmpty()
+            } else ""
+            binding.appDesc.apply { text = "$otherTagHint$pkg"; isEnabled = !HailData.grayscaleIcon || !frozen }
             binding.appStar.isChecked = checked
             applyHighlight(checked)
             updating = false
