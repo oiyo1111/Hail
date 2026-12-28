@@ -43,7 +43,12 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         if (isDockScrollHidden == hidden && (hidden || dock.visibility == View.VISIBLE)) return
         isDockScrollHidden = hidden
         val ids = intArrayOf(R.id.dock_apps, R.id.dock_search, R.id.dock_freeze, R.id.dock_select, R.id.dock_more)
-        ids.forEach { dock.findViewById<View>(it)?.isEnabled = !hidden }
+        ids.forEach { id ->
+            dock.findViewById<View>(id)?.apply {
+                isEnabled = !hidden
+                isClickable = !hidden
+            }
+        }
         val dy = if (hidden) 96f * resources.displayMetrics.density else 0f
         val sc = if (hidden) 0.92f else 1f
         dock.animate().cancel()
@@ -111,7 +116,12 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         }
 
         fun homeFrag() = navHostFragment.childFragmentManager.fragments.firstOrNull { it is HomeFragment } as? HomeFragment
-        fun pagerFrag() = homeFrag()?.childFragmentManager?.fragments?.firstOrNull { it.isVisible } as? PagerFragment
+        fun pagerFrag(): PagerFragment? {
+            val hf = homeFrag() ?: return null
+            val pos = hf.binding.pager.currentItem
+            return (hf.childFragmentManager.findFragmentByTag("f$pos") as? PagerFragment)
+                ?: hf.childFragmentManager.fragments.filterIsInstance<PagerFragment>().firstOrNull { it.isResumed }
+        }
 
         dockApps.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
@@ -153,7 +163,12 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         }
         dockSelect.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            pagerFrag()?.toggleMultiSelectFromDock()
+            pagerFrag()?.toggleMultiSelectFromDock(false)
+        }
+        dockSelect.setOnLongClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            pagerFrag()?.toggleMultiSelectFromDock(true)
+            true
         }
         dockMore.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)

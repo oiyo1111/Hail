@@ -16,16 +16,17 @@ object DesignTokens {
     const val DURATION_RELEASE_MS = 180L
     const val DURATION_SHEET_MS = 220L
 
+    fun capsuleTextColor(context: Context): Int { val isDark = ColorUtils.calculateLuminance(ColorUtils.setAlphaComponent(ThemeCustomizer.getDockFrostedColor(context), 255)) < 0.48; return if (isDark) Color.parseColor("#F5F8FA") else Color.parseColor("#14181D") }
     fun frostedCapsuleDrawable(context: Context, radiusDp: Float = RADIUS_CAPSULE_DP): GradientDrawable {
         val d = context.resources.displayMetrics.density
-        val bg = ThemeCustomizer.getDockFrostedColor(context)
+        val bg = ColorUtils.setAlphaComponent(ThemeCustomizer.getDockFrostedColor(context), 244)
         val isDark = ColorUtils.calculateLuminance(ColorUtils.setAlphaComponent(bg, 255)) < 0.48
         val outline = MaterialColors.getColor(
             context, com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY
         )
         val stroke = ColorUtils.setAlphaComponent(
             if (ThemeCustomizer.isWallpaperActive(context)) (if (isDark) Color.WHITE else Color.BLACK) else outline,
-            if (isDark) 72 else 96
+            if (isDark) 96 else 120
         )
         return GradientDrawable().apply {
             cornerRadius = radiusDp * d

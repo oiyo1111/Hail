@@ -78,9 +78,7 @@ object HUI {
             activity, com.google.android.material.R.attr.colorOnSurface,
             if (isDarkBg) Color.WHITE else Color.BLACK
         )
-        val textColor = if (ThemeCustomizer.isWallpaperActive(activity)) {
-            if (isDarkBg) Color.parseColor("#F4F7FA") else Color.parseColor("#1A1D21")
-        } else onSurface
+        val textColor = com.aistra.hail.app.DesignTokens.capsuleTextColor(activity)
         val primary = MaterialColors.getColor(activity, androidx.appcompat.R.attr.colorPrimary, Color.CYAN)
         val outline = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
         val strokeColor = ColorUtils.setAlphaComponent(

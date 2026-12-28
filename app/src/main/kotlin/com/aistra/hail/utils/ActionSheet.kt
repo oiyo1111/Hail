@@ -28,7 +28,7 @@ object ActionSheet {
     }
     fun showList(context: Context, title: String? = null, items: List<Pair<String, () -> Unit>>) {
         val d = context.resources.displayMetrics.density; val dp = { v: Int -> (v * d).toInt() }
-        val cardBg = MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.DKGRAY)
+        val cardBg = com.aistra.hail.app.ThemeCustomizer.getElevatedSurfaceColor(context)
         val onSurface = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurface, Color.WHITE)
         val primary = MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, Color.CYAN)
         val errorCol = MaterialColors.getColor(context, androidx.appcompat.R.attr.colorError, Color.RED)
@@ -56,7 +56,7 @@ object ActionSheet {
     }
     fun showIconList(context: Context, title: String? = null, items: List<Triple<Int, String, () -> Unit>>) {
         val d = context.resources.displayMetrics.density; val dp = { v: Int -> (v * d).toInt() }
-        val cardBg = MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.DKGRAY)
+        val cardBg = com.aistra.hail.app.ThemeCustomizer.getElevatedSurfaceColor(context)
         val onSurface = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurface, Color.WHITE)
         val errorCol = MaterialColors.getColor(context, androidx.appcompat.R.attr.colorError, Color.RED)
         val rip = ColorUtils.setAlphaComponent(onSurface, 22)

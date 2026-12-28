@@ -146,7 +146,7 @@ object MoreControlSheet {
         }
 
         fun activeHome(): HomeFragment? = (activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)?.childFragmentManager?.fragments?.firstOrNull { it is HomeFragment } as? HomeFragment
-        fun activePager(): PagerFragment? = activeHome()?.childFragmentManager?.fragments?.firstOrNull { it.isVisible } as? PagerFragment
+        fun activePager(): PagerFragment? { val hf = activeHome() ?: return null; return (hf.childFragmentManager.findFragmentByTag("f${hf.binding.pager.currentItem}") as? PagerFragment) ?: hf.childFragmentManager.fragments.filterIsInstance<PagerFragment>().firstOrNull { it.isResumed } }
 
         val controlGroup = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL; background = cardBg(18); setPadding(14.dp(), 14.dp(), 14.dp(), 14.dp())

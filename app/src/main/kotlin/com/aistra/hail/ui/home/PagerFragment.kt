@@ -76,6 +76,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     ): View {
         val menuHost = requireActivity() as MenuHost
         menuHost.addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.RESUMED)
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, object : androidx.activity.OnBackPressedCallback(true) { override fun handleOnBackPressed() { if (multiselect) deselect() else { isEnabled = false; requireActivity().onBackPressedDispatcher.onBackPressed() } } })
         _binding = FragmentPagerBinding.inflate(inflater, container, false)
         pagerAdapter = PagerAdapter(selectedList).apply {
             PagerAdapter.isMultiSelectMode = multiselect
@@ -281,7 +282,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         val card = com.google.android.material.card.MaterialCardView(ctx).apply {
             radius = 24f * dp
             cardElevation = 6f * dp
-            setCardBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerHigh))
+            setCardBackgroundColor(androidx.core.graphics.ColorUtils.setAlphaComponent(com.aistra.hail.app.ThemeCustomizer.getElevatedSurfaceColor(ctx), 250))
             strokeWidth = (0.5f * dp).toInt()
             strokeColor = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant)
             visibility = View.GONE
@@ -402,18 +403,15 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
 
     fun updateBarTitle() {
-        if (multiselect && selectedList.isEmpty()) {
-            multiselect = false
-            if (::pagerAdapter.isInitialized) { PagerAdapter.isMultiSelectMode = false; notifyAllPagers() }
-        }
         activity.supportActionBar?.title = when {
             multiselect && selectedList.isNotEmpty() -> getString(R.string.msg_selected, selectedList.size.toString())
+            multiselect -> "请选择应用"
             else -> getString(R.string.app_name)
         }
         if (_binding != null) {
             if (PagerAdapter.isMultiSelectMode != multiselect) { PagerAdapter.isMultiSelectMode = multiselect; notifyAllPagers() }
             val bar = ensureMultiSelectBar()
-            val showBar = multiselect && selectedList.isNotEmpty()
+            val showBar = multiselect
             bar.findViewWithTag<android.widget.TextView>("btn_select_all")?.text =
                 if (pagerAdapter.currentList.isNotEmpty() && selectedList.size >= pagerAdapter.currentList.size) "反选" else "全选"
             val dock = activity.findViewById<View>(R.id.floating_dock)
@@ -428,7 +426,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             } else if (!showBar && bar.isVisible) {
                 val dy = 72f * resources.displayMetrics.density
                 bar.animate().alpha(0f).translationY(dy).setDuration(160L)
-                    .withEndAction { if (!multiselect || selectedList.isEmpty()) bar.isVisible = false }.start()
+                    .withEndAction { if (!multiselect) bar.isVisible = false }.start()
             }
         }
     }
@@ -503,7 +501,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             tc.addView(th)
             val cr = android.widget.LinearLayout(activity); fun runT(m: Long) { HailData.addTempUnfrozenPkg(pkg, m); HWork.setDeferredFrozen(pkg, true, m); launchApp(pkg) }
             listOf("15分钟" to 15L, "30分钟" to 30L, "60分钟" to 60L, "自定义" to -1L).forEachIndexed { i, (tx, m) ->
-                cr.addView(android.widget.TextView(activity).apply { text = tx; textSize = 13f; setTextColor(if (m > 0) pri else onSurf); gravity = android.view.Gravity.CENTER; setPadding(dp(4), dp(8), dp(4), dp(8)); layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { if (i < 3) marginEnd = dp(6) }; background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(if (m > 0) pri else onSurf, 24)) }; setOnClickListener { dialog.dismiss(); if (m > 0) runT(m) else { val b = DialogInputBinding.inflate(layoutInflater); b.inputLayout.hint = "输入分钟数（1~1440）"; b.editText.inputType = android.text.InputType.TYPE_CLASS_NUMBER; b.editText.setText("45"); MaterialAlertDialogBuilder(activity).setTitle("自定义临时启用时长").setView(b.root).setPositiveButton(android.R.string.ok) { _, _ -> b.editText.text?.toString()?.toLongOrNull()?.coerceIn(1L, 1440L)?.let { runT(it) } }.setNegativeButton(android.R.string.cancel, null).show() } } })
+                cr.addView(android.widget.TextView(activity).apply { text = tx; textSize = 13f; setTextColor(if (m > 0) pri else onSurf); gravity = android.view.Gravity.CENTER; setPadding(dp(4), dp(8), dp(4), dp(8)); layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { if (i < 3) marginEnd = dp(6) }; background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(if (m > 0) pri else onSurf, 24)) }; setOnClickListener { dialog.dismiss(); if (m > 0) runT(m) else { val b = DialogInputBinding.inflate(layoutInflater); b.inputLayout.hint = "输入分钟数（1~1440）"; b.editText.inputType = android.text.InputType.TYPE_CLASS_NUMBER; b.editText.setText("45"); MaterialAlertDialogBuilder(activity).setTitle("自定义临时启用时长").setView(b.root).setPositiveButton(android.R.string.ok) { _, _ -> b.editText.text?.toString()?.toLongOrNull()?.coerceIn(1L, 1440L)?.let { runT(it) } }.show() } } })
             }
             sp.addView(cr); sp.addView(android.widget.TextView(activity).apply { text = "⏱ ${getString(R.string.action_deferred_task)} ›"; textSize = 12f; setTextColor(onSurf); alpha = 0.8f; setPadding(dp(4), dp(10), dp(4), dp(2)); setOnClickListener { dialog.dismiss(); val vs = resources.getIntArray(R.array.deferred_task_values); com.aistra.hail.utils.ActionSheet.showList(activity, getString(R.string.action_deferred_task), vs.map { v -> resources.getQuantityString(R.plurals.deferred_task_entry, v, v) to { HWork.setDeferredFrozen(pkg, !frozen, v.toLong()); showDockSnackbar(resources.getQuantityString(R.plurals.msg_deferred_task, v, v, action, info.name), Snackbar.LENGTH_INDEFINITE, getString(R.string.action_undo)) { HWork.cancelWork(pkg) } } }) } })
             tc.addView(sp); root.addView(tc)
@@ -547,9 +545,9 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             ensureInCheckedList(info)
             HailData.saveApps()
             updateCurrentList()
-        }.setNeutralButton(R.string.action_tag_add) { _, _ ->
+        }.setNegativeButton(R.string.action_tag_add) { _, _ ->
             showTagDialog(listOf(info))
-        }.setNegativeButton(android.R.string.cancel, null).show()
+        }.show()
     }
 
     private fun deselect(update: Boolean = true) {
@@ -647,9 +645,9 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             }
             HailData.saveApps()
             deselect()
-        }.setNeutralButton(R.string.action_tag_add) { _, _ ->
+        }.setNegativeButton(R.string.action_tag_add) { _, _ ->
             showTagDialog(selectedList)
-        }.setNegativeButton(android.R.string.cancel, null).show()
+        }.show()
     }
 
     @Composable
@@ -768,7 +766,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                     HailData.saveApps()
                     HailData.saveTags()
                 }
-            }.setNegativeButton(android.R.string.cancel, null).show()
+            }.show()
     }
 
     private fun exportToClipboard(list: List<AppInfo>) {
@@ -855,14 +853,30 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         (parentFragment?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>() ?: listOf(this)).forEach { it.refreshAdapterSafe() }
     }
     private fun refreshAdapterSafe() { if (::pagerAdapter.isInitialized) pagerAdapter.notifyDataSetChanged() }
-    fun toggleMultiSelectFromDock() {
-        if (multiselect) deselect()
-        else if (pagerAdapter.currentList.isNotEmpty()) { multiselect = true; PagerAdapter.isMultiSelectMode = true; notifyAllPagers(); updateBarTitle() }
+    fun toggleMultiSelectFromDock(selectAllOnEnter: Boolean = false) {
+        if (!::pagerAdapter.isInitialized) return
+        if (multiselect && !selectAllOnEnter) {
+            deselect()
+            return
+        }
+        val list = pagerAdapter.currentList
+        if (list.isEmpty()) {
+            HUI.showToast("当前分组暂无可选择的应用")
+            return
+        }
+        multiselect = true
+        PagerAdapter.isMultiSelectMode = true
+        if (selectAllOnEnter) {
+            selectedList.clear()
+            selectedList.addAll(list)
+        }
+        notifyAllPagers()
+        updateBarTitle()
     }
     private fun showDockSnackbar(msg: String, len: Int, actTxt: String, act: () -> Unit) {
         val anchor = multiSelectBar?.takeIf { it.visibility == View.VISIBLE } ?: activity.findViewById<View>(R.id.floating_dock)?.takeIf { it.visibility == View.VISIBLE }
         val d = resources.displayMetrics.density
-        val bgCol = com.aistra.hail.app.ThemeCustomizer.getDockFrostedColor(activity)
+        val bgCol = androidx.core.graphics.ColorUtils.setAlphaComponent(com.aistra.hail.app.ThemeCustomizer.getDockFrostedColor(activity), 244)
         val isDark = androidx.core.graphics.ColorUtils.calculateLuminance(androidx.core.graphics.ColorUtils.setAlphaComponent(bgCol, 255)) < 0.48
         val txtCol = if (isDark) android.graphics.Color.parseColor("#F4F7FA") else android.graphics.Color.parseColor("#1A1D21")
         val priCol = com.google.android.material.color.MaterialColors.getColor(activity, androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN)
