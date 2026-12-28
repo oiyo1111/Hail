@@ -16,6 +16,7 @@ object DesignTokens {
     const val DURATION_RELEASE_MS = 180L
     const val DURATION_SHEET_MS = 220L
 
+    fun capsuleBgColor(context: Context): Int = ColorUtils.setAlphaComponent(ThemeCustomizer.getDockFrostedColor(context), 244)
     fun capsuleTextColor(context: Context): Int { val isDark = ColorUtils.calculateLuminance(ColorUtils.setAlphaComponent(ThemeCustomizer.getDockFrostedColor(context), 255)) < 0.48; return if (isDark) Color.parseColor("#F5F8FA") else Color.parseColor("#14181D") }
     fun frostedCapsuleDrawable(context: Context, radiusDp: Float = RADIUS_CAPSULE_DP): GradientDrawable {
         val d = context.resources.displayMetrics.density
