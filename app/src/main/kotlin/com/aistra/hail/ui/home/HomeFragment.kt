@@ -177,6 +177,7 @@ class HomeFragment : MainFragment() {
                 activity?.let {
                     com.aistra.hail.app.ThemeCustomizer.syncChromeForActivity(it)
                     (it as? com.aistra.hail.ui.main.MainActivity)?.onHomePageChanged()
+                    (childFragmentManager.findFragmentByTag("f$position") as? PagerFragment)?.updateBarTitle()
                 }
             }
         })

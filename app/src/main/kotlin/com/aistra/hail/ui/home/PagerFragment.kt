@@ -501,15 +501,15 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             }
             val r1 = android.widget.LinearLayout(activity).apply { layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) } }
             r1.addView(pill(getString(R.string.action_launch), pri, androidx.core.graphics.ColorUtils.setAlphaComponent(pri, 32), 1.15f, 8) { launchApp(pkg) })
-            r1.addView(pill(action, onSurf, cardBg, 1f, 0) { if (!frozen) HailData.removeTempUnfrozenPkg(pkg); setListFrozen(!frozen, listOf(info)) })
+            r1.addView(pill(action, onSurf, cardBg, 1f, 0) { if (!frozen) { HWork.cancelWork(pkg); HailData.removeTempUnfrozenPkg(pkg) }; setListFrozen(!frozen, listOf(info)) })
             root.addView(r1)
             val tc = android.widget.LinearLayout(activity).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(dp(12), dp(6), dp(12), dp(6)); background = android.graphics.drawable.GradientDrawable().apply { setColor(cardBg); cornerRadius = dp(16).toFloat() }; layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) } }
             val th = android.widget.LinearLayout(activity).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
             val sp = android.widget.LinearLayout(activity).apply { orientation = android.widget.LinearLayout.VERTICAL; visibility = View.GONE; setPadding(0, dp(4), 0, dp(8)) }
-            th.addView(android.widget.TextView(activity).apply { text = "临时启用 · 熄屏冻回"; textSize = 14f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(onSurf); setPadding(dp(4), dp(10), dp(4), dp(10)); layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f); setOnClickListener { dialog.dismiss(); HailData.addTempUnfrozenPkg(pkg); app.setAutoFreezeService(); (activity as? com.aistra.hail.ui.main.MainActivity)?.refreshFreezeBadge(); launchApp(pkg) } })
+            th.addView(android.widget.TextView(activity).apply { text = "临时启用 · 熄屏冻回"; textSize = 14f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(onSurf); setPadding(dp(4), dp(10), dp(4), dp(10)); layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f); setOnClickListener { dialog.dismiss(); HailData.addTempUnfrozenPkg(pkg); app.setAutoFreezeService(); (activity as? com.aistra.hail.ui.main.MainActivity)?.refreshFreezeBadge(); updateCurrentList(); launchApp(pkg) } })
             th.addView(android.widget.TextView(activity).apply { text = "定时冻回 ▾"; textSize = 12f; setTextColor(pri); setPadding(dp(10), dp(6), dp(10), dp(6)); background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(pri, 26)) }; setOnClickListener { val ex = sp.visibility != View.VISIBLE; sp.visibility = if (ex) View.VISIBLE else View.GONE; text = if (ex) "定时冻回 ▴" else "定时冻回 ▾" } })
             tc.addView(th)
-            val cr = android.widget.LinearLayout(activity); fun runT(m: Long) { HailData.addTempUnfrozenPkg(pkg, m); HWork.setDeferredFrozen(pkg, true, m); launchApp(pkg) }
+            val cr = android.widget.LinearLayout(activity); fun runT(m: Long) { HailData.addTempUnfrozenPkg(pkg, m); HWork.setDeferredFrozen(pkg, true, m); updateCurrentList(); launchApp(pkg) }
             listOf("15分钟" to 15L, "30分钟" to 30L, "60分钟" to 60L, "自定义" to -1L).forEachIndexed { i, (tx, m) ->
                 cr.addView(android.widget.TextView(activity).apply { text = tx; textSize = 13f; setTextColor(if (m > 0) pri else onSurf); gravity = android.view.Gravity.CENTER; setPadding(dp(4), dp(8), dp(4), dp(8)); layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { if (i < 3) marginEnd = dp(6) }; background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(if (m > 0) pri else onSurf, 24)) }; setOnClickListener { dialog.dismiss(); if (m > 0) runT(m) else { val b = DialogInputBinding.inflate(layoutInflater); b.inputLayout.hint = "输入分钟数（1~1440）"; b.editText.inputType = android.text.InputType.TYPE_CLASS_NUMBER; b.editText.setText("45"); MaterialAlertDialogBuilder(activity).setTitle("自定义临时启用时长").setView(b.root).setPositiveButton(android.R.string.ok) { _, _ -> b.editText.text?.toString()?.toLongOrNull()?.coerceIn(1L, 1440L)?.let { runT(it) } }.show() } } })
             }
@@ -518,12 +518,12 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             val fourthAct: Pair<String, () -> Unit> = if (tid != HailData.TAG_DEFAULT) {
                 "移出「$tagName」" to { if (info.tagIdList.remove(tid) && info.tagIdList.isEmpty()) info.tagIdList.add(HailData.TAG_DEFAULT); HailData.saveApps(); updateCurrentList(); HUI.showToast("已移出「$tagName」并保留纳管") }
             } else {
-                "创建快捷方式" to { HShortcuts.addPinShortcut(info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg)) }
+                "多选批量" to { multiselect = true; PagerAdapter.isMultiSelectMode = true; if (info !in selectedList) selectedList.add(info); notifyAllPagers(); updateBarTitle() }
             }
             val tools = listOf(
                 getString(if (info.pinned) R.string.action_unpin else R.string.action_pin) to { info.pinned = !info.pinned; ensureInCheckedList(info); HailData.saveApps(); updateCurrentList() },
                 getString(if (info.whitelisted) R.string.action_remove_whitelist else R.string.action_whitelist) to { info.whitelisted = !info.whitelisted; ensureInCheckedList(info); HailData.saveApps(); updateCurrentList() },
-                getString(R.string.action_tag_set) to { tagDialog(info) },
+                "创建快捷方式" to { HShortcuts.addPinShortcut(info, pkg, info.name, HailApi.getIntentForPackage(HailApi.ACTION_LAUNCH, pkg)) },
                 fourthAct
             )
             val tagScroll = android.widget.HorizontalScrollView(activity).apply { isHorizontalScrollBarEnabled = false; layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) } }

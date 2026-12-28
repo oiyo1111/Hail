@@ -162,7 +162,7 @@ object MoreControlSheet {
             setTextColor(if (tempPkgs.isNotEmpty()) primary else onSurfaceVar)
             if (tempPkgs.isNotEmpty()) setOnClickListener {
                 dialog.dismiss()
-                val items = tempPkgs.map { p -> "${HailData.checkedList.find { it.packageName == p }?.name ?: p}（立即冻回）" to { com.aistra.hail.work.HWork.cancelWork(p); HailData.removeTempUnfrozenPkg(p); AppManager.setAppFrozen(p, true); activePager()?.updateCurrentList(); HUI.showToast("已冻回") } } + ("全部立即冻回 (${tempPkgs.size} 个)" to { tempPkgs.forEach { p -> com.aistra.hail.work.HWork.cancelWork(p); HailData.removeTempUnfrozenPkg(p); AppManager.setAppFrozen(p, true) }; activePager()?.updateCurrentList(); HUI.showToast("已全部冻回") })
+                val items = tempPkgs.map { p -> "${HailData.checkedList.find { it.packageName == p }?.name ?: p}（立即冻回）" to { com.aistra.hail.work.HWork.cancelWork(p); HailData.removeTempUnfrozenPkg(p); AppManager.setAppFrozen(p, true); activePager()?.updateCurrentList(); activity.refreshFreezeBadge(); HUI.showToast("已冻回") } } + ("全部立即冻回 (${tempPkgs.size} 个)" to { tempPkgs.forEach { p -> com.aistra.hail.work.HWork.cancelWork(p); HailData.removeTempUnfrozenPkg(p); AppManager.setAppFrozen(p, true) }; activePager()?.updateCurrentList(); activity.refreshFreezeBadge(); HUI.showToast("已全部冻回") })
                 ActionSheet.showList(activity, "临时运行中应用", items)
             }
         })
@@ -255,13 +255,13 @@ object MoreControlSheet {
                     val toRestore = HailData.checkedList.filter { it.packageName in snapPkgs && AppManager.isAppFrozen(it.packageName) }
                     HailData.setFocusSnapshotPkgs(emptySet())
                     val cnt = AppManager.setListFrozen(false, *toRestore.toTypedArray()) ?: 0
-                    activePager()?.updateCurrentList(); HUI.showToast("已结束专注，恢复 $cnt 个活跃应用")
+                    activePager()?.updateCurrentList(); activity.refreshFreezeBadge(); HUI.showToast("已结束专注，恢复 $cnt 个活跃应用")
                 } else {
                     val running = HailData.checkedList.filter { !it.whitelisted && !AppManager.isAppFrozen(it.packageName) }
                     if (running.isEmpty()) { HUI.showToast("当前没有运行中的受管应用"); return@setOnClickListener }
                     HailData.setFocusSnapshotPkgs(running.map { it.packageName }.toSet())
                     val cnt = AppManager.setListFrozen(true, *running.toTypedArray()) ?: 0
-                    activePager()?.updateCurrentList(); HUI.showToast("已开启专注深冻，冻结并保存 $cnt 个活跃快照")
+                    activePager()?.updateCurrentList(); activity.refreshFreezeBadge(); HUI.showToast("已开启专注深冻，冻结并保存 $cnt 个活跃快照")
                 }
             }
         }
