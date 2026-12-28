@@ -175,7 +175,7 @@ object HailData {
     fun isChecked(packageName: String): Boolean = checkedList.any { it.packageName == packageName }
 
     fun addCheckedApp(packageName: String, tagId: Int = 0, saveApps: Boolean = true) {
-        checkedList.add(AppInfo(packageName, tagIdList = mutableListOf(tagId)))
+        checkedList.add(AppInfo(packageName, tagIdList = mutableListOf(tagId))); FrecencyManager.recordLaunch(packageName)
         if (saveApps) saveApps()
     }
 

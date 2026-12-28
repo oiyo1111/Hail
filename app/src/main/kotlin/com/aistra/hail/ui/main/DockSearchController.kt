@@ -22,7 +22,6 @@ import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import com.aistra.hail.R
 import com.aistra.hail.app.DesignTokens
 import com.aistra.hail.app.HailData
-import com.aistra.hail.app.ThemeCustomizer
 import com.aistra.hail.ui.home.PagerFragment
 import com.aistra.hail.utils.HUI
 import com.google.android.material.card.MaterialCardView
@@ -50,7 +49,7 @@ class DockSearchController(
         val dp = activity.resources.displayMetrics.density
         val cap = searchCapsule ?: buildCapsule(parent, dp).also { searchCapsule = it }
         onSearchStateChanged(true)
-        cap.setCardBackgroundColor(ThemeCustomizer.getDockFrostedColor(activity))
+        cap.setCardBackgroundColor(DesignTokens.capsuleBgColor(activity))
         floatingDock.visibility = View.GONE
         cap.alpha = 0f; cap.scaleX = 0.94f; cap.scaleY = 0.94f; cap.translationY = 16f * dp
         cap.visibility = View.VISIBLE
@@ -145,7 +144,7 @@ class DockSearchController(
             input.setPadding((6 * dp).toInt(), (8 * dp).toInt(), (6 * dp).toInt(), (8 * dp).toInt())
             input.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
             input.setOnEditorActionListener { _, actionId, _ ->
-                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH && pagerProvider()?.launchSingleSearchMatch() == true) { dismiss(); true } else false
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH && pagerProvider()?.launchFirstSearchMatch() == true) { dismiss(); true } else false
             }
             val matchTag = TextView(context).apply {
                 textSize = 11.5f; setTextColor(primaryC); visibility = View.GONE

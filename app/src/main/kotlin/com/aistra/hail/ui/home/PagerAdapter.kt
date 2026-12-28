@@ -26,6 +26,7 @@ class PagerAdapter(
     var onToggleCollapse: (() -> Unit)? = null
     var showLowFreqBannerPkg: String? = null
     var lowFreqCollapsed: Boolean = false
+    var frequentPkgs: Set<String> = emptySet()
     companion object { var isMultiSelectMode: Boolean = false }
 
     init {

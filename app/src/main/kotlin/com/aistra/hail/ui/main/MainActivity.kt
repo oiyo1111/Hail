@@ -36,6 +36,33 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
     private var floatingDockView: View? = null
     private var isDockScrollHidden = false
     private var isSearchActive = false
+    fun refreshFreezeBadge() {
+        val btn = findViewById<com.google.android.material.card.MaterialCardView>(R.id.dock_freeze) ?: return
+        val cnt = HailData.checkedList.count { !it.whitelisted && !AppManager.isAppFrozen(it.packageName) }
+        btn.overlay.clear()
+        if (cnt <= 0) return
+        val d = resources.displayMetrics.density
+        val pri = com.google.android.material.color.MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN)
+        val onPri = com.google.android.material.color.MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnPrimary, android.graphics.Color.WHITE)
+        btn.post {
+            if (btn.width <= 0) return@post
+            btn.overlay.clear()
+            btn.overlay.add(object : android.graphics.drawable.Drawable() {
+                private val bg = android.graphics.Paint(1).apply { color = pri }
+                private val bd = android.graphics.Paint(1).apply { color = onPri; style = android.graphics.Paint.Style.STROKE; strokeWidth = 1.4f * d }
+                private val tx = android.graphics.Paint(1).apply { color = onPri; textSize = 9.5f * d; typeface = android.graphics.Typeface.DEFAULT_BOLD; textAlign = android.graphics.Paint.Align.CENTER }
+                override fun draw(c: android.graphics.Canvas) {
+                    val r = 7.5f * d; val cx = btn.width - r - 1.5f * d; val cy = r + 1.5f * d
+                    c.drawCircle(cx, cy, r, bg); c.drawCircle(cx, cy, r, bd)
+                    val label = if (cnt > 99) "99" else cnt.toString()
+                    c.drawText(label, cx, cy - (tx.descent() + tx.ascent()) / 2f, tx)
+                }
+                override fun setAlpha(a: Int) {}
+                override fun setColorFilter(cf: android.graphics.ColorFilter?) {}
+                @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+            })
+        }
+    }
     fun onHomePageChanged() { (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)?.childFragmentManager?.fragments?.filterIsInstance<HomeFragment>()?.firstOrNull()?.childFragmentManager?.fragments?.firstOrNull { it.isVisible }?.let { (it as? PagerFragment)?.updateCurrentList() } }
     fun setDockScrollHidden(hidden: Boolean) {
         if (isSearchActive) return
@@ -100,6 +127,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         appbar = appBarMain.appBarLayout
         floatingDockView = floatingDock
         com.aistra.hail.app.ThemeCustomizer.syncDockForActivity(this@MainActivity)
+        refreshFreezeBadge()
         listOf(dockApps, dockSearch, dockFreeze, dockSelect, dockMore).forEach { HUI.bindPressScale(it, 0.90f) }
 
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment

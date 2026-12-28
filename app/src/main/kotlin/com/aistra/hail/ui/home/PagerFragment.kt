@@ -256,14 +256,18 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 binding.btnEmptyAdd.setOnClickListener {
                     activity.findViewById<View>(R.id.dock_apps)?.performClick()
                 }
-                val freqList = resultList.filter { FrecencyManager.isFrequent(it.packageName, it.pinned) }
-                val lowList = resultList.filterNot { FrecencyManager.isFrequent(it.packageName, it.pinned) }
+                val baseFreq = resultList.filter { FrecencyManager.isFrequent(it.packageName, it.pinned) }
+                val freqSet = if (baseFreq.isNotEmpty() || resultList.size <= 4) baseFreq.map { it.packageName }.toSet()
+                else resultList.take(maxOf(4, (resultList.size * 0.3).toInt())).map { it.packageName }.toSet()
+                pagerAdapter.frequentPkgs = freqSet
+                val freqList = resultList.filter { it.packageName in freqSet }
+                val lowList = resultList.filterNot { it.packageName in freqSet }
                 val displayList = if (freqList.isNotEmpty() && lowList.isNotEmpty() && collapseLowFreq) freqList + lowList.take(1) else resultList
                 pagerAdapter.showLowFreqBannerPkg = if (freqList.isNotEmpty() && lowList.isNotEmpty()) lowList.first().packageName else null
                 pagerAdapter.lowFreqCollapsed = collapseLowFreq
                 PagerAdapter.isMultiSelectMode = multiselect; pagerAdapter.submitList(displayList); notifyAllPagers()
                 onSearchCountChanged?.invoke(if (isSearching) resultList.size else -1)
-                app.setAutoFreezeService()
+                app.setAutoFreezeService(); (activity as? com.aistra.hail.ui.main.MainActivity)?.refreshFreezeBadge()
             }
         }
     }
@@ -325,12 +329,17 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         r1.addView(chip("冻结", pri, androidx.core.graphics.ColorUtils.setAlphaComponent(pri, 26), 1f, 5) {
             if (selectedList.isNotEmpty()) { setListFrozen(true, selectedList.toList(), false); deselect() }
         })
-        r1.addView(chip("仅解冻", onSurf, androidx.core.graphics.ColorUtils.setAlphaComponent(onSurf, 14), 1.15f, 5) {
-            if (selectedList.isNotEmpty()) { setListFrozen(false, selectedList.toList(), false); deselect() }
-        })
+        r1.addView(chip("临时启用", pri, androidx.core.graphics.ColorUtils.setAlphaComponent(pri, 18), 1.25f, 5) {
+            if (selectedList.isNotEmpty()) {
+                val list = selectedList.toList()
+                list.forEach { HailData.addTempUnfrozenPkg(it.packageName) }
+                setListFrozen(false, list, false); app.setAutoFreezeService(); deselect()
+                HUI.showToast("已临时启用 ${list.size} 个应用（熄屏自动冻回）")
+            }
+        }.apply { tag = "need_sel" })
         r1.addView(chip("分组", onSurf, androidx.core.graphics.ColorUtils.setAlphaComponent(onSurf, 14), 1f, 5) {
             if (selectedList.isNotEmpty()) triStateTagDialog()
-        })
+        }.apply { tag = "need_sel" })
         r1.addView(chip("✕", onSurf, androidx.core.graphics.ColorUtils.setAlphaComponent(onSurf, 14), 0f, 0) { deselect() }.apply {
             setPadding(iDp(11), iDp(8), iDp(11), iDp(8))
         })
@@ -396,10 +405,10 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
 
     var onSearchCountChanged: ((Int) -> Unit)? = null
-    fun launchSingleSearchMatch(): Boolean {
+    fun launchFirstSearchMatch(): Boolean {
         val list = if (::pagerAdapter.isInitialized) pagerAdapter.currentList else return false
-        if (list.size == 1 && list[0].applicationInfo != null) { launchApp(list[0].packageName); return true }
-        return false
+        val first = list.firstOrNull { it.applicationInfo != null } ?: return false
+        launchApp(first.packageName); return true
     }
 
     fun updateBarTitle() {
@@ -412,6 +421,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             if (PagerAdapter.isMultiSelectMode != multiselect) { PagerAdapter.isMultiSelectMode = multiselect; notifyAllPagers() }
             val bar = ensureMultiSelectBar()
             val showBar = multiselect
+            val hasSel = selectedList.isNotEmpty(); (bar as? android.view.ViewGroup)?.let { vg -> fun upd(v: View) { if (v.tag == "need_sel") { v.isEnabled = hasSel; v.alpha = if (hasSel) 1f else 0.42f }; if (v is android.view.ViewGroup) for (i in 0 until v.childCount) upd(v.getChildAt(i)) }; upd(vg) }
             bar.findViewWithTag<android.widget.TextView>("btn_select_all")?.text =
                 if (pagerAdapter.currentList.isNotEmpty() && selectedList.size >= pagerAdapter.currentList.size) "反选" else "全选"
             val dock = activity.findViewById<View>(R.id.floating_dock)
@@ -496,7 +506,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             val tc = android.widget.LinearLayout(activity).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(dp(12), dp(6), dp(12), dp(6)); background = android.graphics.drawable.GradientDrawable().apply { setColor(cardBg); cornerRadius = dp(16).toFloat() }; layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) } }
             val th = android.widget.LinearLayout(activity).apply { gravity = android.view.Gravity.CENTER_VERTICAL }
             val sp = android.widget.LinearLayout(activity).apply { orientation = android.widget.LinearLayout.VERTICAL; visibility = View.GONE; setPadding(0, dp(4), 0, dp(8)) }
-            th.addView(android.widget.TextView(activity).apply { text = "临时启用 · 熄屏冻回"; textSize = 14f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(onSurf); setPadding(dp(4), dp(10), dp(4), dp(10)); layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f); setOnClickListener { dialog.dismiss(); HailData.addTempUnfrozenPkg(pkg); app.setAutoFreezeService(); launchApp(pkg) } })
+            th.addView(android.widget.TextView(activity).apply { text = "临时启用 · 熄屏冻回"; textSize = 14f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(onSurf); setPadding(dp(4), dp(10), dp(4), dp(10)); layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f); setOnClickListener { dialog.dismiss(); HailData.addTempUnfrozenPkg(pkg); app.setAutoFreezeService(); (activity as? com.aistra.hail.ui.main.MainActivity)?.refreshFreezeBadge(); launchApp(pkg) } })
             th.addView(android.widget.TextView(activity).apply { text = "定时冻回 ▾"; textSize = 12f; setTextColor(pri); setPadding(dp(10), dp(6), dp(10), dp(6)); background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(pri, 26)) }; setOnClickListener { val ex = sp.visibility != View.VISIBLE; sp.visibility = if (ex) View.VISIBLE else View.GONE; text = if (ex) "定时冻回 ▴" else "定时冻回 ▾" } })
             tc.addView(th)
             val cr = android.widget.LinearLayout(activity); fun runT(m: Long) { HailData.addTempUnfrozenPkg(pkg, m); HWork.setDeferredFrozen(pkg, true, m); launchApp(pkg) }
@@ -516,6 +526,27 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 getString(R.string.action_tag_set) to { tagDialog(info) },
                 fourthAct
             )
+            val tagScroll = android.widget.HorizontalScrollView(activity).apply { isHorizontalScrollBarEnabled = false; layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) } }
+            val tagRow = android.widget.LinearLayout(activity).apply { orientation = android.widget.LinearLayout.HORIZONTAL }
+            HailData.tags.filter { it.second >= 0 }.forEach { (tName, tId) ->
+                val chipTv = android.widget.TextView(activity).apply {
+                    textSize = 12.5f; setTypeface(null, android.graphics.Typeface.BOLD); setPadding(dp(11), dp(6), dp(11), dp(6))
+                    layoutParams = android.widget.LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(6) }
+                    fun render() {
+                        val active = tId in info.tagIdList
+                        text = if (active) "✓ $tName" else tName
+                        setTextColor(if (active) pri else onSurf)
+                        background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(if (active) androidx.core.graphics.ColorUtils.setAlphaComponent(pri, 34) else cardBg) }
+                    }
+                    render()
+                    setOnClickListener {
+                        if (tId in info.tagIdList) { if (info.tagIdList.size > 1) info.tagIdList.remove(tId) } else info.tagIdList.add(tId)
+                        ensureInCheckedList(info); HailData.saveApps(); updateCurrentList(); render()
+                    }
+                }
+                tagRow.addView(chipTv)
+            }
+            tagScroll.addView(tagRow); root.addView(tagScroll)
             val gb = android.widget.LinearLayout(activity).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(dp(8), dp(8), dp(8), dp(4)); background = android.graphics.drawable.GradientDrawable().apply { setColor(cardBg); cornerRadius = dp(16).toFloat() }; layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) } }
             tools.chunked(2).forEach { pair ->
                 val r = android.widget.LinearLayout(activity).apply { layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) } }
@@ -686,7 +717,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         if (wasFrozen && AppManager.setAppFrozen(packageName, false)) {
             if (HailData.defaultTempUnfreezeOnLaunch) {
                 HailData.addTempUnfrozenPkg(packageName)
-                app.setAutoFreezeService()
+                app.setAutoFreezeService(); (activity as? com.aistra.hail.ui.main.MainActivity)?.refreshFreezeBadge()
             }
             updateCurrentList()
         }
