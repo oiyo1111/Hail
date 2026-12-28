@@ -37,6 +37,9 @@ for f in kts:
         if '"' in code_part:
             errs.append(f"Unclosed String Literal: {os.path.basename(f)}:{idx}")
     body = "".join(l for l in lines if not l.startswith(("import ", "package ")))
+    for std_cls, std_pkg in [("ViewGroup", "android.view.ViewGroup"), ("FrameLayout", "android.widget.FrameLayout"), ("LinearLayout", "android.widget.LinearLayout")]:
+        if re.search(rf"(?<![.\w]){std_cls}\b", body) and f"import {std_pkg}" not in txt and "import android.view.*" not in txt and "import android.widget.*" not in txt:
+            errs.append(f"Missing Import ({os.path.basename(f)}): 使用了 {std_cls} 但未导入 {std_pkg}")
     for i, l in enumerate(lines, 1):
         m = re.match(r"^import\s+([\w.]+)\.([A-Za-z0-9_]+)\s*$", l.strip())
         if m:
