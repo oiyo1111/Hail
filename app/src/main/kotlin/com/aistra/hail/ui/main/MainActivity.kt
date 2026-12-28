@@ -67,7 +67,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
             })
         }
     }
-    fun onHomePageChanged() { (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)?.childFragmentManager?.fragments?.filterIsInstance<HomeFragment>()?.firstOrNull()?.childFragmentManager?.fragments?.firstOrNull { it.isVisible }?.let { (it as? PagerFragment)?.updateCurrentList() } }
+    fun onHomePageChanged() { val hf = (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)?.childFragmentManager?.fragments?.filterIsInstance<HomeFragment>()?.firstOrNull() ?: return; val pf = (hf.childFragmentManager.findFragmentByTag("f${hf.binding.pager.currentItem}") as? PagerFragment) ?: hf.childFragmentManager.fragments.filterIsInstance<PagerFragment>().firstOrNull { it.isResumed }; pf?.updateCurrentList() }
     fun setDockScrollHidden(hidden: Boolean) {
         if (isSearchActive) return
         val dock = floatingDockView ?: return

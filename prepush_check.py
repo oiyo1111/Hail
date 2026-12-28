@@ -17,6 +17,16 @@ for x in xmls:
 for f in kts:
     lines = open(f, encoding="utf-8").readlines()
     txt = "".join(lines)
+    if "firstOrNull { it.isVisible }" in txt and "PagerFragment" in txt:
+        errs.append(f"Pager2 Wrong Target ({os.path.basename(f)}): 禁止用 isVisible 定位 PagerFragment，请用 currentItem")
+    if os.path.basename(f) == "MainActivity.kt" and "btn.overlay.add" in txt:
+        errs.append("Badge Clip Risk (MainActivity.kt): 圆形按钮 overlay 会裁剪角标，请绘制在 floating_dock.overlay")
+    for m_alpha in re.finditer(r"getDockFrostedColor\([^)]*\)\s*,\s*(\d+)", txt):
+        if int(m_alpha.group(1)) < 235:
+            errs.append(f"Low Contrast Capsule ({os.path.basename(f)}): 浮层背景 Alpha={m_alpha.group(1)} < 235，壁纸下易看不清")
+    for blk in re.findall(r"MaterialAlertDialogBuilder[\s\S]{0,1800}?\.show\(\)", txt):
+        if blk.count(".setNeutralButton(") > 1 or blk.count(".setPositiveButton(") > 1 or blk.count(".setNegativeButton(") > 1:
+            errs.append(f"Duplicate Dialog Button ({os.path.basename(f)}): 同一弹窗存在重复按钮设置导致覆盖")
     if txt.count("{") != txt.count("}") or txt.count("(") != txt.count(")"):
         errs.append(f"Brace Err: {os.path.basename(f)}")
     clean_txt = re.sub(r'\$\{[^{}]*\}', '', re.sub(r'/\*[\s\S]*?\*/', '', re.sub(r'"""[\s\S]*?"""', '""', txt)))
@@ -63,4 +73,4 @@ for f in kts:
         if name not in pub_names and name not in ("get", "put", "tabs", "admin", "flags") and fn_b not in owners and re.search(rf"\.{re.escape(name)}\b", t):
             warns.append(f"Private Access Risk: {fn_b} calls .{name} (private in {','.join(owners)})")
 if warns: print("Extra Warnings:", warns)
-print("FULL AUDIT PASSED (0 Errors, 0 Dead XMLs)!")
+import subprocess; diff_stat = subprocess.getoutput("git diff --stat"); print("=== DIFF SCOPE ===\n" + (diff_stat or "(clean working tree)")); print("FULL AUDIT PASSED (0 Errors, 0 Dead XMLs)!")

@@ -73,7 +73,7 @@ object OrganizeSheet {
             val nh = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
             val hf = nh?.childFragmentManager?.fragments?.firstOrNull { it is HomeFragment } as? HomeFragment
             hf?.view?.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.pager)?.adapter?.notifyDataSetChanged()
-            (hf?.childFragmentManager?.fragments?.firstOrNull { it.isVisible } as? PagerFragment)?.updateCurrentList()
+            hf?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>()?.forEach { it.updateCurrentList() }
         }
 
         val root = LinearLayout(activity).apply {
