@@ -27,6 +27,12 @@ for f in kts:
     for blk in re.findall(r"MaterialAlertDialogBuilder[\s\S]{0,1800}?\.show\(\)", txt):
         if blk.count(".setNeutralButton(") > 1 or blk.count(".setPositiveButton(") > 1 or blk.count(".setNegativeButton(") > 1:
             errs.append(f"Duplicate Dialog Button ({os.path.basename(f)}): 同一弹窗存在重复按钮设置导致覆盖")
+    for m_lf in re.finditer(r"^ {8,}fun\s+([A-Za-z0-9_]+)\s*\(", txt, re.M):
+        lfn = m_lf.group(1)
+        after = txt[m_lf.end():]
+        m_next_member = re.search(r"^ {4}(?:override\s+|private\s+|internal\s+|public\s+)?fun\s+", after, re.M)
+        if m_next_member and re.search(rf"\b{re.escape(lfn)}\s*\(", after[m_next_member.start():]):
+            errs.append(f"Local Fun Scope Risk ({os.path.basename(f)}): 局部函数 {lfn}() 跨方法调用，请提升为类成员方法")
     if txt.count("{") != txt.count("}") or txt.count("(") != txt.count(")"):
         errs.append(f"Brace Err: {os.path.basename(f)}")
     clean_txt = re.sub(r'\$\{[^{}]*\}', '', re.sub(r'/\*[\s\S]*?\*/', '', re.sub(r'"""[\s\S]*?"""', '""', txt)))
