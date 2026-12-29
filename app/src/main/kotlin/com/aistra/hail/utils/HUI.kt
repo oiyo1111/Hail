@@ -38,7 +38,7 @@ object HUI {
     private var dismissRunnable: Runnable? = null
 
     fun showToast(text: CharSequence, isLengthLong: Boolean = false) {
-        val run = {
+        val run: () -> Unit = {
             val activity = ThemeCustomizer.currentActivity()
             if (activity != null && showCapsuleBanner(activity, text, isLengthLong, null, null)) Unit
             else Toast.makeText(app, text, if (isLengthLong) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
@@ -58,7 +58,7 @@ object HUI {
         durationMs: Long? = null,
         onAction: () -> Unit
     ) {
-        val run = {
+        val run: () -> Unit = {
             val activity = ThemeCustomizer.currentActivity()
             if (activity != null) showCapsuleBanner(activity, text, isLengthLong, actionText to onAction, durationMs)
             else Toast.makeText(app, text, Toast.LENGTH_LONG).show()
