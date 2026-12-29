@@ -5,7 +5,6 @@ import androidx.compose.material.icons.automirrored.outlined.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.rounded.*
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Bundle
 import android.provider.Settings
 import android.view.*
@@ -141,22 +140,20 @@ class SettingsFragment : MainFragment(), MenuProvider {
 
             preferenceCategory(key = "cat_ui", title = { Text(text = "界面外观") })
             preference(key = "theme_customizer", title = { Text(text = "外观与壁纸") }, summary = { Text(text = com.aistra.hail.app.ThemeCustomizer.getSummary(requireContext())) }, icon = { Icon(imageVector = Icons.Outlined.Star, contentDescription = null) }, onClick = { com.aistra.hail.app.ThemeCustomizer.showThemeDialog(requireActivity()) { pickWallpaperLauncher.launch("image/*") } })
-            item(key = HailData.ICON_PACK, contentType = "IconSettings") {
-                val stPack = rememberPreferenceState(HailData.ICON_PACK, HailData.ACTION_NONE)
+            item(key = "icon_settings", contentType = "IconSettings") {
                 val stGray = rememberPreferenceState(HailData.GRAYSCALE_ICON, true)
                 val stCompact = rememberPreferenceState(HailData.COMPACT_ICON, false)
                 val stAdaptive = rememberPreferenceState(HailData.SYNTHESIZE_ADAPTIVE_ICONS, false)
                 val summaryParts = buildList {
-                    add(iconPackName(stPack.value))
                     if (stGray.value) add(stringResource(R.string.grayscale_icon))
                     if (stCompact.value) add(stringResource(R.string.compact_icon))
                     if (stAdaptive.value) add(stringResource(R.string.synthesize_adaptive_icons))
                 }
                 Preference(
                     title = { Text(text = stringResource(R.string.icon_settings)) },
-                    summary = { Text(text = summaryParts.joinToString(" · ")) },
+                    summary = { Text(text = summaryParts.joinToString(" · ").ifEmpty { stringResource(R.string.action_none) }) },
                     icon = { Icon(imageVector = Icons.Outlined.Apps, contentDescription = null) },
-                    onClick = { showIconSettingsSheet(stPack, stGray, stCompact, stAdaptive) }
+                    onClick = { showIconSettingsSheet(stGray, stCompact, stAdaptive) }
                 )
             }
             horizontalDivider()
@@ -274,16 +271,13 @@ class SettingsFragment : MainFragment(), MenuProvider {
     }
 
     private fun showIconSettingsSheet(
-        packState: MutableState<String>,
         grayState: MutableState<Boolean>,
         compactState: MutableState<Boolean>,
         adaptiveState: MutableState<Boolean>
     ) {
-        val packs = mutableListOf(HailData.ACTION_NONE).apply { addAll(Intent(Intent.ACTION_MAIN).addCategory("com.anddoes.launcher.THEME").let { if (HTarget.T) app.packageManager.queryIntentActivities(it, PackageManager.ResolveInfoFlags.of(0)) else app.packageManager.queryIntentActivities(it, 0) }.map { it.activityInfo.packageName }) }
         val act = requireActivity(); val d = act.resources.displayMetrics.density
         val pri = com.google.android.material.color.MaterialColors.getColor(act, androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN)
         val onS = com.google.android.material.color.MaterialColors.getColor(act, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.WHITE)
-        val onSVar = com.google.android.material.color.MaterialColors.getColor(act, com.google.android.material.R.attr.colorOnSurfaceVariant, android.graphics.Color.GRAY)
         com.aistra.hail.utils.ActionSheet.create(act, getString(R.string.icon_settings)) { root, dialog ->
             fun addSectionLabel(label: String) {
                 root.addView(android.widget.TextView(act).apply {
@@ -317,27 +311,9 @@ class SettingsFragment : MainFragment(), MenuProvider {
             addSwitchRow(R.string.grayscale_icon, HailData.GRAYSCALE_ICON, grayState)
             addSwitchRow(R.string.compact_icon, HailData.COMPACT_ICON, compactState)
             addSwitchRow(R.string.synthesize_adaptive_icons, HailData.SYNTHESIZE_ADAPTIVE_ICONS, adaptiveState)
-            root.addView(android.view.View(act).apply {
-                layoutParams = android.widget.LinearLayout.LayoutParams(-1, (1 * d).toInt().coerceAtLeast(1)).apply {
-                    topMargin = (8 * d).toInt(); bottomMargin = (4 * d).toInt()
-                }
-                setBackgroundColor((onSVar and 0x00FFFFFF) or 0x22000000)
-            })
-            addSectionLabel(getString(R.string.icon_pack))
-            packs.forEach { pkg ->
-                val sel = packState.value == pkg
-                val row = android.widget.LinearLayout(act).apply { orientation = android.widget.LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL; setPadding((8 * d).toInt(), (10 * d).toInt(), (8 * d).toInt(), (10 * d).toInt()) }
-                row.addView(android.widget.ImageView(act).apply { layoutParams = android.widget.LinearLayout.LayoutParams((28 * d).toInt(), (28 * d).toInt()).apply { marginEnd = (12 * d).toInt() }; setImageDrawable(if (pkg == HailData.ACTION_NONE) AppCompatResources.getDrawable(act, R.mipmap.ic_launcher) else runCatching { app.packageManager.getApplicationIcon(pkg) }.getOrNull() ?: AppCompatResources.getDrawable(act, R.mipmap.ic_launcher)) })
-                row.addView(android.widget.TextView(act).apply { text = iconPackName(pkg); textSize = 15f; setTextColor(if (sel) pri else onS); layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f) })
-                if (sel) row.addView(android.widget.TextView(act).apply { text = "✓"; textSize = 16f; setTextColor(pri) })
-                row.setOnClickListener { HailData.sp.edit().putString(HailData.ICON_PACK, pkg).apply(); packState.value = pkg; AppIconCache.clear(); dialog.dismiss() }
-                root.addView(row)
-            }
         }.show()
     }
 
-    private fun iconPackName(pack: String): String = if (pack == HailData.ACTION_NONE) getString(R.string.action_none)
-    else HPackages.getApplicationInfoOrNull(pack)?.loadLabel(app.packageManager)?.toString() ?: pack
 
     private fun addPinShortcut() {
         MaterialAlertDialogBuilder(requireActivity()).setTitle(R.string.action_add_pin_shortcut)
