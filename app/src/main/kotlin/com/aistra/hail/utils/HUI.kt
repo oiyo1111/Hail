@@ -67,7 +67,7 @@ object HUI {
     }
 
     fun refreshActiveBannerTheme() {
-        val run = { activeBannerStyler?.invoke() }
+        val run: () -> Unit = { activeBannerStyler?.invoke() }
         if (Looper.myLooper() == Looper.getMainLooper()) run() else mainHandler.post(run)
     }
 
