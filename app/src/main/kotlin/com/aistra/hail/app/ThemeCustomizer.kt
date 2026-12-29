@@ -150,6 +150,7 @@ object ThemeCustomizer {
             btn.setCardBackgroundColor(btnBgColor)
             (btn.getChildAt(0) as? android.widget.ImageView)?.imageTintList = android.content.res.ColorStateList.valueOf(btnIconColor)
         }
+        com.aistra.hail.utils.HUI.refreshActiveBannerTheme()
     }
 
     fun getDockFrostedColor(c: Context): Int {
@@ -335,7 +336,7 @@ object ThemeCustomizer {
                 val sb = SeekBar(activity).apply { max = 255; progress = v; setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener { override fun onProgressChanged(s: SeekBar?, p: Int, u: Boolean) { if (i == 0) r = p else if (i == 1) g = p else b = p; tv.text = "$lb: $p"; upd() }; override fun onStartTrackingTouch(s: SeekBar?) {}; override fun onStopTrackingTouch(s: SeekBar?) {} }) }
                 root.addView(tv); root.addView(sb)
             }
-            root.addView(TextView(activity).apply { text = "应用配色"; gravity = Gravity.CENTER; textSize = 15f; setTextColor(Color.WHITE); layoutParams = LinearLayout.LayoutParams(-1, (44 * d).toInt()).apply { topMargin = (16 * d).toInt() }; background = GradientDrawable().apply { cornerRadius = 22 * d; setColor(pri) }; setOnClickListener { prefs.edit().putInt(KEY_BG_MODE, 2).putInt(KEY_CUSTOM_COLOR, Color.rgb(r, g, b)).apply(); applyBackgroundColor(activity, true); dialog.dismiss() } })
+            root.addView(TextView(activity).apply { text = "应用配色"; gravity = Gravity.CENTER; textSize = 15f; setTextColor(if (androidx.core.graphics.ColorUtils.calculateLuminance(pri) > 0.52) Color.parseColor("#14181D") else Color.WHITE); layoutParams = LinearLayout.LayoutParams(-1, (44 * d).toInt()).apply { topMargin = (16 * d).toInt() }; background = GradientDrawable().apply { cornerRadius = 22 * d; setColor(pri) }; setOnClickListener { prefs.edit().putInt(KEY_BG_MODE, 2).putInt(KEY_CUSTOM_COLOR, Color.rgb(r, g, b)).apply(); applyBackgroundColor(activity, true); dialog.dismiss() } })
         }.show()
     }
 }

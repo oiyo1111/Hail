@@ -122,7 +122,7 @@ class HomeFragment : MainFragment() {
                                 }
                                 HailData.saveApps()
                                 binding.pager.adapter?.notifyDataSetChanged()
-                            }.show()
+                            }
                         }
                     }
                 }; true
@@ -159,7 +159,7 @@ class HomeFragment : MainFragment() {
                         .setAction(R.string.action_undo) {
                             backup.forEach { (pkg, oldIds) -> HailData.checkedList.find { it.packageName == pkg }?.let { it.tagIdList.clear(); it.tagIdList.addAll(oldIds) } }
                             HailData.saveApps(); binding.pager.adapter?.notifyDataSetChanged()
-                        }.show()
+                        }
                 })
                 if (isBuiltIn) actions.add("修改名称" to { showRenameDefaultTagDialog(idx) })
                 else actions.add("编辑标签" to { showEditCustomTagDialog(idx) })

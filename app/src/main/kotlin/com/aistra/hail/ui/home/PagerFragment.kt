@@ -42,7 +42,6 @@ import com.aistra.hail.utils.*
 import com.aistra.hail.work.HWork
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -451,7 +450,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             return
         }
         if (info.applicationInfo == null) {
-            showDockSnackbar(getString(R.string.app_not_installed), Snackbar.LENGTH_LONG, getString(R.string.action_remove_home)) { removeCheckedApp(info.packageName) }
+            HUI.showActionBanner(getString(R.string.app_not_installed), getString(R.string.action_remove_home)) { removeCheckedApp(info.packageName) }
             return
         }
         launchApp(info.packageName)
@@ -513,7 +512,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             listOf("15分钟" to 15L, "30分钟" to 30L, "60分钟" to 60L, "自定义" to -1L).forEachIndexed { i, (tx, m) ->
                 cr.addView(android.widget.TextView(activity).apply { text = tx; textSize = 13f; setTextColor(if (m > 0) pri else onSurf); gravity = android.view.Gravity.CENTER; setPadding(dp(4), dp(8), dp(4), dp(8)); layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { if (i < 3) marginEnd = dp(6) }; background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(if (m > 0) pri else onSurf, 24)) }; setOnClickListener { dialog.dismiss(); if (m > 0) runT(m) else { val b = DialogInputBinding.inflate(layoutInflater); b.inputLayout.hint = "输入分钟数（1~1440）"; b.editText.inputType = android.text.InputType.TYPE_CLASS_NUMBER; b.editText.setText("45"); MaterialAlertDialogBuilder(activity).setTitle("自定义临时启用时长").setView(b.root).setPositiveButton(android.R.string.ok) { _, _ -> b.editText.text?.toString()?.toLongOrNull()?.coerceIn(1L, 1440L)?.let { runT(it) } }.show() } } })
             }
-            sp.addView(cr); sp.addView(android.widget.TextView(activity).apply { text = "⏱ ${getString(R.string.action_deferred_task)} ›"; textSize = 12f; setTextColor(onSurf); alpha = 0.8f; setPadding(dp(4), dp(10), dp(4), dp(2)); setOnClickListener { dialog.dismiss(); val vs = resources.getIntArray(R.array.deferred_task_values); com.aistra.hail.utils.ActionSheet.showList(activity, getString(R.string.action_deferred_task), vs.map { v -> resources.getQuantityString(R.plurals.deferred_task_entry, v, v) to { HWork.setDeferredFrozen(pkg, !frozen, v.toLong()); showDockSnackbar(resources.getQuantityString(R.plurals.msg_deferred_task, v, v, action, info.name), Snackbar.LENGTH_INDEFINITE, getString(R.string.action_undo)) { HWork.cancelWork(pkg) } } }) } })
+            sp.addView(cr); sp.addView(android.widget.TextView(activity).apply { text = "⏱ ${getString(R.string.action_deferred_task)} ›"; textSize = 12f; setTextColor(onSurf); alpha = 0.8f; setPadding(dp(4), dp(10), dp(4), dp(2)); setOnClickListener { dialog.dismiss(); val vs = resources.getIntArray(R.array.deferred_task_values); com.aistra.hail.utils.ActionSheet.showList(activity, getString(R.string.action_deferred_task), vs.map { v -> resources.getQuantityString(R.plurals.deferred_task_entry, v, v) to { HWork.setDeferredFrozen(pkg, !frozen, v.toLong()); HUI.showActionBanner(resources.getQuantityString(R.plurals.msg_deferred_task, v, v, action, info.name), getString(R.string.action_undo), durationMs = 6500L) { HWork.cancelWork(pkg) } } }) } })
             tc.addView(sp); root.addView(tc)
             val fourthAct: Pair<String, () -> Unit> = if (tid != HailData.TAG_DEFAULT) {
                 "移出「$tagName」" to { if (info.tagIdList.remove(tid) && info.tagIdList.isEmpty()) info.tagIdList.add(HailData.TAG_DEFAULT); HailData.saveApps(); updateCurrentList(); HUI.showToast("已移出「$tagName」并保留纳管") }
@@ -904,27 +903,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         notifyAllPagers()
         updateBarTitle()
     }
-    private fun showDockSnackbar(msg: String, len: Int, actTxt: String, act: () -> Unit) {
-        val anchor = multiSelectBar?.takeIf { it.visibility == View.VISIBLE } ?: activity.findViewById<View>(R.id.floating_dock)?.takeIf { it.visibility == View.VISIBLE }
-        val d = resources.displayMetrics.density
-        val bgCol = androidx.core.graphics.ColorUtils.setAlphaComponent(com.aistra.hail.app.ThemeCustomizer.getDockFrostedColor(activity), 244)
-        val isDark = androidx.core.graphics.ColorUtils.calculateLuminance(androidx.core.graphics.ColorUtils.setAlphaComponent(bgCol, 255)) < 0.48
-        val txtCol = if (isDark) android.graphics.Color.parseColor("#F4F7FA") else android.graphics.Color.parseColor("#1A1D21")
-        val priCol = com.google.android.material.color.MaterialColors.getColor(activity, androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN)
-        Snackbar.make(binding.root, msg, len).apply {
-            anchor?.let { anchorView = it }
-            view.translationY = -14f * d
-            view.background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = 22f * d
-                setColor(bgCol)
-                setStroke((1 * d).toInt().coerceAtLeast(1), androidx.core.graphics.ColorUtils.setAlphaComponent(if (isDark) android.graphics.Color.WHITE else android.graphics.Color.BLACK, 64))
-            }
-            setTextColor(txtCol)
-            setActionTextColor(priCol)
-            setAction(actTxt) { act() }
-        }.show()
-    }
-
     fun resetViewToTop() {
         if (_binding != null) { binding.recyclerView.smoothScrollToPosition(0); updateCurrentList(); updateBarTitle() }
     }
@@ -937,7 +915,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             setListFrozen(true, targets, showToast = false)
             val frozenNow = targets.filter { AppManager.isAppFrozen(it.packageName) }
             if (frozenNow.isNotEmpty() && _binding != null) {
-                showDockSnackbar(getString(R.string.msg_freeze, frozenNow.size.toString()), Snackbar.LENGTH_LONG, getString(R.string.action_undo)) { setListFrozen(false, frozenNow) }
+                HUI.showActionBanner(getString(R.string.msg_freeze, frozenNow.size.toString()), getString(R.string.action_undo)) { setListFrozen(false, frozenNow) }
             }
             return
         }

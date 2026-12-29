@@ -173,7 +173,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
             rm.addView(pill(getString(R.string.action_uninstall), errCol, androidx.core.graphics.ColorUtils.setAlphaComponent(errCol, 24), 1f, if (un) 8 else 0) { uninstallApp(name, pkg) })
             if (un) rm.addView(pill(getString(R.string.action_reinstall), pri, androidx.core.graphics.ColorUtils.setAlphaComponent(pri, 24), 1f, 0) { if (AppManager.reinstallApp(pkg)) updateAppList() else HUI.showToast(R.string.operation_failed, name) })
             root.addView(rm)
-        }.show()
+        }
     }
 
 
@@ -339,11 +339,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
             if (invert) {
                 HUI.showToast("已完成反选")
             } else {
-                com.google.android.material.snackbar.Snackbar.make(
-                    binding.recyclerView,
-                    "已全选当前列表 (${list.size} 个)",
-                    com.google.android.material.snackbar.Snackbar.LENGTH_LONG
-                ).setAction("反选") {
+                HUI.showActionBanner("已全选当前列表 (${list.size} 个)", "反选") {
                     list.forEach { info ->
                         val pkg = info.packageName
                         if (HailData.isChecked(pkg)) HailData.removeCheckedApp(pkg, false)
@@ -353,7 +349,7 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
         activity.supportActionBar?.title = "${getString(R.string.title_apps)} (${HailData.checkedList.size})"
                     appsAdapter.notifyDataSetChanged()
                     HUI.showToast("已完成反选")
-                }.show()
+                }
             }
         }
         val runBatch = {
