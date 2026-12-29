@@ -130,6 +130,7 @@ object HUI {
             iconBg.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(ColorUtils.setAlphaComponent(actCol, 38)) }
             iconView.imageTintList = ColorStateList.valueOf(actCol); msgView.setTextColor(txtCol)
             actionBtn?.apply { setTextColor(actCol); background = GradientDrawable().apply { cornerRadius = 14f * d; setColor(ColorUtils.setAlphaComponent(actCol, 32)) } }
+            Unit
         }
         applyStyle(); capsule.addView(iconBg); capsule.addView(msgView); actionBtn?.let { capsule.addView(it) }
 
