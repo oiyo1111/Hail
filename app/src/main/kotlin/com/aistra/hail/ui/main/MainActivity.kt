@@ -131,6 +131,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         fab = appBarMain.fab
         appbar = appBarMain.appBarLayout
         floatingDockView = floatingDock
+        LiquidGlassDockHelper.attach(floatingDock)
         com.aistra.hail.app.ThemeCustomizer.syncDockForActivity(this@MainActivity)
         refreshFreezeBadge()
         listOf(dockApps, dockSearch, dockFreeze, dockSelect, dockMore).forEach { HUI.bindPressScale(it, 0.90f) }

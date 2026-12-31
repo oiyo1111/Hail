@@ -12,7 +12,7 @@ object ActionSheet {
         val outline = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(12), dp(20), dp(24))
-            background = GradientDrawable().apply { setColor(surface); setStroke(1, ColorUtils.setAlphaComponent(outline, 42)); cornerRadii = floatArrayOf(24*d,24*d,24*d,24*d,0f,0f,0f,0f) }
+            background = com.aistra.hail.app.DesignTokens.fresnelGlassDrawable(context, surface, 24f, floatArrayOf(24*d,24*d,24*d,24*d,0f,0f,0f,0f))
         }
         root.addView(View(context).apply {
             layoutParams = LinearLayout.LayoutParams(dp(36), dp(4)).apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(14) }
@@ -38,7 +38,7 @@ object ActionSheet {
             listOf(false to items.filterNot { (l, _) -> danger.any { l.contains(it) } }, true to items.filter { (l, _) -> danger.any { l.contains(it) } }).filter { it.second.isNotEmpty() }.forEachIndexed { gIdx, (isD, grp) ->
                 val box = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL; setPadding(dp(6), dp(4), dp(6), dp(4))
-                    background = GradientDrawable().apply { setColor(if (isD) ColorUtils.setAlphaComponent(errorCol, 20) else cardBg); cornerRadius = dp(16).toFloat() }
+                    background = com.aistra.hail.app.DesignTokens.fresnelGlassDrawable(context, if (isD) ColorUtils.setAlphaComponent(errorCol, 22) else cardBg, 16f, isDanger = isD)
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { if (gIdx == 0) bottomMargin = dp(10) }
                 }
                 grp.forEach { (label, act) ->
@@ -65,7 +65,7 @@ object ActionSheet {
             listOf(false to items.filterNot { (_, l, _) -> danger.any { l.contains(it) } }, true to items.filter { (_, l, _) -> danger.any { l.contains(it) } }).filter { it.second.isNotEmpty() }.forEachIndexed { gIdx, (isD, grp) ->
                 val box = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL; setPadding(dp(6), dp(4), dp(6), dp(4))
-                    background = GradientDrawable().apply { setColor(if (isD) ColorUtils.setAlphaComponent(errorCol, 20) else cardBg); cornerRadius = dp(16).toFloat() }
+                    background = com.aistra.hail.app.DesignTokens.fresnelGlassDrawable(context, if (isD) ColorUtils.setAlphaComponent(errorCol, 22) else cardBg, 16f, isDanger = isD)
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { if (gIdx == 0) bottomMargin = dp(10) }
                 }
                 grp.forEach { (iconRes, label, act) ->

@@ -50,4 +50,51 @@ object DesignTokens {
             setStroke((1.1f * d).toInt().coerceAtLeast(1), stroke)
         }
     }
+
+    fun isPureBlackMode(context: Context): Boolean =
+        ThemeCustomizer.getCustomBaseColor(context) == Color.BLACK
+
+    fun fresnelGlassDrawable(
+        context: Context,
+        fillColor: Int,
+        radiusDp: Float = RADIUS_CARD_DP,
+        customRadii: FloatArray? = null,
+        isDanger: Boolean = false
+    ): android.graphics.drawable.Drawable {
+        val d = context.resources.displayMetrics.density
+        val pureBlack = isPureBlackMode(context)
+        val isDark = pureBlack || isCapsuleDark(context)
+        val errCol = MaterialColors.getColor(context, androidx.appcompat.R.attr.colorError, Color.RED)
+        val topLeftEdge = when {
+            isDanger -> ColorUtils.setAlphaComponent(errCol, if (pureBlack) 72 else 115)
+            pureBlack -> ColorUtils.setAlphaComponent(Color.WHITE, 46)
+            isDark -> ColorUtils.setAlphaComponent(Color.WHITE, 82)
+            else -> ColorUtils.setAlphaComponent(Color.WHITE, 210)
+        }
+        val bottomRightEdge = when {
+            isDanger -> ColorUtils.setAlphaComponent(errCol, 18)
+            pureBlack -> ColorUtils.setAlphaComponent(Color.WHITE, 10)
+            isDark -> ColorUtils.setAlphaComponent(Color.WHITE, 16)
+            else -> ColorUtils.setAlphaComponent(Color.BLACK, 24)
+        }
+        val borderLayer = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(topLeftEdge, ColorUtils.setAlphaComponent(topLeftEdge, 14), bottomRightEdge)
+        ).apply {
+            if (customRadii != null) cornerRadii = customRadii else cornerRadius = radiusDp * d
+        }
+        val fillLayer = GradientDrawable().apply {
+            setColor(fillColor)
+            if (customRadii != null) {
+                val inset = (1.1f * d).coerceAtLeast(1f)
+                cornerRadii = customRadii.map { (it - inset).coerceAtLeast(0f) }.toFloatArray()
+            } else {
+                cornerRadius = (radiusDp * d - 1.1f * d).coerceAtLeast(0f)
+            }
+        }
+        val strokePx = (1.1f * d).toInt().coerceAtLeast(1)
+        return android.graphics.drawable.LayerDrawable(arrayOf(borderLayer, fillLayer)).apply {
+            setLayerInset(1, strokePx, strokePx, strokePx, strokePx)
+        }
+    }
 }
