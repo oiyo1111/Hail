@@ -146,8 +146,10 @@ object HUI {
         fun scanVisibleBottomCards(vg: ViewGroup) {
             for (i in 0 until vg.childCount) {
                 val c = vg.getChildAt(i)
-                if (c.visibility == View.VISIBLE && c is com.google.android.material.card.MaterialCardView && c.height in dp(44f)..dp(160f)) {
-                    val loc = IntArray(2); c.getLocationInWindow(loc); if (loc[1] > decorHeight / 2) checkBottomAnchor(c)
+                if (c.visibility == View.VISIBLE && c.alpha > 0.5f && c is com.google.android.material.card.MaterialCardView && c.height in dp(44f)..dp(160f)) {
+                    val loc = IntArray(2); c.getLocationInWindow(loc)
+                    val bottomGap = decorHeight - (loc[1] + c.height)
+                    if (loc[1] > decorHeight / 2 && bottomGap <= sysBottom + dp(100f)) checkBottomAnchor(c)
                 } else if (c is ViewGroup && c.visibility == View.VISIBLE) scanVisibleBottomCards(c)
             }
         }

@@ -757,6 +757,13 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         when (val result = AppManager.setListFrozen(frozen, *filtered.toTypedArray())) {
             null -> HUI.showToast(R.string.permission_denied)
             else -> {
+                if (::pagerAdapter.isInitialized) {
+                    filtered.forEach { item ->
+                        val idx = pagerAdapter.currentList.indexOf(item)
+                        if (idx >= 0) pagerAdapter.notifyItemChanged(idx)
+                    }
+                }
+                (activity as? com.aistra.hail.ui.main.MainActivity)?.refreshFreezeBadge()
                 if (updateList) updateCurrentList()
                 if (showToast) HUI.showToast(if (frozen) R.string.msg_freeze else R.string.msg_unfreeze, result)
             }
