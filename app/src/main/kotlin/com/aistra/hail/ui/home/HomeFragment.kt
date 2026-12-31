@@ -111,7 +111,7 @@ class HomeFragment : MainFragment() {
                                     it.updateCurrentList(); if (idx == binding.pager.currentItem) it.updateBarTitle()
                                 }
                             }
-                            com.aistra.hail.utils.HUI.showToast("已将 ${pkgs.size} 个应用移至: ${t.first}", true, "撤销", {
+                            com.aistra.hail.utils.HUI.showActionBanner("已将 ${pkgs.size} 个应用移至: ${t.first}", "撤销") {
                                 snapshots.forEach { (pkg, wasNew, oldTags) ->
                                     if (wasNew) {
                                         HailData.removeCheckedApp(pkg, false)
@@ -124,7 +124,7 @@ class HomeFragment : MainFragment() {
                                 }
                                 HailData.saveApps()
                                 for (idx in tags.indices) { (childFragmentManager.findFragmentByTag("f$idx") as? PagerFragment)?.updateCurrentList() }
-                            })
+                            }
                         }
                     }
                 }; true
@@ -157,10 +157,10 @@ class HomeFragment : MainFragment() {
                     val backup = allInGroup.map { it.packageName to it.tagIdList.toList() }
                     allInGroup.forEach { it.tagIdList.clear(); it.tagIdList.add(HailData.TAG_DEFAULT) }
                     HailData.saveApps(); binding.pager.adapter?.notifyDataSetChanged()
-                    com.aistra.hail.utils.HUI.showToast("已将 ${allInGroup.size} 个应用归入默认", true, getString(R.string.action_undo), {
+                    com.aistra.hail.utils.HUI.showActionBanner("已将 ${allInGroup.size} 个应用归入默认", getString(R.string.action_undo)) {
                         backup.forEach { (pkg, oldIds) -> HailData.checkedList.find { it.packageName == pkg }?.let { it.tagIdList.clear(); it.tagIdList.addAll(oldIds) } }
                         HailData.saveApps(); binding.pager.adapter?.notifyDataSetChanged()
-                    })
+                    }
                 })
                 if (isBuiltIn) actions.add("修改名称" to { showRenameDefaultTagDialog(idx) })
                 else actions.add("编辑分组" to { showEditCustomTagDialog(idx) })
@@ -187,7 +187,7 @@ class HomeFragment : MainFragment() {
             binding.root.postDelayed({
                 if (_binding != null && isAdded && !HailData.gestureHintShown) {
                     val hintMsg = if (tags.size > 1) "长按雪花冻结本组 · 拖动图标至顶部分组归类" else "长按图标打开单选菜单 · 点击雪花一键冻结"
-                    com.aistra.hail.utils.HUI.showToast(hintMsg, true, "知道了", { HailData.gestureHintShown = true }, 7000L)
+                    com.aistra.hail.utils.HUI.showActionBanner(hintMsg, "知道了", true, 7000L) { HailData.gestureHintShown = true }
                 }
             }, 700L)
         }
