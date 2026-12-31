@@ -59,8 +59,8 @@ class PagerAdapter(
             findViewById<ImageView>(R.id.app_icon).run {
                 val isFrozen = info.state == AppInfo.State.FROZEN
                 val isFreqColor = info.packageName in frequentPkgs
-                val useGray = HailData.grayscaleIcon && isFrozen && !isFreqColor
-                alpha = when { info.packageName == showLowFreqBannerPkg -> 0.88f; isFrozen && !isFreqColor && info !in selectedList -> 0.68f; else -> 1.0f }
+                val useGray = HailData.grayscaleIcon && !isFreqColor
+                alpha = when { info.packageName == showLowFreqBannerPkg -> 0.88f; !isFreqColor && info !in selectedList -> 0.68f; isFrozen && info !in selectedList -> 0.85f; else -> 1.0f }
                 info.applicationInfo?.let {
                     holder.iconJob?.cancel()
                     holder.iconJob = AppIconCache.loadIconBitmapAsync(
@@ -93,7 +93,7 @@ class PagerAdapter(
                     if (info.packageName == showLowFreqBannerPkg && lowFreqCollapsed) append("📂 展开低频 (${info.name})") else append(info.name)
                 }
                 isEnabled = true
-                alpha = if (info.state == AppInfo.State.FROZEN && info.packageName !in frequentPkgs && info !in selectedList) 0.62f else 1.0f; if (com.aistra.hail.app.ThemeCustomizer.isWallpaperActive(context)) setShadowLayer(3f, 0f, 1f, 0x66000000) else setShadowLayer(0f, 0f, 0f, 0)
+                alpha = if ((info.state == AppInfo.State.FROZEN || (HailData.grayscaleIcon && info.packageName !in frequentPkgs)) && info !in selectedList) 0.68f else 1.0f; if (com.aistra.hail.app.ThemeCustomizer.isWallpaperActive(context)) setShadowLayer(3f, 0f, 1f, 0x66000000) else setShadowLayer(0f, 0f, 0f, 0)
                 val isSelected = info in selectedList
                 val inMulti = isMultiSelectMode || selectedList.isNotEmpty()
                 holder.itemView.findViewById<ImageView>(R.id.app_icon)?.apply {

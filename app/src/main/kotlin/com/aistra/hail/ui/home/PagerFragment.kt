@@ -262,9 +262,9 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 binding.btnEmptyAdd.setOnClickListener {
                     activity.findViewById<View>(R.id.dock_apps)?.performClick()
                 }
-                val baseFreq = resultList.filter { it.pinned || FrecencyManager.getScore(it.packageName) > 0.0 }
-                val freqSet = if (baseFreq.isNotEmpty() || resultList.size <= 4) baseFreq.map { it.packageName }.toSet()
-                else resultList.take(maxOf(4, (resultList.size * 0.3).toInt())).map { it.packageName }.toSet()
+                val baseFreq = resultList.filter { it.pinned || FrecencyManager.getScore(it.packageName) >= 10.0 }
+                val maxColorCount = if (resultList.size <= 4) resultList.size else minOf(8, maxOf(2, (resultList.size * 0.25).toInt()))
+                val freqSet = baseFreq.take(maxColorCount).map { it.packageName }.toSet()
                 pagerAdapter.frequentPkgs = freqSet
                 val freqList = resultList.filter { it.packageName in freqSet }
                 val lowList = resultList.filterNot { it.packageName in freqSet }
