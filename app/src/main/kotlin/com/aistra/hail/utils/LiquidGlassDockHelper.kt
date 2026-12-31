@@ -20,7 +20,7 @@ object LiquidGlassDockHelper {
         if (slots.size != 5) return
         val parent = dock.parent as? ViewGroup ?: return
         val d = dock.resources.displayMetrics.density
-        val slop = ViewConfiguration.get(dock.context).scaledTouchSlop
+        val slop = ViewConfiguration.get(dock.context).scaledTouchSlop.toFloat()
 
         var lensView: LensOverlayView? = null
         var snapAnim: ValueAnimator? = null
