@@ -15,7 +15,7 @@ import kotlin.math.sign
 object LiquidGlassDockHelper {
     @SuppressLint("ClickableViewAccessibility")
     fun attach(dock: ViewGroup) {
-        val slots = intArrayOf(R.id.dock_apps, R.id.dock_search, R.id.dock_freeze, R.id.dock_select, R.id.dock_more)
+        val slots: List<View> = intArrayOf(R.id.dock_apps, R.id.dock_search, R.id.dock_freeze, R.id.dock_select, R.id.dock_more)
             .mapNotNull { dock.findViewById<View>(it) }
         if (slots.size != 5) return
         val parent = dock.parent as? ViewGroup ?: return
