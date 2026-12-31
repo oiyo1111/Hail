@@ -68,7 +68,7 @@ object LiquidGlassDockHelper {
 
         val listener = object : View.OnTouchListener {
             override fun onTouch(v: View, e: MotionEvent): Boolean {
-                val rawX = dock.x + e.x + (if (v !== dock) (v.parent as View).left + v.left else 0f)
+                val rawX = dock.x + e.x + (if (v !== dock) ((v.parent as View).left + v.left).toFloat() else 0f)
                 when (e.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
                         snapAnim?.cancel()
