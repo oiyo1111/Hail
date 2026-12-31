@@ -151,8 +151,18 @@ class HomeFragment : MainFragment() {
                 val toUnfreeze = allInGroup.filter { com.aistra.hail.app.AppManager.isAppFrozen(it.packageName) }
                 val title = if (isBuiltIn) tags[idx].first else "${tags[idx].first}（${toUnfreeze.size}/${allInGroup.size} 已冻）"
                 val actions = mutableListOf<Pair<String, () -> Unit>>()
-                if (!isBuiltIn && toFreeze.isNotEmpty()) actions.add("冻结本组 (${toFreeze.size})" to { com.aistra.hail.app.AppManager.setListFrozen(true, *toFreeze.toTypedArray()); binding.pager.adapter?.notifyDataSetChanged() })
-                if (!isBuiltIn && toUnfreeze.isNotEmpty()) actions.add("解冻本组 (${toUnfreeze.size})" to { com.aistra.hail.app.AppManager.setListFrozen(false, *toUnfreeze.toTypedArray()); binding.pager.adapter?.notifyDataSetChanged() })
+                if (!isBuiltIn && toFreeze.isNotEmpty()) actions.add("冻结本组 (${toFreeze.size})" to {
+                    val res = com.aistra.hail.app.AppManager.setListFrozen(true, *toFreeze.toTypedArray())
+                    binding.pager.adapter?.notifyDataSetChanged()
+                    (activity as? com.aistra.hail.ui.main.MainActivity)?.refreshFreezeBadge()
+                    if (res != null && res != "0") com.aistra.hail.utils.HUI.showToast(R.string.msg_freeze, com.aistra.hail.app.AppManager.formatBatchLabel(toFreeze, tags[idx].first))
+                })
+                if (!isBuiltIn && toUnfreeze.isNotEmpty()) actions.add("解冻本组 (${toUnfreeze.size})" to {
+                    val res = com.aistra.hail.app.AppManager.setListFrozen(false, *toUnfreeze.toTypedArray())
+                    binding.pager.adapter?.notifyDataSetChanged()
+                    (activity as? com.aistra.hail.ui.main.MainActivity)?.refreshFreezeBadge()
+                    if (res != null && res != "0") com.aistra.hail.utils.HUI.showToast(R.string.msg_unfreeze, com.aistra.hail.app.AppManager.formatBatchLabel(toUnfreeze, tags[idx].first))
+                })
                 if (!isBuiltIn && allInGroup.isNotEmpty()) actions.add("归入默认 (${allInGroup.size})" to {
                     val backup = allInGroup.map { it.packageName to it.tagIdList.toList() }
                     allInGroup.forEach { it.tagIdList.clear(); it.tagIdList.add(HailData.TAG_DEFAULT) }

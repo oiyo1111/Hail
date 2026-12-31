@@ -738,7 +738,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
 
     private fun setListFrozen(
-        frozen: Boolean, list: List<AppInfo> = HailData.checkedList, updateList: Boolean = true, showToast: Boolean = true
+        frozen: Boolean, list: List<AppInfo> = HailData.checkedList, updateList: Boolean = true, showToast: Boolean = true, groupName: String? = null
     ) {
         if (HailData.workingMode == HailData.MODE_DEFAULT) {
             MaterialAlertDialogBuilder(activity).setMessage(R.string.msg_guide)
@@ -758,7 +758,8 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
         when (val result = AppManager.setListFrozen(frozen, *filtered.toTypedArray())) {
             null -> HUI.showToast(R.string.permission_denied)
             else -> {
-                val displayLabel = if (filtered.size == 1 && result != "0") filtered.first().name.toString() else result
+                val succeeded = filtered.filter { AppManager.isAppFrozen(it.packageName) == frozen }.ifEmpty { filtered }
+                val displayLabel = if (result != "0") AppManager.formatBatchLabel(succeeded, groupName) else "0"
                 val syncUi = {
                     if (_binding != null && isAdded) {
                         if (::pagerAdapter.isInitialized) {
@@ -938,15 +939,16 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             val targets = HailData.checkedList.filter { !it.whitelisted && !AppManager.isAppFrozen(it.packageName) }
             if (targets.isEmpty()) { HUI.showToast(getString(R.string.msg_freeze, "0")); return }
             setListFrozen(true, targets, showToast = false)
-            val frozenNow = targets.filter { AppManager.isAppFrozen(it.packageName) }
+            val frozenNow = targets.filter { AppManager.isAppFrozen(it.packageName) }.ifEmpty { targets }
             if (frozenNow.isNotEmpty() && _binding != null) {
-                HUI.showActionBanner(getString(R.string.msg_freeze, frozenNow.size.toString()), getString(R.string.action_undo)) { setListFrozen(false, frozenNow) }
+                val label = AppManager.formatBatchLabel(frozenNow)
+                HUI.showActionBanner(getString(R.string.msg_freeze, label), getString(R.string.action_undo)) { setListFrozen(false, frozenNow) }
             }
             return
         }
         if (tid != HailData.TAG_DEFAULT) {
             val t = HailData.checkedList.filter { tid in it.tagIdList && !it.whitelisted }
-            if (t.isEmpty()) HUI.showToast("当前分组无可冻结应用") else setListFrozen(true, t)
+            if (t.isEmpty()) HUI.showToast("当前分组无可冻结应用") else setListFrozen(true, t, groupName = tag?.first)
         } else com.aistra.hail.utils.ActionSheet.showList(requireContext(), "快捷冻结操作", listOf(
             "冻结全部常规应用" to { setListFrozen(true, HailData.checkedList.filterNot { it.whitelisted }) },
             "解冻全部应用" to { setListFrozen(false, HailData.checkedList) },

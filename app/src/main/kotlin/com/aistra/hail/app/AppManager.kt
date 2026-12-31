@@ -54,6 +54,14 @@ object AppManager {
         return if (denied && i == 0) null else if (i == 1) name else i.toString()
     }
 
+    fun formatBatchLabel(apps: List<AppInfo>, groupName: String? = null): String = when {
+        apps.isEmpty() -> "0"
+        apps.size == 1 -> apps[0].name.toString()
+        apps.size <= 3 -> apps.joinToString("、") { it.name.toString() }
+        !groupName.isNullOrBlank() -> "「$groupName」分组共 ${apps.size} 个应用"
+        else -> "${apps[0].name}、${apps[1].name} 等 ${apps.size} 个应用"
+    }
+
     fun setAppFrozen(packageName: String, frozen: Boolean): Boolean =
         packageName != BuildConfig.APPLICATION_ID && when (HailData.workingMode) {
             HailData.MODE_OWNER_HIDE -> HPolicy.setAppHidden(packageName, frozen)
