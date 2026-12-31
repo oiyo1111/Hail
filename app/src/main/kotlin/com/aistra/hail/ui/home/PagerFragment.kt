@@ -754,18 +754,26 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             }
         }
         val filtered = list.filter { AppManager.isAppFrozen(it.packageName) != frozen }
+        if (filtered.isEmpty()) return
         when (val result = AppManager.setListFrozen(frozen, *filtered.toTypedArray())) {
             null -> HUI.showToast(R.string.permission_denied)
             else -> {
-                if (::pagerAdapter.isInitialized) {
-                    filtered.forEach { item ->
-                        val idx = pagerAdapter.currentList.indexOf(item)
-                        if (idx >= 0) pagerAdapter.notifyItemChanged(idx)
+                val displayLabel = if (filtered.size == 1 && result != "0") filtered.first().name.toString() else result
+                val syncUi = {
+                    if (_binding != null && isAdded) {
+                        if (::pagerAdapter.isInitialized) {
+                            filtered.forEach { item ->
+                                val idx = pagerAdapter.currentList.indexOf(item)
+                                if (idx >= 0) pagerAdapter.notifyItemChanged(idx)
+                            }
+                        }
+                        (activity as? com.aistra.hail.ui.main.MainActivity)?.refreshFreezeBadge()
+                        if (updateList) updateCurrentList()
                     }
                 }
-                (activity as? com.aistra.hail.ui.main.MainActivity)?.refreshFreezeBadge()
-                if (updateList) updateCurrentList()
-                if (showToast) HUI.showToast(if (frozen) R.string.msg_freeze else R.string.msg_unfreeze, result)
+                syncUi()
+                view?.postDelayed({ syncUi() }, 180L)
+                if (showToast && result != "0") HUI.showToast(if (frozen) R.string.msg_freeze else R.string.msg_unfreeze, displayLabel)
             }
         }
     }
