@@ -262,7 +262,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 binding.btnEmptyAdd.setOnClickListener {
                     activity.findViewById<View>(R.id.dock_apps)?.performClick()
                 }
-                val baseFreq = resultList.filter { FrecencyManager.isFrequent(it.packageName, it.pinned) }
+                val baseFreq = resultList.filter { it.pinned || FrecencyManager.getScore(it.packageName) > 0.0 }
                 val freqSet = if (baseFreq.isNotEmpty() || resultList.size <= 4) baseFreq.map { it.packageName }.toSet()
                 else resultList.take(maxOf(4, (resultList.size * 0.3).toInt())).map { it.packageName }.toSet()
                 pagerAdapter.frequentPkgs = freqSet
