@@ -103,7 +103,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 private var downY = 0f
                 private var downView: View? = null
                 private var longPressTriggered = false
-                            isDragging = false
                 private val handler = android.os.Handler(android.os.Looper.getMainLooper())
                 private val longPressRunnable = Runnable {
                     val v = downView ?: return@Runnable
@@ -124,6 +123,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                             downX = e.x
                             downY = e.y
                             longPressTriggered = false
+                            isDragging = false
                             downView = rv.findChildViewUnder(e.x, e.y)
                             if (downView != null) {
                                 handler.postDelayed(longPressRunnable, 420L)
