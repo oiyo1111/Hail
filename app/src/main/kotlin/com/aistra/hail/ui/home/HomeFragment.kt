@@ -111,7 +111,7 @@ class HomeFragment : MainFragment() {
                                     it.updateCurrentList(); if (idx == binding.pager.currentItem) it.updateBarTitle()
                                 }
                             }
-                            com.google.android.material.snackbar.Snackbar.make(binding.pager, "已将 ${pkgs.size} 个应用移至: ${t.first}", com.google.android.material.snackbar.Snackbar.LENGTH_LONG).apply { activity?.findViewById<View>(R.id.floating_dock)?.let { anchorView = it }; view.translationY = -14f * resources.displayMetrics.density }.setAction("撤销") {
+                            com.aistra.hail.utils.HUI.showToast("已将 ${pkgs.size} 个应用移至: ${t.first}", true, "撤销", {
                                 snapshots.forEach { (pkg, wasNew, oldTags) ->
                                     if (wasNew) {
                                         HailData.removeCheckedApp(pkg, false)
@@ -124,7 +124,7 @@ class HomeFragment : MainFragment() {
                                 }
                                 HailData.saveApps()
                                 for (idx in tags.indices) { (childFragmentManager.findFragmentByTag("f$idx") as? PagerFragment)?.updateCurrentList() }
-                            }.show()
+                            })
                         }
                     }
                 }; true
@@ -157,11 +157,10 @@ class HomeFragment : MainFragment() {
                     val backup = allInGroup.map { it.packageName to it.tagIdList.toList() }
                     allInGroup.forEach { it.tagIdList.clear(); it.tagIdList.add(HailData.TAG_DEFAULT) }
                     HailData.saveApps(); binding.pager.adapter?.notifyDataSetChanged()
-                    com.google.android.material.snackbar.Snackbar.make(binding.pager, "已将 ${allInGroup.size} 个应用归入默认", com.google.android.material.snackbar.Snackbar.LENGTH_LONG).apply { activity?.findViewById<View>(R.id.floating_dock)?.let { anchorView = it }; view.translationY = -14f * resources.displayMetrics.density }
-                        .setAction(R.string.action_undo) {
-                            backup.forEach { (pkg, oldIds) -> HailData.checkedList.find { it.packageName == pkg }?.let { it.tagIdList.clear(); it.tagIdList.addAll(oldIds) } }
-                            HailData.saveApps(); binding.pager.adapter?.notifyDataSetChanged()
-                        }.show()
+                    com.aistra.hail.utils.HUI.showToast("已将 ${allInGroup.size} 个应用归入默认", true, getString(R.string.action_undo), {
+                        backup.forEach { (pkg, oldIds) -> HailData.checkedList.find { it.packageName == pkg }?.let { it.tagIdList.clear(); it.tagIdList.addAll(oldIds) } }
+                        HailData.saveApps(); binding.pager.adapter?.notifyDataSetChanged()
+                    })
                 })
                 if (isBuiltIn) actions.add("修改名称" to { showRenameDefaultTagDialog(idx) })
                 else actions.add("编辑分组" to { showEditCustomTagDialog(idx) })
@@ -185,52 +184,10 @@ class HomeFragment : MainFragment() {
             }
         })
         if (!HailData.gestureHintShown && HailData.checkedList.isNotEmpty()) {
-            val ctx = requireContext()
-            val d = resources.displayMetrics.density
-            val surf = com.aistra.hail.app.ThemeCustomizer.getElevatedSurfaceColor(ctx)
-            val onSurf = com.google.android.material.color.MaterialColors.getColor(ctx, com.google.android.material.R.attr.colorOnSurface, android.graphics.Color.WHITE)
-            val pri = com.google.android.material.color.MaterialColors.getColor(ctx, androidx.appcompat.R.attr.colorPrimary, android.graphics.Color.CYAN)
-            val tipCard = android.widget.LinearLayout(ctx).apply {
-                orientation = android.widget.LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
-                elevation = 2f * d
-                alpha = 0f
-                translationY = 12f * d
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(surf)
-                    cornerRadius = 20 * d
-                    setStroke((1 * d).toInt().coerceAtLeast(1), androidx.core.graphics.ColorUtils.setAlphaComponent(onSurf, 38))
-                }
-                addView(android.widget.TextView(ctx).apply {
-                    text = "长按雪花冻结本组 · 拖动图标至顶部分组归类"
-                    textSize = 12.5f
-                    setTextColor(onSurf)
-                    layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                })
-                addView(android.widget.TextView(ctx).apply {
-                    text = "知道了"
-                    textSize = 12.5f
-                    setTypeface(null, android.graphics.Typeface.BOLD)
-                    setTextColor(pri)
-                    setPadding((10 * d).toInt(), (4 * d).toInt(), (2 * d).toInt(), (4 * d).toInt())
-                })
-            }
-            val lp = android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.WRAP_CONTENT).apply {
-                gravity = android.view.Gravity.BOTTOM
-                setMargins((16 * d).toInt(), 0, (16 * d).toInt(), (88 * d).toInt())
-            }
-            binding.root.addView(tipCard, lp)
-            fun dismissTip() {
-                if (tipCard.parent == null) return
-                HailData.gestureHintShown = true
-                tipCard.animate().alpha(0f).translationY(10f * d).setDuration(200L).withEndAction { (tipCard.parent as? ViewGroup)?.removeView(tipCard) }.start()
-            }
-            tipCard.setOnClickListener { dismissTip() }
-            tipCard.postDelayed({
-                if (_binding != null && tipCard.parent != null) {
-                    tipCard.animate().alpha(1f).translationY(0f).setDuration(260L).setInterpolator(androidx.interpolator.view.animation.FastOutSlowInInterpolator()).start()
-                    tipCard.postDelayed({ dismissTip() }, 7000L)
+            binding.root.postDelayed({
+                if (_binding != null && isAdded && !HailData.gestureHintShown) {
+                    val hintMsg = if (tags.size > 1) "长按雪花冻结本组 · 拖动图标至顶部分组归类" else "长按图标打开单选菜单 · 点击雪花一键冻结"
+                    com.aistra.hail.utils.HUI.showToast(hintMsg, true, "知道了", { HailData.gestureHintShown = true }, 7000L)
                 }
             }, 700L)
         }

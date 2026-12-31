@@ -139,7 +139,7 @@ object HUI {
         fun checkBottomAnchor(v: View?) {
             if (v != null && v.visibility == View.VISIBLE && v.height > 0 && decorHeight > 0) {
                 val loc = IntArray(2); v.getLocationInWindow(loc)
-                if (loc[1] in 1 until decorHeight) highestBottomBarOffset = maxOf(highestBottomBarOffset, (decorHeight - loc[1]) + dp(16f))
+                if (loc[1] in 1 until decorHeight) highestBottomBarOffset = maxOf(highestBottomBarOffset, (decorHeight - loc[1]) + dp(22f))
             }
         }
         checkBottomAnchor(activity.findViewById(R.id.floating_dock)); checkBottomAnchor(activity.findViewById(R.id.fab))
