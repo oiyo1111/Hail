@@ -105,8 +105,12 @@ class HomeFragment : MainFragment() {
                                 if (t.second !in info.tagIdList) info.tagIdList.add(t.second)
                             }
                             HailData.saveApps()
-                            multiselect = false; selectedList.clear(); PagerAdapter.isMultiSelectMode = false; (childFragmentManager.findFragmentByTag("f${binding.pager.currentItem}") as? PagerFragment)?.let { it.updateCurrentList(); it.updateBarTitle() }
-                            binding.pager.adapter?.notifyDataSetChanged()
+                            if (multiselect) { multiselect = false; selectedList.clear(); PagerAdapter.isMultiSelectMode = false }
+                            for (idx in tags.indices) {
+                                (childFragmentManager.findFragmentByTag("f$idx") as? PagerFragment)?.let {
+                                    it.updateCurrentList(); if (idx == binding.pager.currentItem) it.updateBarTitle()
+                                }
+                            }
                             com.google.android.material.snackbar.Snackbar.make(binding.pager, "已将 ${pkgs.size} 个应用移至: ${t.first}", com.google.android.material.snackbar.Snackbar.LENGTH_LONG).apply { activity?.findViewById<View>(R.id.floating_dock)?.let { anchorView = it }; view.translationY = -14f * resources.displayMetrics.density }.setAction("撤销") {
                                 snapshots.forEach { (pkg, wasNew, oldTags) ->
                                     if (wasNew) {
@@ -119,7 +123,7 @@ class HomeFragment : MainFragment() {
                                     }
                                 }
                                 HailData.saveApps()
-                                binding.pager.adapter?.notifyDataSetChanged()
+                                for (idx in tags.indices) { (childFragmentManager.findFragmentByTag("f$idx") as? PagerFragment)?.updateCurrentList() }
                             }.show()
                         }
                     }

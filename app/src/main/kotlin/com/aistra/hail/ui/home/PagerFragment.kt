@@ -56,6 +56,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     var collapseLowFreq: Boolean = false
     fun toggleLowFreq(): Boolean { collapseLowFreq = !collapseLowFreq; updateCurrentList(); return collapseLowFreq }
     private var loadListJob: kotlinx.coroutines.Job? = null
+    private var isDragging: Boolean = false
     private var _binding: FragmentPagerBinding? = null
     private var multiSelectBar: android.view.View? = null
     private val binding get() = _binding!!
@@ -102,9 +103,11 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 private var downY = 0f
                 private var downView: View? = null
                 private var longPressTriggered = false
+                            isDragging = false
                 private val handler = android.os.Handler(android.os.Looper.getMainLooper())
                 private val longPressRunnable = Runnable {
                     val v = downView ?: return@Runnable
+                    if (isDragging) return@Runnable
                     val pos = binding.recyclerView.getChildAdapterPosition(v)
                     val info = pagerAdapter.currentList.getOrNull(pos) ?: return@Runnable
                     longPressTriggered = true
@@ -130,16 +133,17 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                             val v = downView ?: return false
                             val dx = kotlin.math.abs(e.x - downX)
                             val dy = kotlin.math.abs(e.y - downY)
-                            if (dx > slop || dy > slop) {
+                            if (dx > slop * 1.4f || dy > slop * 1.4f) {
                                 handler.removeCallbacks(longPressRunnable)
                                 val holdTime = e.eventTime - e.downTime
                                 // 按住超过 150ms 后移动，或处于多选模式移动 -> 启动拖拽分组
-                                if (!longPressTriggered && holdTime >= 150L) {
+                                if (!longPressTriggered && holdTime >= 240L) {
                                     val pos = rv.getChildAdapterPosition(v)
                                     val info = pagerAdapter.currentList.getOrNull(pos) ?: return false
                                     val pkgs = if (multiselect && selectedList.isNotEmpty()) {
                                         (if (info in selectedList) selectedList else selectedList + info).joinToString(",") { it.packageName }
                                     } else info.packageName
+                                    isDragging = true
                                     v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
                                     v.startDragAndDrop(
                                         android.content.ClipData.newPlainText("pkgs", pkgs),
@@ -163,6 +167,10 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                     return false
                 }
             })
+            setOnDragListener { _, ev ->
+                if (ev.action == android.view.DragEvent.ACTION_DRAG_ENDED) isDragging = false
+                false
+            }
         }
 
         binding.refresh.apply {
@@ -407,6 +415,7 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
     }
 
     override fun onItemLongClick(info: AppInfo): Boolean {
+        if (isDragging) return true
         if (info.applicationInfo == null && (!multiselect || info !in selectedList)) {
             exportToClipboard(listOf(info))
             return true
@@ -500,8 +509,19 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
             }
             root.addView(gb)
             val rm = android.widget.LinearLayout(activity)
-            rm.addView(pill("移出冰镇", errCol, androidx.core.graphics.ColorUtils.setAlphaComponent(errCol, 24), 1f, if (frozen) 8 else 0) { removeCheckedApp(pkg) })
-            if (frozen) rm.addView(pill("解冻并移出", errCol, androidx.core.graphics.ColorUtils.setAlphaComponent(errCol, 24), 1.15f, 0) { setListFrozen(false, listOf(info), false); if (!AppManager.isAppFrozen(pkg)) removeCheckedApp(pkg) })
+            if (frozen) {
+                rm.addView(pill("解冻并移出", errCol, androidx.core.graphics.ColorUtils.setAlphaComponent(errCol, 28), 1.35f, 8) {
+                    setListFrozen(false, listOf(info), false)
+                    if (!AppManager.isAppFrozen(pkg)) { removeCheckedApp(pkg); HUI.showToast("已解冻并移出冰镇") }
+                })
+                rm.addView(pill("仅移出(保持冻结)", errCol, androidx.core.graphics.ColorUtils.setAlphaComponent(errCol, 14), 0.75f, 0) {
+                    removeCheckedApp(pkg); HUI.showToast("已移出列表（应用仍处于冻结状态）")
+                }.apply { textSize = 12f; alpha = 0.85f })
+            } else {
+                rm.addView(pill("移出冰镇", errCol, androidx.core.graphics.ColorUtils.setAlphaComponent(errCol, 24), 1f, 0) {
+                    removeCheckedApp(pkg); HUI.showToast("已移出冰镇")
+                })
+            }
             root.addView(rm)
         }.show()
         return true
@@ -594,14 +614,23 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 })
             }
             val frozenCount = selectedList.count { AppManager.isAppFrozen(it.packageName) }
-            root.addView(itemRow("移出冰镇 · 取消纳管 (${selectedList.size})", errCol, androidx.core.graphics.ColorUtils.setAlphaComponent(errCol, 22), if (frozenCount > 0) 8 else 10) {
-                selectedList.forEach { removeCheckedApp(it.packageName, false) }; HailData.saveApps(); deselect()
-            })
             if (frozenCount > 0) {
-                root.addView(itemRow("解冻并移出冰镇 ($frozenCount)", errCol, androidx.core.graphics.ColorUtils.setAlphaComponent(errCol, 22), 10) {
+                root.addView(itemRow("解冻并移出冰镇 (${selectedList.size})", errCol, androidx.core.graphics.ColorUtils.setAlphaComponent(errCol, 28), 8) {
+                    val total = selectedList.size
                     setListFrozen(false, selectedList.toList(), false)
                     selectedList.forEach { if (!AppManager.isAppFrozen(it.packageName)) removeCheckedApp(it.packageName, false) }
-                    HailData.saveApps(); deselect()
+                    HailData.saveApps(); deselect(); HUI.showToast("已解冻并移出 $total 个应用")
+                })
+                root.addView(itemRow("仅移出冰镇 · 保持冻结 ($frozenCount 个仍冻结)", errCol, androidx.core.graphics.ColorUtils.setAlphaComponent(errCol, 14), 10) {
+                    val total = selectedList.size
+                    selectedList.forEach { removeCheckedApp(it.packageName, false) }
+                    HailData.saveApps(); deselect(); HUI.showToast("已移出 $total 个应用（原冻结状态保持不变）")
+                })
+            } else {
+                root.addView(itemRow("移出冰镇 (${selectedList.size})", errCol, androidx.core.graphics.ColorUtils.setAlphaComponent(errCol, 24), 10) {
+                    val total = selectedList.size
+                    selectedList.forEach { removeCheckedApp(it.packageName, false) }
+                    HailData.saveApps(); deselect(); HUI.showToast("已移出 $total 个应用")
                 })
             }
             root.addView(itemRow("反选当前列表", onSurf, cardBg, 8) {
