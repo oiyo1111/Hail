@@ -71,9 +71,9 @@ object OrganizeSheet {
 
         fun syncHome() {
             val nh = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
-            val hf = nh?.childFragmentManager?.fragments?.firstOrNull { it is HomeFragment } as? HomeFragment
-            hf?.view?.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.pager)?.adapter?.notifyDataSetChanged()
-            hf?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>()?.forEach { it.updateCurrentList() }
+            val hf = nh?.childFragmentManager?.fragments?.firstOrNull { it is HomeFragment } as? HomeFragment ?: return
+            hf.syncTabsAndPager()
+            (hf.childFragmentManager.findFragmentByTag("f${hf.binding.pager.currentItem}") as? PagerFragment)?.updateCurrentList()
         }
 
         val root = LinearLayout(activity).apply {
@@ -115,8 +115,8 @@ object OrganizeSheet {
                 }
             }
             val poolText = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
-            poolText.addView(TextView(activity).apply { text = "未分组应用 · ${ungrouped.size} 个"; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface) })
-            poolText.addView(TextView(activity).apply { text = if (ungrouped.isEmpty()) "全部应用已归类完毕" else "点击一键批量移入指定分组"; textSize = 12f; setTextColor(onSurfaceVar); setPadding(0, 2.dp(), 0, 0) })
+            poolText.addView(TextView(activity).apply { text = "未分组应用 (${ungrouped.size})"; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface) })
+            poolText.addView(TextView(activity).apply { text = if (ungrouped.isEmpty()) "所有应用均已归类" else "一键批量移入指定分组"; textSize = 12f; setTextColor(onSurfaceVar); setPadding(0, 2.dp(), 0, 0) })
             poolCard.addView(poolText); poolCard.addView(TextView(activity).apply { text = "›"; textSize = 18f; setTextColor(primary) })
             contentCol.addView(poolCard)
 
@@ -132,7 +132,7 @@ object OrganizeSheet {
                         HUI.showToast("已清理 ${uninstalled.size} 个已卸载残留")
                     }
                 }
-                cleanCard.addView(TextView(activity).apply { text = "清理 ${uninstalled.size} 个已卸载幽灵应用"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(errorCol); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+                cleanCard.addView(TextView(activity).apply { text = "清理已卸载残留 (${uninstalled.size})"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(errorCol); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
                 cleanCard.addView(TextView(activity).apply { text = "立即清理"; textSize = 13f; setTextColor(errorCol) })
                 contentCol.addView(cleanCard)
             }
@@ -204,26 +204,30 @@ object OrganizeSheet {
                     }.setNegativeButton(android.R.string.cancel, null).show()
                 })
                 row.addView(actionTxt("解散", errorCol) {
-                    HailData.checkedList.filter { tId in it.tagIdList }.forEach { it.tagIdList.remove(tId); if (it.tagIdList.isEmpty()) it.tagIdList.add(HailData.TAG_DEFAULT) }
-                    HailData.tags.removeAll { it.second == tId }
-                    HailData.saveApps(); HailData.saveTags(); syncHome(); rebuild()
-                    HUI.showToast("已解散「$tName」，应用已归入默认")
+                    ActionSheet.showList(activity, "解散「$tName」分组？（组内应用将移入默认分组）", listOf(
+                        "移除「$tName」分组" to {
+                            HailData.checkedList.filter { tId in it.tagIdList }.forEach { it.tagIdList.remove(tId); if (it.tagIdList.isEmpty()) it.tagIdList.add(HailData.TAG_DEFAULT) }
+                            HailData.tags.removeAll { it.second == tId }
+                            HailData.saveApps(); HailData.saveTags(); syncHome(); rebuild()
+                            HUI.showToast("已解散「$tName」，应用已移入默认分组")
+                        }
+                    ))
                 })
                 contentCol.addView(row)
             }
+            val sysCard = LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL; background = GradientDrawable().apply { setColor(bgCard); cornerRadius = 18.dp().toFloat() }
+                setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp()); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8.dp() }
+            }
+            sysCard.addView(TextView(activity).apply { text = "系统快捷方式与磁贴"; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); setPadding(0, 0, 0, 10.dp()) })
+            sysCard.addView(TextView(activity).apply {
+                text = "配置通知栏磁贴、桌面图标与快捷方式  ›"; textSize = 13.5f; setTextColor(onSurfaceVar)
+                setPadding(4.dp(), 10.dp(), 4.dp(), 2.dp())
+                setOnClickListener { dialog.dismiss(); showShortcutsSheet(activity) }
+            })
+            contentCol.addView(sysCard)
         }
         rebuild()
-        val sysCard = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL; background = GradientDrawable().apply { setColor(bgCard); cornerRadius = 18.dp().toFloat() }
-            setPadding(16.dp(), 14.dp(), 16.dp(), 14.dp()); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8.dp() }
-        }
-        sysCard.addView(TextView(activity).apply { text = "系统快捷方式与磁贴"; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(onSurface); setPadding(0, 0, 0, 10.dp()) })
-        sysCard.addView(TextView(activity).apply {
-            text = "配置通知栏磁贴、桌面图标与快捷方式  ›"; textSize = 13.5f; setTextColor(onSurfaceVar)
-            setPadding(4.dp(), 10.dp(), 4.dp(), 2.dp())
-            setOnClickListener { dialog.dismiss(); showShortcutsSheet(activity) }
-        })
-        contentCol.addView(sysCard)
         root.addView(ScrollView(activity).apply { addView(contentCol) })
         dialog.setContentView(root)
         dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED

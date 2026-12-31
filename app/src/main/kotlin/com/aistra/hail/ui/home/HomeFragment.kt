@@ -39,14 +39,12 @@ class HomeFragment : MainFragment() {
         binding.pager.offscreenPageLimit = 2
         binding.btnManageTags.setOnClickListener {
             val hiddenEntries = HailData.getHiddenTagEntries()
-            if (hiddenEntries.isEmpty()) {
-                showAddTagDialog()
-            } else {
-                com.aistra.hail.utils.ActionSheet.showList(requireContext(), "分组管理", listOf(
-                    "新建分组" to { showAddTagDialog() },
-                    "恢复隐藏分组 (${hiddenEntries.size})" to { showRestoreHiddenTagsDialog() }
-                ))
-            }
+            val items = mutableListOf<Pair<String, () -> Unit>>(
+                "新建分组" to { showAddTagDialog() },
+                "分组整理与排序" to { (activity as? com.aistra.hail.ui.main.MainActivity)?.let { com.aistra.hail.utils.OrganizeSheet.show(it) } }
+            )
+            if (hiddenEntries.isNotEmpty()) items.add("恢复隐藏分组 (${hiddenEntries.size})" to { showRestoreHiddenTagsDialog() })
+            com.aistra.hail.utils.ActionSheet.showList(requireContext(), "分组管理", items)
         }
         TabLayoutMediator(binding.tabs, binding.pager) { tab, position ->
             tab.text = tags[position].first
@@ -107,7 +105,7 @@ class HomeFragment : MainFragment() {
                                 if (t.second !in info.tagIdList) info.tagIdList.add(t.second)
                             }
                             HailData.saveApps()
-                            multiselect = false; selectedList.clear(); PagerAdapter.isMultiSelectMode = false; childFragmentManager.fragments.filterIsInstance<PagerFragment>().forEach { it.updateCurrentList(); it.updateBarTitle() }
+                            multiselect = false; selectedList.clear(); PagerAdapter.isMultiSelectMode = false; (childFragmentManager.findFragmentByTag("f${binding.pager.currentItem}") as? PagerFragment)?.let { it.updateCurrentList(); it.updateBarTitle() }
                             binding.pager.adapter?.notifyDataSetChanged()
                             com.google.android.material.snackbar.Snackbar.make(binding.pager, "已将 ${pkgs.size} 个应用移至: ${t.first}", com.google.android.material.snackbar.Snackbar.LENGTH_LONG).apply { activity?.findViewById<View>(R.id.floating_dock)?.let { anchorView = it }; view.translationY = -14f * resources.displayMetrics.density }.setAction("撤销") {
                                 snapshots.forEach { (pkg, wasNew, oldTags) ->
@@ -122,7 +120,7 @@ class HomeFragment : MainFragment() {
                                 }
                                 HailData.saveApps()
                                 binding.pager.adapter?.notifyDataSetChanged()
-                            }
+                            }.show()
                         }
                     }
                 }; true
@@ -159,11 +157,11 @@ class HomeFragment : MainFragment() {
                         .setAction(R.string.action_undo) {
                             backup.forEach { (pkg, oldIds) -> HailData.checkedList.find { it.packageName == pkg }?.let { it.tagIdList.clear(); it.tagIdList.addAll(oldIds) } }
                             HailData.saveApps(); binding.pager.adapter?.notifyDataSetChanged()
-                        }
+                        }.show()
                 })
                 if (isBuiltIn) actions.add("修改名称" to { showRenameDefaultTagDialog(idx) })
-                else actions.add("编辑标签" to { showEditCustomTagDialog(idx) })
-                if (tags.size > 1) actions.add("隐藏标签" to { val r = tags[idx]; HailData.hideTag(r); syncTabs(); binding.pager.adapter?.notifyDataSetChanged(); com.aistra.hail.utils.HUI.showToast("已隐藏「${r.first}」") })
+                else actions.add("编辑分组" to { showEditCustomTagDialog(idx) })
+                if (tags.size > 1) actions.add("隐藏分组" to { val r = tags[idx]; HailData.hideTag(r); syncTabs(); binding.pager.adapter?.notifyDataSetChanged(); com.aistra.hail.utils.HUI.showToast("已隐藏「${r.first}」") })
                 val hiddenCnt = HailData.getHiddenTagEntries().size
                 if (hiddenCnt > 0) actions.add("恢复隐藏分组 ($hiddenCnt)" to { showRestoreHiddenTagsDialog() })
                 com.aistra.hail.utils.ActionSheet.showList(requireContext(), title, actions)
@@ -174,6 +172,7 @@ class HomeFragment : MainFragment() {
         com.aistra.hail.app.ThemeCustomizer.syncChromeForActivity(requireActivity())
         binding.pager.registerOnPageChangeCallback(object : androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
+                if (multiselect) { multiselect = false; selectedList.clear(); PagerAdapter.isMultiSelectMode = false }
                 activity?.let {
                     com.aistra.hail.app.ThemeCustomizer.syncChromeForActivity(it)
                     (it as? com.aistra.hail.ui.main.MainActivity)?.onHomePageChanged()
@@ -200,7 +199,7 @@ class HomeFragment : MainFragment() {
                     setStroke((1 * d).toInt().coerceAtLeast(1), androidx.core.graphics.ColorUtils.setAlphaComponent(onSurf, 38))
                 }
                 addView(android.widget.TextView(ctx).apply {
-                    text = "💡 长按雪花冻结全组 · 按住图标拖入顶部标签归组"
+                    text = "长按雪花冻结本组 · 拖动图标至顶部分组归类"
                     textSize = 12.5f
                     setTextColor(onSurf)
                     layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -263,9 +262,9 @@ class HomeFragment : MainFragment() {
                     val tName = tags[realIdx].first
                     val appCnt = HailData.checkedList.count { tid in it.tagIdList }
                     val msg = if (appCnt > 0) {
-                        "移除后该标签分组将被永久删除，组内 $appCnt 个应用将自动归入「${HailData.defaultTagName}」分组（不会取消冰镇纳管）。"
+                        "删除后，组内 $appCnt 个应用将自动移入「${HailData.defaultTagName}」（仍保留纳管）。"
                     } else {
-                        "移除后该标签分组将被永久删除（若仅需暂不显示，可长按标签选择「隐藏标签」）。"
+                        "删除后无法恢复；若仅需暂不显示，可选择「隐藏分组」。"
                     }
                     MaterialAlertDialogBuilder(requireContext())
                         .setTitle("移除「$tName」分组？")
@@ -344,7 +343,7 @@ class HomeFragment : MainFragment() {
     private fun showRenameDefaultTagDialog(idx: Int) {
         val b = DialogInputBinding.inflate(layoutInflater)
         b.inputLayout.setHint(R.string.tag); b.editText.setText(HailData.defaultTagName)
-        MaterialAlertDialogBuilder(requireContext()).setTitle("修改默认标签名称").setView(b.root).setPositiveButton(android.R.string.ok) { _, _ ->
+        MaterialAlertDialogBuilder(requireContext()).setTitle("修改默认分组名称").setView(b.root).setPositiveButton(android.R.string.ok) { _, _ ->
             val n = b.editText.text.toString().trim()
             if (n.isNotEmpty() && tags.none { it.second != HailData.TAG_DEFAULT && it.first == n }) {
                 HailData.defaultTagName = n; tags[idx] = n to HailData.TAG_DEFAULT; HailData.saveTags(); binding.tabs.getTabAt(idx)?.text = n
@@ -375,23 +374,22 @@ class HomeFragment : MainFragment() {
     private fun showRestoreHiddenTagsDialog() {
         val hiddenEntries = HailData.getHiddenTagEntries()
         if (hiddenEntries.isEmpty()) return
-        val labels = hiddenEntries.map { it.third }.toTypedArray()
-        val checked = BooleanArray(hiddenEntries.size) { true }
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("选择要恢复的标签")
-            .setMultiChoiceItems(labels, checked) { _, idx, isChecked -> checked[idx] = isChecked }
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                val pickedKeys = hiddenEntries.filterIndexed { idx, _ -> checked[idx] }.map { it.first }.toSet()
-                if (pickedKeys.isNotEmpty()) {
-                    HailData.restoreHiddenTags(pickedKeys)
-                    binding.tabs.isVisible = tags.isNotEmpty()
-                    binding.tabs.tabMode = if (tags.size in 2..3) com.google.android.material.tabs.TabLayout.MODE_FIXED else com.google.android.material.tabs.TabLayout.MODE_SCROLLABLE
-                    binding.pager.adapter?.notifyDataSetChanged()
-                    binding.tabs.post {
-                        for (i in 0 until binding.tabs.tabCount) binding.tabs.getTabAt(i)?.text = tags.getOrNull(i)?.first
-                    }
-                }
-            }.setNegativeButton(android.R.string.cancel, null).show()
+        val items = mutableListOf<Pair<String, () -> Unit>>()
+        if (hiddenEntries.size > 1) {
+            items.add("恢复全部隐藏分组 (${hiddenEntries.size})" to {
+                HailData.restoreHiddenTags(hiddenEntries.map { it.first }.toSet())
+                syncTabsAndPager()
+                com.aistra.hail.utils.HUI.showToast("已恢复全部 ${hiddenEntries.size} 个分组")
+            })
+        }
+        hiddenEntries.forEach { (key, _, name) ->
+            items.add("恢复「$name」" to {
+                HailData.restoreHiddenTags(setOf(key))
+                syncTabsAndPager()
+                com.aistra.hail.utils.HUI.showToast("已恢复「$name」分组")
+            })
+        }
+        com.aistra.hail.utils.ActionSheet.showList(requireContext(), "恢复隐藏分组", items)
     }
 
     fun showQuickTabSwitcher() {
@@ -399,7 +397,7 @@ class HomeFragment : MainFragment() {
             val c = HailData.checkedList.count { (p.second == HailData.TAG_DEFAULT || p.second in it.tagIdList) && !com.aistra.hail.app.AppManager.isAppFrozen(it.packageName) }
             "${if (binding.tabs.selectedTabPosition == i) "✓ " else ""}${p.first}（$c 运行中）" to { binding.tabs.getTabAt(i)?.select(); Unit }
         }.toMutableList()
-        acts.add("+ 新建标签分组" to { showAddTagDialog() })
+        acts.add("+ 新建分组" to { showAddTagDialog() })
         val hiddenCnt = HailData.getHiddenTagEntries().size
         if (hiddenCnt > 0) acts.add("恢复隐藏分组 ($hiddenCnt)" to { showRestoreHiddenTagsDialog() })
         com.aistra.hail.utils.ActionSheet.showList(requireContext(), "切换与管理分组", acts)

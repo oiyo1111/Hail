@@ -68,7 +68,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
             })
         }
     }
-    fun onHomePageChanged() { val hf = (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)?.childFragmentManager?.fragments?.filterIsInstance<HomeFragment>()?.firstOrNull() ?: return; val pf = (hf.childFragmentManager.findFragmentByTag("f${hf.binding.pager.currentItem}") as? PagerFragment) ?: hf.childFragmentManager.fragments.filterIsInstance<PagerFragment>().firstOrNull { it.isResumed }; pf?.updateCurrentList() }
+    fun onHomePageChanged() { val hf = (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)?.childFragmentManager?.fragments?.filterIsInstance<HomeFragment>()?.firstOrNull() ?: return; (hf.childFragmentManager.findFragmentByTag("f${hf.binding.pager.currentItem}") as? PagerFragment)?.updateCurrentList() }
     fun setDockScrollHidden(hidden: Boolean) {
         if (isSearchActive) return
         val dock = floatingDockView ?: return
@@ -152,8 +152,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         fun pagerFrag(): PagerFragment? {
             val hf = homeFrag() ?: return null
             val pos = hf.binding.pager.currentItem
-            return (hf.childFragmentManager.findFragmentByTag("f$pos") as? PagerFragment)
-                ?: hf.childFragmentManager.fragments.filterIsInstance<PagerFragment>().firstOrNull { it.isResumed }
+            return hf.childFragmentManager.findFragmentByTag("f$pos") as? PagerFragment
         }
 
         dockApps.setOnClickListener {

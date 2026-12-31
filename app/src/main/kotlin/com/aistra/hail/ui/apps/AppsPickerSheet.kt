@@ -187,7 +187,7 @@ object AppsPickerSheet {
         btnRange.setOnClickListener {
             val first = filtered.indexOfFirst { isItemSelected(it.packageName) }
             val last = filtered.indexOfLast { isItemSelected(it.packageName) }
-            if (first == -1 || first == last) { Toast.makeText(activity, "请先勾选区间首尾两项应用", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
+            if (first == -1 || first == last) { com.aistra.hail.utils.HUI.showToast("请先勾选区间首尾两项应用"); return@setOnClickListener }
             for (i in first..last) setChecked(filtered[i].packageName, true, false)
             flushSave(); adapter.notifyItemRangeChanged(first, last - first + 1, AppsAdapter.PAYLOAD_SELECT); updateTitle()
         }
@@ -283,7 +283,7 @@ object AppsPickerSheet {
             flushSave()
             val navHost = activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
             val homeFrag = navHost?.childFragmentManager?.fragments?.firstOrNull { it is HomeFragment } as? HomeFragment
-            homeFrag?.childFragmentManager?.fragments?.filterIsInstance<PagerFragment>()?.forEach { it.updateCurrentList() }
+            (homeFrag?.childFragmentManager?.findFragmentByTag("f${homeFrag.binding.pager.currentItem}") as? PagerFragment)?.updateCurrentList()
         }
         dialog.setContentView(root); dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED; dialog.behavior.skipCollapsed = true
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND); dialog.window?.attributes?.blurBehindRadius = 24 }

@@ -139,14 +139,14 @@ object MoreControlSheet {
                 background = GradientDrawable().apply { setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(primary, 26)); cornerRadius = 14.dp().toFloat(); setStroke(1.dp(), androidx.core.graphics.ColorUtils.setAlphaComponent(primary, 90)) }
                 setPadding(14.dp(), 10.dp(), 14.dp(), 10.dp())
                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14.dp() }
-                addView(TextView(activity).apply { text = "⚡ 建议关闭电池优化以保障熄屏/定时冻回"; textSize = 12.5f; setTextColor(primary); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+                addView(TextView(activity).apply { text = "建议忽略电池优化，保障熄屏与定时冻回"; textSize = 12.5f; setTextColor(primary); layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
                 addView(TextView(activity).apply { text = "去设置 ›"; textSize = 12.5f; setTypeface(null, Typeface.BOLD); setTextColor(primary) })
                 setOnClickListener { dialog.dismiss(); runCatching { activity.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:${activity.packageName}"))) } }
             })
         }
 
         fun activeHome(): HomeFragment? = (activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)?.childFragmentManager?.fragments?.firstOrNull { it is HomeFragment } as? HomeFragment
-        fun activePager(): PagerFragment? { val hf = activeHome() ?: return null; return (hf.childFragmentManager.findFragmentByTag("f${hf.binding.pager.currentItem}") as? PagerFragment) ?: hf.childFragmentManager.fragments.filterIsInstance<PagerFragment>().firstOrNull { it.isResumed } }
+        fun activePager(): PagerFragment? { val hf = activeHome() ?: return null; return hf.childFragmentManager.findFragmentByTag("f${hf.binding.pager.currentItem}") as? PagerFragment }
 
         val controlGroup = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL; background = cardBg(18); setPadding(14.dp(), 14.dp(), 14.dp(), 14.dp())
@@ -178,7 +178,7 @@ object MoreControlSheet {
             setOnClickListener { dialog.dismiss(); onClick() }
         }
         actionRow.addView(bigActionBtn("全部冻结", R.drawable.ic_round_frozen, 8) {
-            activePager()?.triggerFreezeAction(false) ?: AppManager.setListFrozen(true, *HailData.checkedList.filterNot { it.whitelisted || AppManager.isAppFrozen(it.packageName) }.toTypedArray())?.let { HUI.showToast(R.string.msg_freeze, it) }
+            AppManager.setListFrozen(true, *HailData.checkedList.filterNot { it.whitelisted || AppManager.isAppFrozen(it.packageName) }.toTypedArray())?.let { activePager()?.updateCurrentList(); activity.refreshFreezeBadge(); HUI.showToast(R.string.msg_freeze, it) }
         })
         actionRow.addView(bigActionBtn("全部解冻", R.drawable.ic_round_unfrozen, 0) {
             AppManager.setListFrozen(false, *HailData.checkedList.filter { AppManager.isAppFrozen(it.packageName) }.toTypedArray())?.let { HUI.showToast(R.string.msg_unfreeze, it) }
@@ -267,7 +267,7 @@ object MoreControlSheet {
         }
         val focusInfo = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
         focusInfo.addView(TextView(activity).apply { text = if (isFocusing) "结束专注并恢复 (${snapPkgs.size} 个)" else "专注深冻（保存活跃快照）"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(if (isFocusing) primary else onSurface) })
-        focusInfo.addView(TextView(activity).apply { text = if (isFocusing) "点击仅解冻开启专注前正在运行的软件" else "冻结全部运行中软件，稍后一键原地恢复"; textSize = 11.5f; setTextColor(onSurfaceVar); setPadding(0, 2.dp(), 0, 0) })
+        focusInfo.addView(TextView(activity).apply { text = if (isFocusing) "仅恢复开启专注前运行的应用" else "冻结当前运行中应用，稍后一键原地恢复"; textSize = 11.5f; setTextColor(onSurfaceVar); setPadding(0, 2.dp(), 0, 0) })
         focusRow.addView(focusInfo)
         focusRow.addView(TextView(activity).apply { text = if (isFocusing) "恢复 ›" else "开启 ›"; textSize = 13f; setTextColor(primary) })
         policyGroup.addView(focusRow)

@@ -34,7 +34,7 @@ object ActionSheet {
         val errorCol = MaterialColors.getColor(context, androidx.appcompat.R.attr.colorError, Color.RED)
         val rip = ColorUtils.setAlphaComponent(onSurface, 22)
         create(context, title) { root, dialog ->
-            val danger = listOf("移除", "卸载", "清除", "立即冻回", "隐藏标签")
+            val danger = listOf("移除", "卸载", "清除", "立即冻回", "隐藏分组")
             listOf(false to items.filterNot { (l, _) -> danger.any { l.contains(it) } }, true to items.filter { (l, _) -> danger.any { l.contains(it) } }).filter { it.second.isNotEmpty() }.forEachIndexed { gIdx, (isD, grp) ->
                 val box = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL; setPadding(dp(6), dp(4), dp(6), dp(4))

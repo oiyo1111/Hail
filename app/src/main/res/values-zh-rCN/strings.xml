@@ -25,9 +25,9 @@
     <string name="action_freeze">冻结</string>
     <string name="action_unfreeze">解冻</string>
     <string name="action_deferred_task">定时任务</string>
-    <string name="action_tag_add">添加标签</string>
-    <string name="action_tag_remove">移除标签</string>
-    <string name="action_tag_set">标签分组</string>
+    <string name="action_tag_add">添加分组</string>
+    <string name="action_tag_remove">移除分组</string>
+    <string name="action_tag_set">分组设置</string>
     <string name="action_add_pin_shortcut">创建桌面图标</string>
     <string name="action_export_clipboard">复制包名</string>
     <string name="action_import_clipboard">从剪贴板导入</string>
@@ -119,8 +119,8 @@
     <string name="dynamic_shortcut_action">动态快捷方式行为</string>
     <string name="action_none">无</string>
     <string name="mode_shizuku_hide">Shizuku - 隐藏</string>
-    <string name="action_freeze_tag">标签冻结</string>
-    <string name="action_unfreeze_tag">标签解冻</string>
+    <string name="action_freeze_tag">分组冻结</string>
+    <string name="action_unfreeze_tag">分组解冻</string>
     <string name="icon_pack">图标包</string>
     <string name="icon_settings">图标设置</string>
     <string name="icon_display_effects">显示效果</string>
@@ -138,7 +138,7 @@
     <string name="freeze_system_app">冻结或卸载系统组件可能导致系统异常或无法开机，请确认风险后再继续。</string>
     <string name="action_continue">继续</string>
     <string name="command">命令</string>
-    <string name="tag">标签</string>
+    <string name="tag">分组</string>
     <string name="nine_key">T9 搜索</string>
     <string name="mode_privapp_disable">系统应用 - 停用</string>
     <string name="mode_shizuku_stop">Shizuku - 强行停止</string>
