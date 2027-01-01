@@ -195,14 +195,17 @@ class AppsFragment : MainFragment(), AppsAdapter.OnItemClickListener, AppsAdapte
                 }
             }
 
+            HPackages.isSystemApp(pkg) -> showUninstallDialog(name, pkg, true)
             HailData.workingMode == HailData.MODE_DEFAULT -> AppManager.uninstallApp(pkg)
             else -> showUninstallDialog(name, pkg)
         }
     }
 
-    private fun showUninstallDialog(name: CharSequence, pkg: String) {
-        MaterialAlertDialogBuilder(activity).setTitle(name).setMessage(R.string.msg_uninstall)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
+    private fun showUninstallDialog(name: CharSequence, pkg: String, isSys: Boolean = false) {
+        val title = if (isSys) "⚠️ 卸载系统应用「$name」" else name
+        val msg = if (isSys) "【高危警告】该应用为系统预装应用！卸载后可能导致系统异常或无法开机，且通常需 Root / Shizuku 才能恢复。确定仍要卸载吗？" else getString(R.string.msg_uninstall)
+        MaterialAlertDialogBuilder(activity).setTitle(title).setMessage(msg)
+            .setPositiveButton(if (isSys) "仍要卸载" else getString(android.R.string.ok)) { _, _ ->
                 if (AppManager.uninstallApp(pkg)) updateAppList()
             }.setNegativeButton(android.R.string.cancel, null).show()
     }

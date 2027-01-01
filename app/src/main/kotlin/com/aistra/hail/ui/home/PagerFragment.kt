@@ -522,7 +522,15 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                     removeCheckedApp(pkg); HUI.showToast("已移出冰镇")
                 })
             }
+            (rm.layoutParams as? android.widget.LinearLayout.LayoutParams)?.bottomMargin = dp(8) ?: Unit
+            rm.layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) }
             root.addView(rm)
+            val isSys = HPackages.isSystemApp(pkg)
+            root.addView(android.widget.LinearLayout(activity).apply {
+                addView(pill(if (isSys) "卸载系统应用 ⚠" else getString(R.string.action_uninstall), errCol, androidx.core.graphics.ColorUtils.setAlphaComponent(errCol, 18), 1f, 0) {
+                    confirmUninstall(listOf(info))
+                })
+            })
         }.show()
         return true
     }
@@ -637,10 +645,54 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                 val inv = pagerAdapter.currentList.filterNot { it in selectedList }
                 selectedList.clear(); selectedList.addAll(inv); notifyAllPagers(); updateBarTitle()
             })
-            root.addView(itemRow(getString(R.string.action_export_clipboard), onSurf, cardBg, 0) {
+            root.addView(itemRow(getString(R.string.action_export_clipboard), onSurf, cardBg, 10) {
                 exportToClipboard(selectedList); deselect()
             })
+            val sysCnt = selectedList.count { HPackages.isSystemApp(it.packageName) }
+            val uLbl = if (sysCnt > 0) "卸载选中应用 (${selectedList.size}，含 $sysCnt 个系统应用 ⚠)" else "卸载选中应用 (${selectedList.size})"
+            root.addView(itemRow(uLbl, errCol, androidx.core.graphics.ColorUtils.setAlphaComponent(errCol, 22), 0) {
+                confirmUninstall(selectedList.toList())
+            })
         }.show()
+    }
+
+    private fun confirmUninstall(raw: List<AppInfo>) {
+        val list = raw.filter { it.packageName != app.packageName && !HPackages.isAppUninstalled(it.packageName) }
+        if (list.isEmpty()) {
+            if (raw.any { it.packageName == app.packageName }) {
+                when {
+                    HPolicy.isDeviceOwnerActive -> activity.ownerRemoveDialog()
+                    HPolicy.isProfileOwner -> HPolicy.removeProfileOwner()
+                    HPolicy.isAdminActive -> HPolicy.removeActiveAdmin()
+                    else -> AppManager.uninstallApp(app.packageName)
+                }
+            } else HUI.showToast(R.string.app_not_installed)
+            return
+        }
+        val sys = list.filter { HPackages.isSystemApp(it.packageName) }
+        val hasSys = sys.isNotEmpty()
+        if (list.size == 1 && !hasSys && HailData.workingMode == HailData.MODE_DEFAULT) {
+            AppManager.uninstallApp(list[0].packageName); return
+        }
+        val title = when {
+            list.size == 1 && hasSys -> "⚠️ 卸载系统应用「${list[0].name}」"
+            list.size == 1 -> list[0].name
+            hasSys -> "⚠️ 批量卸载 ${list.size} 个应用（含 ${sys.size} 个系统应用）"
+            else -> "批量卸载 ${list.size} 个应用"
+        }
+        val msg = when {
+            list.size == 1 && hasSys -> "【高危警告】该应用为系统预装应用！卸载后可能导致系统异常或无法开机，且通常需 Root / Shizuku 才能恢复。确定仍要卸载吗？"
+            list.size == 1 -> getString(R.string.msg_uninstall)
+            hasSys -> "【高危警告】包含系统预装应用（${sys.take(3).joinToString("、") { it.name }}${if (sys.size > 3) " 等" else ""}）。卸载后可能导致系统崩溃或无法开机，确定仍要继续吗？"
+            else -> "确定要卸载选中的 ${list.size} 个应用吗？卸载后将同步移出冰镇列表。"
+        }
+        MaterialAlertDialogBuilder(activity).setTitle(title).setMessage(msg)
+            .setPositiveButton(if (hasSys) "仍要卸载" else getString(android.R.string.ok)) { _, _ ->
+                var cnt = 0
+                list.forEach { if (AppManager.uninstallApp(it.packageName)) { removeCheckedApp(it.packageName, false); cnt++ } }
+                if (cnt > 0) { HailData.saveApps(); notifyAllPagers(); (activity as? com.aistra.hail.ui.main.MainActivity)?.refreshFreezeBadge(); HUI.showToast("已卸载并移出 $cnt 个应用") }
+                if (multiselect) deselect()
+            }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
     private fun triStateTagDialog() {
