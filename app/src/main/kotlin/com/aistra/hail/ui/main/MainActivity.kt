@@ -68,12 +68,14 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
             })
         }
     }
-    fun onHomePageChanged() { val hf = (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)?.childFragmentManager?.fragments?.filterIsInstance<HomeFragment>()?.firstOrNull() ?: return; (hf.childFragmentManager.findFragmentByTag("f${hf.binding.pager.currentItem}") as? PagerFragment)?.updateCurrentList() }
+    fun onHomePageChanged() { setDockScrollHidden(false); val hf = (supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment)?.childFragmentManager?.fragments?.filterIsInstance<HomeFragment>()?.firstOrNull() ?: return; (hf.childFragmentManager.findFragmentByTag("f${hf.binding.pager.currentItem}") as? PagerFragment)?.updateCurrentList() }
     fun setDockScrollHidden(hidden: Boolean) {
         if (isSearchActive) return
         val dock = floatingDockView ?: return
         if (isDockScrollHidden == hidden && (hidden || dock.visibility == View.VISIBLE)) return
         isDockScrollHidden = hidden
+        dock.isEnabled = !hidden
+        dock.isClickable = !hidden
         val ids = intArrayOf(R.id.dock_apps, R.id.dock_search, R.id.dock_freeze, R.id.dock_select, R.id.dock_more)
         ids.forEach { id ->
             dock.findViewById<View>(id)?.apply {
@@ -92,7 +94,7 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         dock.animate().translationY(dy).scaleX(sc).scaleY(sc).alpha(if (hidden) 0f else 1f)
             .setDuration(220L)
             .setInterpolator(androidx.interpolator.view.animation.FastOutSlowInInterpolator())
-            .withEndAction { if (hidden && isDockScrollHidden) dock.visibility = View.INVISIBLE }
+            .withEndAction { if (hidden && isDockScrollHidden) dock.visibility = View.GONE }
             .start()
     }
     private var dismissSearchAction: (() -> Unit)? = null
