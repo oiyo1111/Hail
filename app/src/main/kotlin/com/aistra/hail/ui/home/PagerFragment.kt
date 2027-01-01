@@ -522,7 +522,6 @@ class PagerFragment : MainFragment(), PagerAdapter.OnItemClickListener, PagerAda
                     removeCheckedApp(pkg); HUI.showToast("已移出冰镇")
                 })
             }
-            (rm.layoutParams as? android.widget.LinearLayout.LayoutParams)?.bottomMargin = dp(8) ?: Unit
             rm.layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) }
             root.addView(rm)
             val isSys = HPackages.isSystemApp(pkg)
